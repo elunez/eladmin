@@ -20,7 +20,6 @@ import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
 import me.zhengjie.modules.security.service.OnlineUserService;
 import me.zhengjie.modules.security.service.dto.OnlineUserDto;
-import me.zhengjie.utils.EncryptUtils;
 import me.zhengjie.utils.PageResult;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -59,12 +58,8 @@ public class OnlineController {
     @ApiOperation("踢出用户")
     @DeleteMapping
     @PreAuthorize("@el.check()")
-    public ResponseEntity<Object> deleteOnlineUser(@RequestBody Set<String> keys) throws Exception {
-        for (String token : keys) {
-            // 解密Key
-            token = EncryptUtils.desDecrypt(token);
-            onlineUserService.logout(token);
-        }
+    public ResponseEntity<Object> deleteOnlineUser(@RequestBody Set<String> sessionIds) {
+        onlineUserService.kickOutSessions(sessionIds);
         return new ResponseEntity<>(HttpStatus.OK);
     }
 }

@@ -1,9 +1,9 @@
 import request from '@/utils/request'
 
-export function del(keys) {
+export function del(sessionIds) {
   return request({
     url: 'auth/online',
     method: 'delete',
-    data: keys
+    data: sessionIds
   })
 }

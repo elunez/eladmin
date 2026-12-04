@@ -30,8 +30,8 @@ import java.util.Date;
 @NoArgsConstructor
 public class OnlineUserDto {
 
-    @ApiModelProperty(value = "Token编号")
-    private String uid;
+    @ApiModelProperty(value = "会话标识")
+    private String sessionId;
 
     @ApiModelProperty(value = "用户名")
     private String userName;
@@ -50,9 +50,6 @@ public class OnlineUserDto {
 
     @ApiModelProperty(value = "地址")
     private String address;
-
-    @ApiModelProperty(value = "token")
-    private String key;
 
     @ApiModelProperty(value = "登录时间")
     private Date loginTime;

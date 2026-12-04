@@ -15,28 +15,36 @@
  */
 package me.zhengjie.modules.security.service;
 
+import cn.hutool.crypto.digest.DigestUtil;
 import lombok.AllArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import me.zhengjie.modules.security.security.TokenProvider;
-import me.zhengjie.utils.PageResult;
+import me.zhengjie.exception.BadRequestException;
 import me.zhengjie.modules.security.config.SecurityProperties;
+import me.zhengjie.modules.security.security.TokenProvider;
 import me.zhengjie.modules.security.service.dto.JwtUserDto;
+import me.zhengjie.modules.security.service.dto.OnlineSession;
 import me.zhengjie.modules.security.service.dto.OnlineUserDto;
-import me.zhengjie.utils.*;
+import me.zhengjie.utils.FileUtil;
+import me.zhengjie.utils.PageResult;
+import me.zhengjie.utils.PageUtil;
+import me.zhengjie.utils.RedisUtils;
+import me.zhengjie.utils.StringUtils;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 
 /**
  * @author Zheng Jie
  * @date 2019年10月26日21:56:27
  */
 @Service
-@Slf4j
 @AllArgsConstructor
 public class OnlineUserService {
 
@@ -51,19 +59,17 @@ public class OnlineUserService {
      * @param request /
      */
     public void save(JwtUserDto jwtUserDto, String token, HttpServletRequest request){
-        String dept = jwtUserDto.getUser().getDept().getName();
+        String dept = jwtUserDto.getUser().getDept() == null ? "" : jwtUserDto.getUser().getDept().getName();
         String ip = StringUtils.getIp(request);
-        String id = tokenProvider.getId(token);
+        String sessionId = tokenProvider.getSessionId(token);
         String browser = StringUtils.getBrowser(request);
         String address = StringUtils.getCityInfo(ip);
-        OnlineUserDto onlineUserDto = null;
-        try {
-            onlineUserDto = new OnlineUserDto(id, jwtUserDto.getUsername(), jwtUserDto.getUser().getNickName(), dept, browser , ip, address, EncryptUtils.desEncrypt(token), new Date());
-        } catch (Exception e) {
-            log.error(e.getMessage(),e);
+        OnlineUserDto user = new OnlineUserDto(sessionId, jwtUserDto.getUsername(), jwtUserDto.getUser().getNickName(),
+                dept, browser, ip, address, new Date());
+        OnlineSession session = new OnlineSession(user, DigestUtil.sha256Hex(token));
+        if (!redisUtils.set(tokenProvider.sessionKey(sessionId), session, properties.getTokenValidityInSeconds(), TimeUnit.MILLISECONDS)) {
+            throw new BadRequestException(HttpStatus.SERVICE_UNAVAILABLE, "无法保存在线会话，请稍后重试");
         }
-        String loginKey = tokenProvider.loginKey(token);
-        redisUtils.set(loginKey, onlineUserDto, properties.getTokenValidityInSeconds(), TimeUnit.MILLISECONDS);
     }
 
     /**
@@ -86,25 +92,42 @@ public class OnlineUserService {
      * @return /
      */
     public List<OnlineUserDto> getAll(String username){
-        String loginKey = properties.getOnlineKey() +
-                (StringUtils.isBlank(username) ? "" : "*" + username);
-        List<String> keys = redisUtils.scan(loginKey + "*");
-        Collections.reverse(keys);
-        List<OnlineUserDto> onlineUserDtos = new ArrayList<>();
-        for (String key : keys) {
-            onlineUserDtos.add(redisUtils.get(key, OnlineUserDto.class));
+        String prefix = tokenProvider.sessionKeyPrefix();
+        List<OnlineUserDto> users = new ArrayList<>();
+        for (String key : redisUtils.scan(prefix + "*")) {
+            if (!key.startsWith(prefix)) {
+                continue;
+            }
+            OnlineSession session = redisUtils.get(key, OnlineSession.class);
+            if (session == null || session.getUser() == null) {
+                continue;
+            }
+            OnlineUserDto user = session.getUser();
+            if (StringUtils.isBlank(username) || user.getUserName().contains(username)) {
+                users.add(user);
+            }
         }
-        onlineUserDtos.sort((o1, o2) -> o2.getLoginTime().compareTo(o1.getLoginTime()));
-        return onlineUserDtos;
+        users.sort(Comparator.comparing(OnlineUserDto::getLoginTime).reversed());
+        return users;
     }
 
-    /**
-     * 退出登录
-     * @param token /
-     */
     public void logout(String token) {
         String loginKey = tokenProvider.loginKey(token);
-        redisUtils.del(loginKey);
+        if (loginKey != null && matchesToken(loginKey, token)) {
+            redisUtils.del(loginKey);
+        }
+    }
+
+    public boolean matchesToken(String loginKey, String token) {
+        OnlineSession session = redisUtils.get(loginKey, OnlineSession.class);
+        String savedHash = session == null ? null : session.getTokenHash();
+        return savedHash != null && MessageDigest.isEqual(savedHash.getBytes(StandardCharsets.US_ASCII),
+                DigestUtil.sha256Hex(token).getBytes(StandardCharsets.US_ASCII));
+    }
+
+    public void kickOutSessions(Set<String> sessionIds) {
+        List<String> keys = sessionIds.stream().map(tokenProvider::sessionKey).collect(Collectors.toList());
+        keys.forEach(redisUtils::del);
     }
 
     /**
@@ -128,21 +151,15 @@ public class OnlineUserService {
         FileUtil.downloadExcel(list, response);
     }
 
-    /**
-     * 查询用户
-     * @param key /
-     * @return /
-     */
-    public OnlineUserDto getOne(String key) {
-        return redisUtils.get(key, OnlineUserDto.class);
-    }
-
-    /**
-     * 根据用户名强退用户
-     * @param username /
-     */
     public void kickOutForUsername(String username) {
-        String loginKey = properties.getOnlineKey() + username + "*";
-        redisUtils.scanDel(loginKey);
+        if (StringUtils.isBlank(username)) {
+            return;
+        }
+        String prefix = tokenProvider.sessionKeyPrefix(username);
+        for (String key : redisUtils.scan(prefix + "*")) {
+            if (key.startsWith(prefix)) {
+                redisUtils.del(key);
+            }
+        }
     }
 }

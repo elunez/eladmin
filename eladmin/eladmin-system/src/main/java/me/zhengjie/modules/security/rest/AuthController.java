@@ -110,7 +110,7 @@ public class AuthController {
         authInfo.put("user", userInfo(jwtUser));
         if (loginProperties.isSingleLogin()) {
             // 踢掉之前已经登录的token
-            onlineUserService.kickOutForUsername(authUser.getUsername());
+            onlineUserService.kickOutForUsername(jwtUser.getUsername());
         }
         // 保存在线信息
         onlineUserService.save(jwtUser, token, request);

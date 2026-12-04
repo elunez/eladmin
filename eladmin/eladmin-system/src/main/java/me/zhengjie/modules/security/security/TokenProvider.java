@@ -15,12 +15,12 @@
  */
 package me.zhengjie.modules.security.security;
 
-import cn.hutool.core.date.DateField;
-import cn.hutool.core.date.DateUtil;
+import cn.hutool.crypto.digest.DigestUtil;
 import cn.hutool.core.util.IdUtil;
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.security.Keys;
 import lombok.extern.slf4j.Slf4j;
+import me.zhengjie.exception.BadRequestException;
 import me.zhengjie.modules.security.config.SecurityProperties;
 import me.zhengjie.modules.security.service.dto.JwtUserDto;
 import me.zhengjie.utils.RedisUtils;
@@ -34,6 +34,7 @@ import javax.servlet.http.HttpServletRequest;
 import java.security.Key;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
 
 /**
  * @author /
@@ -46,8 +47,8 @@ public class TokenProvider implements InitializingBean {
     private JwtParser jwtParser;
     private final RedisUtils redisUtils;
     private final SecurityProperties properties;
-    public static final String AUTHORITIES_UUID_KEY = "uid";
     public static final String AUTHORITIES_UID_KEY = "userId";
+    private static final Pattern SESSION_ID = Pattern.compile("[0-9a-f]{64}:[0-9a-f]{32}");
 
     public TokenProvider(SecurityProperties properties, RedisUtils redisUtils) {
         this.properties = properties;
@@ -88,12 +89,11 @@ public class TokenProvider implements InitializingBean {
         Map<String, Object> claims = new HashMap<>(6);
         // 设置用户ID
         claims.put(AUTHORITIES_UID_KEY, user.getUser().getId());
-        // 设置UUID，确保每次Token不一样
-        claims.put(AUTHORITIES_UUID_KEY, IdUtil.simpleUUID());
         // 直接调用 Jwts.builder() 创建新实例
         return Jwts.builder()
                 // 设置自定义 Claims
                 .setClaims(claims)
+                .setId(IdUtil.simpleUUID())
                 // 设置主题
                 .setSubject(user.getUsername())
                 // 使用预生成的签名密钥和算法签名
@@ -119,48 +119,60 @@ public class TokenProvider implements InitializingBean {
                 .getBody();
     }
 
-    /**
-     * @param token 需要检查的token
-     */
-    public void checkRenewal(String token) {
-        // 判断是否续期token,计算token的过期时间
-        String loginKey = loginKey(token);
-        long time = redisUtils.getExpire(loginKey) * 1000;
-        Date expireDate = DateUtil.offset(new Date(), DateField.MILLISECOND, (int) time);
-        // 判断当前时间与过期时间的时间差
-        long differ = expireDate.getTime() - System.currentTimeMillis();
-        // 如果在续期检查的范围内，则续期
-        if (differ <= properties.getDetect()) {
-            long renew = time + properties.getRenew();
-            redisUtils.expire(loginKey, renew, TimeUnit.MILLISECONDS);
+    public void checkRenewal(String loginKey) {
+        long ttl = redisUtils.getExpire(loginKey);
+        if (ttl >= 0 && ttl * 1000 <= properties.getDetect()) {
+            redisUtils.expire(loginKey, ttl * 1000 + properties.getRenew(), TimeUnit.MILLISECONDS);
         }
     }
 
     public String getToken(HttpServletRequest request) {
-        final String requestHeader = request.getHeader(properties.getHeader());
-        if (requestHeader != null && requestHeader.startsWith(properties.getTokenStartWith())) {
-            return requestHeader.substring(7);
-        }
-        return null;
+        String requestHeader = request.getHeader(properties.getHeader());
+        String prefix = properties.getTokenStartWith();
+        return requestHeader != null && requestHeader.startsWith(prefix) ? requestHeader.substring(prefix.length()) : null;
     }
 
-    /**
-     * 获取登录用户RedisKey
-     * @param token /
-     * @return key
-     */
     public String loginKey(String token) {
-        Claims claims = getClaims(token);
-        return properties.getOnlineKey() + claims.getSubject() + ":" + getId(token);
+        if (!StringUtils.hasText(token)) {
+            return null;
+        }
+        try {
+            return sessionKeyPrefix() + getSessionId(token);
+        } catch (JwtException | IllegalArgumentException e) {
+            return null;
+        }
     }
 
-    /**
-     * 获取登录用户TokenKey
-     * @param token /
-     * @return /
-     */
-    public String getId(String token) {
+    public String getSessionId(String token) {
         Claims claims = getClaims(token);
-        return claims.get(AUTHORITIES_UUID_KEY).toString();
+        String username = claims.getSubject();
+        if (!StringUtils.hasText(username)) {
+            throw new IllegalArgumentException("会话缺少用户名");
+        }
+        String sessionId = userSessionSegment(username) + claims.getId();
+        if (!SESSION_ID.matcher(sessionId).matches()) {
+            throw new IllegalArgumentException("无效的会话标识");
+        }
+        return sessionId;
+    }
+
+    public String sessionKey(String sessionId) {
+        if (sessionId == null || !SESSION_ID.matcher(sessionId).matches()) {
+            throw new BadRequestException("无效的会话标识");
+        }
+        return sessionKeyPrefix() + sessionId;
+    }
+
+    public String sessionKeyPrefix() {
+        // 使用独立的键空间，升级前的会话只随原有效期过期。
+        return "online_session:v2:" + properties.getOnlineKey();
+    }
+
+    public String sessionKeyPrefix(String username) {
+        return sessionKeyPrefix() + userSessionSegment(username);
+    }
+
+    private String userSessionSegment(String username) {
+        return DigestUtil.sha256Hex(username) + ":";
     }
 }
