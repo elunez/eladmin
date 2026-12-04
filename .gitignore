@@ -1,7 +1,10 @@
 ### IDEA ###
 .idea/*
+/eladmin/.idea/
 *.iml
 */target/*
+/eladmin/**/target/
 */*.iml
 /.gradle/
 /application.pid
+/eladmin/application.pid

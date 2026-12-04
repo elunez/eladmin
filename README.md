@@ -74,52 +74,45 @@ export JWT_BASE64_SECRET="$(openssl rand -base64 64 | tr -d '\n')"
 密钥缺失、仅含空白、Base64 编码无效或解码后不足 64 字节时，应用拒绝初始化。密钥只生成一次并安全保存，在重启和同一部署的多个实例间复用；容器部署需要显式注入该环境变量。更换密钥后，已有 Token 失效，用户需要重新登录。`dev` 环境保留开发默认值，不应用于生产部署。
 
 #### 项目结构
-项目采用按功能分模块的开发方式，结构如下
 
-- `eladmin-common` 为系统的公共模块，各种工具类，公共配置存在该模块
-
-- `eladmin-system` 为系统核心模块也是项目入口模块，也是最终需要打包部署的模块
-
-- `eladmin-logging` 为系统的日志模块，其他模块如果需要记录日志需要引入该模块
-
-- `eladmin-tools` 为第三方工具模块，包含：邮件、亚马逊S3云存储、本地存储、支付宝
-
-- `eladmin-generator` 为系统的代码生成模块，支持生成前后端CRUD代码
-
-- `eladmin-web` 为 Vue 前端，在该目录安装依赖和运行前端命令
+- [eladmin/](eladmin/pom.xml) 为后端 Maven 项目。开发时用 IDE 打开该目录下的 `pom.xml`，启动 `eladmin-system` 模块。
+- [eladmin-web/](eladmin-web/README.md) 为 Vue 前端。进入该目录安装依赖和运行前端命令。
+- [sql/](sql/) 为数据库初始化脚本。主库使用 `sql/eladmin.sql`，启用 Quartz 集群时按需使用 `sql/quartz.sql`。
 
 #### 详细结构
 
 ```
-- eladmin-common 公共模块
-    - annotation 为系统自定义注解
-    - aspect 自定义注解的切面
-    - base 提供了Entity、DTO基类和mapstruct的通用mapper
-    - config 项目通用配置
-        - Web配置跨域与静态资源映射、Swagger配置，文件上传临时路径配置
-        - Redis配置，Redission配置, 异步线程池配置
-        - 权限拦截配置、AuthorityConfig、Druid 删除广告配置
-    - exception 项目统一异常的处理
-    - utils 系统通用工具类，列举一些常用的工具类
-        - BigDecimaUtils 金额计算工具类
-        - RequestHolder 请求工具类
-        - SecurityUtils 安全工具类
-        - StringUtils 字符串工具类
-        - SpringBeanHolder Spring Bean工具类
-        - RedisUtils Redis工具类
-        - EncryptUtils 加密工具类
-        - FileUtil 文件工具类
-- eladmin-system 系统核心模块（系统启动入口）
-    - sysrunner 程序启动后处理数据
-	- modules 系统相关模块(登录授权、系统监控、定时任务、系统模块、运维模块)
-- eladmin-logging 系统日志模块
-- eladmin-tools 系统第三方工具模块
-    - email 邮件工具
-    - amazon 亚马逊S3云存储工具
-    - alipay 支付宝支付工具
-    - local-storage 本地存储工具
-- eladmin-generator 系统代码生成模块
+- eladmin 后端 Maven 项目
+    - eladmin-common 公共模块
+        - annotation 为系统自定义注解
+        - aspect 自定义注解的切面
+        - base 提供了Entity、DTO基类和mapstruct的通用mapper
+        - config 项目通用配置
+            - Web配置跨域与静态资源映射、Swagger配置，文件上传临时路径配置
+            - Redis配置，Redission配置, 异步线程池配置
+            - 权限拦截配置、AuthorityConfig、Druid 删除广告配置
+        - exception 项目统一异常的处理
+        - utils 系统通用工具类，列举一些常用的工具类
+            - BigDecimaUtils 金额计算工具类
+            - RequestHolder 请求工具类
+            - SecurityUtils 安全工具类
+            - StringUtils 字符串工具类
+            - SpringBeanHolder Spring Bean工具类
+            - RedisUtils Redis工具类
+            - EncryptUtils 加密工具类
+            - FileUtil 文件工具类
+    - eladmin-system 系统核心模块（系统启动入口）
+        - sysrunner 程序启动后处理数据
+        - modules 系统相关模块(登录授权、系统监控、定时任务、系统模块、运维模块)
+    - eladmin-logging 系统日志模块
+    - eladmin-tools 系统第三方工具模块
+        - email 邮件工具
+        - amazon 亚马逊S3云存储工具
+        - alipay 支付宝支付工具
+        - local-storage 本地存储工具
+    - eladmin-generator 系统代码生成模块
 - eladmin-web Vue 前端
+- sql 数据库初始化脚本
 ```
 
 #### 特别鸣谢

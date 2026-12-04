@@ -4,7 +4,7 @@ ELADMIN 前端源码
 
 #### 项目源码
 
-ELADMIN 前后端源码见 [elunez/eladmin](https://github.com/elunez/eladmin)，前端位于仓库的 `eladmin-web/` 目录。
+ELADMIN 前后端源码见 [elunez/eladmin](https://github.com/elunez/eladmin)，前端位于仓库的 `eladmin-web/` 目录，后端 Maven 项目位于 [eladmin/](../eladmin/pom.xml)。
 
 #### 开发文档
 [https://eladmin.vip](https://eladmin.vip)
