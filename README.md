@@ -21,10 +21,11 @@
 
 #### 项目源码
 
-|     |   后端源码  |   前端源码  |
-|---  |--- | --- |
-|  github   |  https://github.com/elunez/eladmin   |  https://github.com/elunez/eladmin-web   |
-|  码云   |  https://gitee.com/elunez/eladmin   |  https://gitee.com/elunez/eladmin-web   |
+| GitHub | Gitee |
+| --- | --- |
+| [elunez/eladmin](https://github.com/elunez/eladmin) | [elunez/eladmin](https://gitee.com/elunez/eladmin) |
+
+前后端源码位于同一仓库，前端入口见 [eladmin-web](eladmin-web/README.md)。
 
 #### VPS推荐
 <a href="https://bwh81.net/aff.php?aff=70876" target="_blank">
@@ -85,6 +86,8 @@ export JWT_BASE64_SECRET="$(openssl rand -base64 64 | tr -d '\n')"
 
 - `eladmin-generator` 为系统的代码生成模块，支持生成前后端CRUD代码
 
+- `eladmin-web` 为 Vue 前端，在该目录安装依赖和运行前端命令
+
 #### 详细结构
 
 ```
@@ -116,6 +119,7 @@ export JWT_BASE64_SECRET="$(openssl rand -base64 64 | tr -d '\n')"
     - alipay 支付宝支付工具
     - local-storage 本地存储工具
 - eladmin-generator 系统代码生成模块
+- eladmin-web Vue 前端
 ```
 
 #### 特别鸣谢
