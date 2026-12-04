@@ -38,8 +38,8 @@ public class GenConfigController {
     private final GenConfigService genConfigService;
 
     @ApiOperation("查询")
-    @GetMapping(value = "/{tableName}")
-    public ResponseEntity<GenConfig> queryGenConfig(@PathVariable String tableName){
+    @GetMapping
+    public ResponseEntity<GenConfig> queryGenConfig(@RequestParam String tableName){
         return new ResponseEntity<>(genConfigService.find(tableName), HttpStatus.OK);
     }
 
