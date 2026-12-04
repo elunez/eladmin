@@ -102,6 +102,11 @@ generator:
 swagger:
   enabled: true
 
+# 数据库运维允许的连接目标，开发环境默认仅允许本机 MySQL
+maintenance:
+  jdbc:
+    allowed-targets: ${JDBC_MAINTENANCE_ALLOWED_TARGETS:127.0.0.1:3306,localhost:3306}
+
 # 文件存储路径
 file:
   mac:

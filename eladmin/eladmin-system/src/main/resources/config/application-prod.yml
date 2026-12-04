@@ -112,6 +112,11 @@ generator:
 swagger:
   enabled: false
 
+# 数据库运维允许的连接目标，逗号分隔，生产默认留空禁用，支持 IP、网段或域名加端口，例如 192.168.10.0/24:3306,db.internal:3306
+maintenance:
+  jdbc:
+    allowed-targets: ${JDBC_MAINTENANCE_ALLOWED_TARGETS:}
+
 # 文件存储路径
 file:
   mac:

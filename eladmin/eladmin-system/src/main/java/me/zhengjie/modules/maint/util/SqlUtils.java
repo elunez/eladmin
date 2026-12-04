@@ -16,17 +16,16 @@
 package me.zhengjie.modules.maint.util;
 
 import com.alibaba.druid.pool.DruidDataSource;
-import com.alibaba.druid.util.StringUtils;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.zhengjie.exception.BadRequestException;
-import me.zhengjie.modules.maint.domain.enums.DataTypeEnum;
+import org.springframework.stereotype.Component;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
@@ -37,7 +36,18 @@ import java.util.List;
  * @author /
  */
 @Slf4j
+@Component
+@RequiredArgsConstructor
 public class SqlUtils {
+
+	private final JdbcTargetPolicy targetPolicy;
+
+	public void validateJdbcUrl(String jdbcUrl) {
+		if (jdbcUrl == null || jdbcUrl.trim().isEmpty()) {
+			throw new BadRequestException("请填写 JDBC 连接地址");
+		}
+		targetPolicy.validate(MySqlJdbcUrlPolicy.parse(jdbcUrl.trim()));
+	}
 
 	/**
 	 * 获取数据源
@@ -47,28 +57,15 @@ public class SqlUtils {
 	 * @param password /
 	 * @return DataSource
 	 */
-	private static DruidDataSource getDataSource(String jdbcUrl, String userName, String password) throws SQLException {
+	private DruidDataSource getDataSource(String jdbcUrl, String userName, String password) {
+		validateJdbcUrl(jdbcUrl);
 		jdbcUrl = jdbcUrl.trim();
-		boolean mysql = MySqlJdbcUrlPolicy.validateIfMySql(jdbcUrl);
-		String className = DriverManager.getDriver(jdbcUrl).getClass().getName();
 		DruidDataSource druidDataSource = new DruidDataSource();
-		if (StringUtils.isEmpty(className)) {
-			DataTypeEnum dataTypeEnum = DataTypeEnum.urlOf(jdbcUrl);
-			if (null == dataTypeEnum) {
-				throw new BadRequestException("不支持该数据库类型");
-			}
-			druidDataSource.setDriverClassName(dataTypeEnum.getDriver());
-		} else {
-			druidDataSource.setDriverClassName(className);
-		}
-
-		if (mysql) {
-			druidDataSource.addConnectionProperty("allowLoadLocalInfile", "false");
-			druidDataSource.addConnectionProperty("allowUrlInLocalInfile", "false");
-		} else {
-			jdbcUrl = sanitizeJdbcUrl(jdbcUrl);
-		}
-
+		druidDataSource.setDriverClassName(jdbcUrl.startsWith("jdbc:p6spy:")
+				? "com.p6spy.engine.spy.P6SpyDriver" : "com.mysql.cj.jdbc.Driver");
+		druidDataSource.addConnectionProperty("socketFactory", MaintenanceJdbcSocketFactory.class.getName());
+		druidDataSource.addConnectionProperty("allowLoadLocalInfile", "false");
+		druidDataSource.addConnectionProperty("allowUrlInLocalInfile", "false");
 		druidDataSource.setUrl(jdbcUrl);
 		druidDataSource.setUsername(userName);
 		druidDataSource.setPassword(password);
@@ -84,17 +81,20 @@ public class SqlUtils {
 		return druidDataSource;
 	}
 
-	public static boolean testConnection(String jdbcUrl, String userName, String password) {
+	public boolean testConnection(String jdbcUrl, String userName, String password) {
 		try (DruidDataSource dataSource = getDataSource(jdbcUrl, userName, password);
 			 Connection connection = dataSource.getConnection()) {
 			return connection != null && connection.isValid(5);
+		} catch (BadRequestException e) {
+			throw e;
 		} catch (SQLException | RuntimeException e) {
+			checkTargetDenied(e);
 			log.warn("测试数据库连接失败，异常类型 {}", e.getClass().getSimpleName());
 			return false;
 		}
 	}
 
-	public static void executeFile(String jdbcUrl, String userName, String password, InputStream sqlFile) {
+	public void executeFile(String jdbcUrl, String userName, String password, InputStream sqlFile) {
 		List<String> statements;
 		try {
 			statements = readSqlList(sqlFile);
@@ -118,9 +118,18 @@ public class SqlUtils {
 				throw new BadRequestException("SQL 脚本执行失败（" + details + "），部分语句可能已执行");
 			}
 		} catch (SQLException e) {
+			checkTargetDenied(e);
 			String details = sqlErrorDetails(e);
 			log.warn("数据库连接或释放失败，{}", details);
 			throw new BadRequestException("数据库连接或释放失败（" + details + "），请核对执行结果");
+		}
+	}
+
+	private static void checkTargetDenied(Throwable error) {
+		for (Throwable cause = error; cause != null && cause != cause.getCause(); cause = cause.getCause()) {
+			if (cause instanceof MaintenanceJdbcSocketFactory.TargetDeniedException) {
+				throw new BadRequestException(JdbcTargetPolicy.DENIED);
+			}
 		}
 	}
 
@@ -171,32 +180,4 @@ public class SqlUtils {
 		}
 	}
 
-	/**
-	 * 去除不安全的参数
-	 * @param jdbcUrl /
-	 * @return /
-	 */
-	private static String sanitizeJdbcUrl(String jdbcUrl) {
-		// 定义不安全参数和其安全替代值
-		String[][] unsafeParams = {
-				// allowLoadLocalInfile：允许使用 LOAD DATA LOCAL INFILE，可能导致文件泄露
-				{"allowLoadLocalInfile", "false"},
-				// allowUrlInLocalInfile：允许在 LOAD DATA LOCAL INFILE 中使用 URL，可能导致未经授权的文件访问
-				{"allowUrlInLocalInfile", "false"},
-				// autoDeserialize：允许自动反序列化对象，可能导致反序列化漏洞
-				{"autoDeserialize", "false"},
-				// allowNanAndInf：允许使用 NaN 和 Infinity 作为数字值，可能导致不一致的数据处理
-				{"allowNanAndInf", "false"},
-				// allowMultiQueries：允许在一个语句中执行多个查询，可能导致 SQL 注入攻击
-				{"allowMultiQueries", "false"},
-				// allowPublicKeyRetrieval：允许从服务器检索公钥，可能导致中间人攻击
-				{"allowPublicKeyRetrieval", "false"}
-		};
-
-		// 替换不安全的参数
-		for (String[] param : unsafeParams) {
-			jdbcUrl = jdbcUrl.replaceAll("(?i)" + param[0] + "=true", param[0] + "=" + param[1]);
-		}
-		return jdbcUrl;
-	}
 }

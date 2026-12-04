@@ -48,6 +48,7 @@ import java.util.Set;
 public class DatabaseController {
 
     private final DatabaseService databaseService;
+    private final SqlUtils sqlUtils;
 
 	@ApiOperation("导出数据库数据")
 	@GetMapping(value = "/download")
@@ -115,7 +116,7 @@ public class DatabaseController {
 		}
 
 		try {
-			SqlUtils.executeFile(database.getJdbcUrl(), database.getUserName(), database.getPwd(), file.getInputStream());
+			sqlUtils.executeFile(database.getJdbcUrl(), database.getUserName(), database.getPwd(), file.getInputStream());
 		} catch (IOException e) {
 			throw new BadRequestException("无法读取上传的 SQL 脚本");
 		}

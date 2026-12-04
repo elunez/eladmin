@@ -54,6 +54,10 @@ export JWT_BASE64_SECRET="$(openssl rand -base64 64 | tr -d '\n')"
 
 生产环境默认关闭 Druid 监控台。如需开启，设置 `DRUID_STAT_VIEW_ENABLED=true`，同时通过 `DRUID_STAT_VIEW_USERNAME` 和 `DRUID_STAT_VIEW_PASSWORD` 配置登录凭据。启用时缺少任一凭据，应用会拒绝启动。
 
+## 生产环境数据库运维连接目标
+
+生产环境默认禁用「运维管理 → 数据库管理」的连接能力，不影响系统自身数据源。如需启用，请设置环境变量 `JDBC_MAINTENANCE_ALLOWED_TARGETS`（对应 `application-prod.yml` 中的 `maintenance.jdbc.allowed-targets`），多个规则用逗号分隔，支持 `IP:端口`、`CIDR:端口`、`[IPv6]:端口` 和 `域名:端口`（例如 `192.168.10.0/24:3306,db.internal:3306`）。`dev` 环境默认仅放行本机 `127.0.0.1:3306` 和 `localhost:3306`。详细说明见[后端说明](eladmin/README.md#数据库运维连接目标)。
+
 ## 项目支持
 
 <a href="https://bwh81.net/aff.php?aff=70876">

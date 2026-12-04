@@ -17,7 +17,6 @@ package me.zhengjie.modules.maint.service.impl;
 
 import cn.hutool.core.util.IdUtil;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import me.zhengjie.modules.maint.domain.Database;
 import me.zhengjie.modules.maint.repository.DatabaseRepository;
 import me.zhengjie.modules.maint.service.DatabaseService;
@@ -38,13 +37,13 @@ import java.util.*;
 * @author zhanghouying
 * @date 2019-08-24
 */
-@Slf4j
 @Service
 @RequiredArgsConstructor
 public class DatabaseServiceImpl implements DatabaseService {
 
     private final DatabaseRepository databaseRepository;
     private final DatabaseMapper databaseMapper;
+    private final SqlUtils sqlUtils;
 
     @Override
     public PageResult<DatabaseDto> queryAll(DatabaseQueryCriteria criteria, Pageable pageable){
@@ -67,6 +66,7 @@ public class DatabaseServiceImpl implements DatabaseService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void create(Database resources) {
+        sqlUtils.validateJdbcUrl(resources.getJdbcUrl());
         resources.setId(IdUtil.simpleUUID());
         databaseRepository.save(resources);
     }
@@ -77,6 +77,7 @@ public class DatabaseServiceImpl implements DatabaseService {
         Database database = databaseRepository.findById(resources.getId()).orElseGet(Database::new);
         ValidationUtil.isNull(database.getId(),"Database","id",resources.getId());
         database.copy(resources);
+        sqlUtils.validateJdbcUrl(database.getJdbcUrl());
         databaseRepository.save(database);
     }
 
@@ -90,12 +91,7 @@ public class DatabaseServiceImpl implements DatabaseService {
 
     @Override
     public boolean testConnection(Database resources) {
-        try {
-            return SqlUtils.testConnection(resources.getJdbcUrl(), resources.getUserName(), resources.getPwd());
-        } catch (Exception e) {
-            log.error(e.getMessage());
-            return false;
-        }
+        return sqlUtils.testConnection(resources.getJdbcUrl(), resources.getUserName(), resources.getPwd());
     }
 
     @Override

@@ -15,6 +15,7 @@
  */
 package me.zhengjie.modules.maint.util;
 
+import com.mysql.cj.conf.ConnectionUrl;
 import com.mysql.cj.conf.ConnectionUrlParser;
 import com.mysql.cj.conf.HostInfo;
 import com.mysql.cj.conf.PropertyKey;
@@ -22,7 +23,7 @@ import com.mysql.cj.exceptions.CJException;
 import me.zhengjie.exception.BadRequestException;
 
 import java.util.EnumSet;
-import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -41,7 +42,7 @@ final class MySqlJdbcUrlPolicy {
             PropertyKey.tlsVersions, PropertyKey.tlsCiphersuites, PropertyKey.fallbackToSystemTrustStore,
             PropertyKey.connectTimeout, PropertyKey.socketTimeout, PropertyKey.tcpKeepAlive, PropertyKey.tcpNoDelay,
             PropertyKey.tcpRcvBuf, PropertyKey.tcpSndBuf, PropertyKey.tcpTrafficClass,
-            PropertyKey.dnsSrv, PropertyKey.autoReconnect, PropertyKey.autoReconnectForPools,
+            PropertyKey.autoReconnect, PropertyKey.autoReconnectForPools,
             PropertyKey.maxReconnects, PropertyKey.initialTimeout, PropertyKey.retriesAllDown,
             PropertyKey.failOverReadOnly, PropertyKey.queriesBeforeRetrySource, PropertyKey.secondsBeforeRetrySource,
             PropertyKey.allowSourceDownConnections, PropertyKey.allowReplicaDownConnections,
@@ -57,33 +58,30 @@ final class MySqlJdbcUrlPolicy {
 
     private static final Set<PropertyKey> DISABLED_PROPERTIES = EnumSet.of(
             PropertyKey.allowLoadLocalInfile, PropertyKey.allowUrlInLocalInfile,
-            PropertyKey.allowMultiQueries, PropertyKey.allowPublicKeyRetrieval, PropertyKey.allowNanAndInf);
+            PropertyKey.allowMultiQueries, PropertyKey.allowPublicKeyRetrieval,
+            PropertyKey.allowNanAndInf, PropertyKey.dnsSrv);
 
     private MySqlJdbcUrlPolicy() {
     }
 
-    static boolean validateIfMySql(String jdbcUrl) {
-        // P6Spy 3.9.1 以同样的方式取得连接器实际收到的地址。
+    static ConnectionUrl parse(String jdbcUrl) {
+        // 与 P6Spy 获取实际驱动地址的方式保持一致。
         String driverUrl = jdbcUrl.startsWith("jdbc:p6spy:") ? jdbcUrl.replace("p6spy:", "") : jdbcUrl;
-        Map<String, String> properties;
-        List<HostInfo> hosts;
+        String lowerUrl = driverUrl.toLowerCase(Locale.ROOT);
+        if (!lowerUrl.startsWith("jdbc:mysql:")) {
+            throw new BadRequestException("数据库运维只支持 MySQL 和 P6Spy 包装的 MySQL JDBC 地址");
+        }
         try {
-            if (!ConnectionUrlParser.isConnectionStringSupported(driverUrl)) {
-                return false;
-            }
-            // 只解析地址，避免在校验前加载连接配置或创建数据源。
+            // 校验属性后再构建驱动解析结果，此时不会查 DNS 或创建连接。
             ConnectionUrlParser parser = ConnectionUrlParser.parseConnectionString(driverUrl);
-            properties = parser.getProperties();
-            hosts = parser.getHosts();
+            validateProperties(parser.getProperties());
+            for (HostInfo host : parser.getHosts()) {
+                validateProperties(host.getHostProperties());
+            }
+            return ConnectionUrl.getConnectionUrlInstance(driverUrl, null);
         } catch (CJException | IllegalArgumentException e) {
             throw new BadRequestException("MySQL JDBC 地址格式不正确");
         }
-
-        validateProperties(properties);
-        for (HostInfo host : hosts) {
-            validateProperties(host.getHostProperties());
-        }
-        return true;
     }
 
     private static void validateProperties(Map<String, String> properties) {
