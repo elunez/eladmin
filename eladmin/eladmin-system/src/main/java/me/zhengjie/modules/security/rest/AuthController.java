@@ -36,6 +36,7 @@ import me.zhengjie.modules.security.service.UserDetailsServiceImpl;
 import me.zhengjie.modules.security.service.dto.AuthUserDto;
 import me.zhengjie.modules.security.service.dto.JwtUserDto;
 import me.zhengjie.modules.security.service.OnlineUserService;
+import me.zhengjie.modules.system.service.dto.UserDto;
 import me.zhengjie.utils.RsaUtils;
 import me.zhengjie.utils.RedisUtils;
 import me.zhengjie.utils.SecurityUtils;
@@ -45,11 +46,11 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import javax.servlet.http.HttpServletRequest;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
@@ -104,10 +105,9 @@ public class AuthController {
         // 生成令牌
         String token = tokenProvider.createToken(jwtUser);
         // 返回 token 与 用户信息
-        Map<String, Object> authInfo = new HashMap<String, Object>(2) {{
-            put("token", properties.getTokenStartWith() + token);
-            put("user", jwtUser);
-        }};
+        Map<String, Object> authInfo = new HashMap<>(2);
+        authInfo.put("token", properties.getTokenStartWith() + token);
+        authInfo.put("user", userInfo(jwtUser));
         if (loginProperties.isSingleLogin()) {
             // 踢掉之前已经登录的token
             onlineUserService.kickOutForUsername(authUser.getUsername());
@@ -120,9 +120,29 @@ public class AuthController {
 
     @ApiOperation("获取用户信息")
     @GetMapping(value = "/info")
-    public ResponseEntity<UserDetails> getUserInfo() {
+    public ResponseEntity<Map<String, Object>> getUserInfo() {
         JwtUserDto jwtUser = (JwtUserDto) SecurityUtils.getCurrentUser();
-        return ResponseEntity.ok(jwtUser);
+        return ResponseEntity.ok(userInfo(jwtUser));
+    }
+
+    private Map<String, Object> userInfo(JwtUserDto principal) {
+        UserDto user = principal.getUser();
+        Map<String, Object> profile = new HashMap<>();
+        profile.put("id", user.getId());
+        profile.put("username", user.getUsername());
+        profile.put("nickName", user.getNickName());
+        profile.put("gender", user.getGender());
+        profile.put("phone", user.getPhone());
+        profile.put("email", user.getEmail());
+        profile.put("avatarName", user.getAvatarName());
+        profile.put("dept", Collections.singletonMap("name", user.getDept() == null ? "" : user.getDept().getName()));
+
+        Map<String, Object> info = new HashMap<>();
+        info.put("user", profile);
+        info.put("roles", principal.getRoles());
+        info.put("authorities", principal.getAuthorities());
+        info.put("dataScopes", principal.getDataScopes());
+        return info;
     }
 
     @ApiOperation("获取验证码")

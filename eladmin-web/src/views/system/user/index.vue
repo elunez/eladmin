@@ -61,7 +61,8 @@
             <el-button
               slot="right"
               v-permission="permission.edit"
-              :disabled="crud.selections.length === 0"
+              :disabled="crud.selections.length === 0 || showResetPasswords"
+              :loading="resetPwdLoading"
               class="filter-item"
               size="mini"
               type="primary"
@@ -195,6 +196,20 @@
         </el-table>
         <!--分页组件-->
         <pagination />
+        <el-dialog
+          title="密码重置结果"
+          :visible.sync="showResetPasswords"
+          :close-on-click-modal="false"
+          append-to-body
+          width="520px"
+          @close="resetPasswords = []"
+        >
+          <p>新密码仅在此处显示。请分别通过安全渠道告知对应用户。</p>
+          <el-table :data="resetPasswords" row-key="username" max-height="350">
+            <el-table-column prop="username" label="用户名" width="150" />
+            <el-table-column prop="password" label="新密码" />
+          </el-table>
+        </el-dialog>
       </el-col>
     </el-row>
   </div>
@@ -240,6 +255,9 @@ export default {
       }
     }
     return {
+      resetPwdLoading: false,
+      showResetPasswords: false,
+      resetPasswords: [],
       height: document.documentElement.clientHeight - 180 + 'px;',
       deptName: '', depts: [], deptDatas: [], jobs: [], level: 3, roles: [],
       jobDatas: [], roleDatas: [], // 多选时使用
@@ -305,6 +323,10 @@ export default {
     ...mapGetters([
       'user'
     ])
+  },
+  deactivated() {
+    this.showResetPasswords = false
+    this.resetPasswords = []
   },
   created() {
     this.crud.msg.add = '新增成功，默认密码：123456'
@@ -495,22 +517,26 @@ export default {
     checkboxT(row, rowIndex) {
       return row.id !== this.user.id
     },
-    resetPwd(datas) {
-      this.$confirm(`你选中了 ${datas.length} 位用户，确认重置用户的密码吗?`, '提示', {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
-        type: 'warning'
-      }).then(() => {
-        const ids = []
-        datas.forEach(val => {
-          ids.push(val.id)
+    async resetPwd(users) {
+      if (this.resetPwdLoading || !users.length) return
+      this.resetPwdLoading = true
+      const route = this.$route
+      try {
+        await this.$confirm(`确认重置 ${users.length} 位用户的密码吗？每位用户将获得不同的新密码。`, '提示', {
+          confirmButtonText: '确定',
+          cancelButtonText: '取消',
+          type: 'warning'
         })
-        console.log(ids)
-        crudUser.resetPwd(ids).then(() => {
-          this.crud.notify('重置成功, 用户新密码:123456', CRUD.NOTIFICATION_TYPE.SUCCESS)
-        }).catch(() => {})
-      }).catch(() => {
-      })
+        const results = await crudUser.resetPwd(users.map(user => user.id))
+        if (this.$route === route) {
+          this.resetPasswords = results
+          this.showResetPasswords = true
+        }
+      } catch {
+        // 确认框取消和请求错误由对应组件处理。
+      } finally {
+        this.resetPwdLoading = false
+      }
     }
   }
 }

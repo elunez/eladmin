@@ -128,12 +128,7 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
             "u.user_id = r.user_id AND r.role_id in ?1", nativeQuery = true)
     int countByRoles(Set<Long> ids);
 
-    /**
-     * 重置密码
-     * @param ids 、
-     * @param pwd 、
-     */
     @Modifying
-    @Query(value = "update sys_user set password = ?2 where user_id in ?1",nativeQuery = true)
-    void resetPwd(Set<Long> ids, String pwd);
+    @Query(value = "update sys_user set password = ?2, pwd_reset_time = ?3 where user_id = ?1", nativeQuery = true)
+    int resetPwd(Long id, String password, Date resetTime);
 }

@@ -17,6 +17,7 @@ package me.zhengjie.modules.system.service;
 
 import me.zhengjie.utils.PageResult;
 import me.zhengjie.modules.system.domain.User;
+import me.zhengjie.modules.system.service.dto.PasswordResetResult;
 import me.zhengjie.modules.system.service.dto.UserDto;
 import me.zhengjie.modules.system.service.dto.UserQueryCriteria;
 import org.springframework.data.domain.Pageable;
@@ -126,7 +127,7 @@ public interface UserService {
     /**
      * 重置密码
      * @param ids 用户id
-     * @param pwd 密码
+     * @return 各账号的随机新密码
      */
-    void resetPwd(Set<Long> ids, String pwd);
+    List<PasswordResetResult> resetPwd(Set<Long> ids);
 }
