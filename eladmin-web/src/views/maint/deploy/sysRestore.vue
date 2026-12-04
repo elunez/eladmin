@@ -87,7 +87,7 @@ export default {
         this.$message.error('请选择要还原的备份')
       } else {
         this.submitLoading = true
-        reducte(JSON.stringify(this.data[this.radio]))
+        reducte({ id: this.selectIndex })
           .then(res => {
             this.dialog = false
             this.submitLoading = false

@@ -30,6 +30,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.sql.Timestamp;
 import java.util.*;
 
 /**
@@ -65,6 +66,9 @@ public class DeployHistoryServiceImpl implements DeployHistoryService {
     @Transactional(rollbackFor = Exception.class)
     public void create(DeployHistory resources) {
         resources.setId(IdUtil.simpleUUID());
+        if (resources.getDeployDate() == null) {
+            resources.setDeployDate(new Timestamp(System.currentTimeMillis()));
+        }
         deployhistoryRepository.save(resources);
     }
 

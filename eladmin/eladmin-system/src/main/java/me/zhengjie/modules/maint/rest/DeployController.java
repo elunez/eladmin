@@ -21,10 +21,10 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.zhengjie.annotation.Log;
 import me.zhengjie.modules.maint.domain.Deploy;
-import me.zhengjie.modules.maint.domain.DeployHistory;
 import me.zhengjie.modules.maint.service.DeployService;
 import me.zhengjie.modules.maint.service.dto.DeployDto;
 import me.zhengjie.modules.maint.service.dto.DeployQueryCriteria;
+import me.zhengjie.modules.maint.service.dto.DeployRollbackRequest;
 import me.zhengjie.utils.FileUtil;
 import me.zhengjie.utils.PageResult;
 import org.springframework.data.domain.Pageable;
@@ -125,8 +125,8 @@ public class DeployController {
 	@ApiOperation(value = "系统还原")
 	@PostMapping(value = "/serverReduction")
 	@PreAuthorize("@el.check('deploy:edit')")
-	public ResponseEntity<Object> serverReduction(@Validated @RequestBody DeployHistory resources){
-		String result = deployService.serverReduction(resources);
+	public ResponseEntity<Object> serverReduction(@Validated @RequestBody DeployRollbackRequest request){
+		String result = deployService.serverReduction(request.getId());
 		return new ResponseEntity<>(result,HttpStatus.OK);
 	}
 

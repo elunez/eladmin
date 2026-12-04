@@ -16,7 +16,6 @@
 package me.zhengjie.modules.maint.service;
 
 import me.zhengjie.modules.maint.domain.Deploy;
-import me.zhengjie.modules.maint.domain.DeployHistory;
 import me.zhengjie.modules.maint.service.dto.DeployDto;
 import me.zhengjie.modules.maint.service.dto.DeployQueryCriteria;
 import me.zhengjie.utils.PageResult;
@@ -101,11 +100,11 @@ public interface DeployService {
     String stopServer(Deploy resources);
 
     /**
-     * 停止服务
-     * @param resources /
+     * 从指定的部署历史记录还原应用
+     * @param historyId 部署历史记录 ID
      * @return /
      */
-    String serverReduction(DeployHistory resources);
+    String serverReduction(String historyId);
 
     /**
      * 导出数据

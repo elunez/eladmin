@@ -16,8 +16,10 @@
 package me.zhengjie.modules.maint.util;
 
 import cn.hutool.core.io.IoUtil;
+import com.jcraft.jsch.ChannelExec;
 import com.jcraft.jsch.ChannelShell;
 import com.jcraft.jsch.JSch;
+import com.jcraft.jsch.JSchException;
 import com.jcraft.jsch.Session;
 import lombok.extern.slf4j.Slf4j;
 import java.io.*;
@@ -80,6 +82,35 @@ public class ExecuteShellUtil {
 			}
 		}
 		return returnCode;
+	}
+
+	public int executeWithExitStatus(String command) {
+		if (session == null || !session.isConnected()) {
+			return -1;
+		}
+		ChannelExec channel = null;
+		try {
+			channel = (ChannelExec) session.openChannel("exec");
+			channel.setCommand(command);
+			channel.setInputStream(null);
+			channel.setOutputStream(null);
+			channel.setErrStream(null);
+			channel.connect(3000);
+			while (!channel.isClosed()) {
+				Thread.sleep(50);
+			}
+			return channel.getExitStatus();
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+			return -1;
+		} catch (JSchException e) {
+			log.error("远程命令执行失败", e);
+			return -1;
+		} finally {
+			if (channel != null) {
+				channel.disconnect();
+			}
+		}
 	}
 
 	public void close(){

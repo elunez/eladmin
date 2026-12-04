@@ -10,7 +10,7 @@ export function del(ids) {
 
 /**
  * 版本回退
- * @param data 选中行
+ * @param data 备份历史记录 ID
  */
 export function reducte(data) {
   return request({

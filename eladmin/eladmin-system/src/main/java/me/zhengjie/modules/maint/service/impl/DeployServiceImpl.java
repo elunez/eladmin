@@ -30,9 +30,11 @@ import me.zhengjie.modules.maint.service.DeployService;
 import me.zhengjie.modules.maint.service.ServerDeployService;
 import me.zhengjie.modules.maint.service.dto.AppDto;
 import me.zhengjie.modules.maint.service.dto.DeployDto;
+import me.zhengjie.modules.maint.service.dto.DeployHistoryDto;
 import me.zhengjie.modules.maint.service.dto.DeployQueryCriteria;
 import me.zhengjie.modules.maint.service.dto.ServerDeployDto;
 import me.zhengjie.modules.maint.service.mapstruct.DeployMapper;
+import me.zhengjie.modules.maint.util.DeployFilePaths;
 import me.zhengjie.modules.maint.util.ExecuteShellUtil;
 import me.zhengjie.modules.maint.util.ScpClientUtil;
 import me.zhengjie.modules.maint.websocket.MsgType;
@@ -45,6 +47,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 
 /**
@@ -192,7 +197,8 @@ public class DeployServiceImpl implements DeployService {
 	}
 
 	private void backupApp(ExecuteShellUtil executeShellUtil, String ip, String fileSavePath, String appName, String backupPath, Long id) {
-		String deployDate = DateUtil.format(new Date(), DatePattern.PURE_DATETIME_PATTERN);
+		Timestamp backupTime = Timestamp.from(Instant.now().truncatedTo(ChronoUnit.SECONDS));
+		String deployDate = DateUtil.format(backupTime, DatePattern.PURE_DATETIME_PATTERN);
 		StringBuilder sb = new StringBuilder();
 		backupPath += appName + FILE_SEPARATOR + deployDate + "\n";
 		sb.append("mkdir -p ").append(backupPath);
@@ -206,6 +212,7 @@ public class DeployServiceImpl implements DeployService {
 		deployHistory.setDeployUser(SecurityUtils.getCurrentUsername());
 		deployHistory.setIp(ip);
 		deployHistory.setDeployId(id);
+		deployHistory.setDeployDate(backupTime);
 		deployHistoryService.create(deployHistory);
 	}
 
@@ -341,54 +348,88 @@ public class DeployServiceImpl implements DeployService {
 	}
 
 	@Override
-	public String serverReduction(DeployHistory resources) {
-		Long deployId = resources.getDeployId();
-		Deploy deployInfo = deployRepository.findById(deployId).orElseGet(Deploy::new);
-		String deployDate = DateUtil.format(resources.getDeployDate(), DatePattern.PURE_DATETIME_PATTERN);
-		App app = deployInfo.getApp();
-		if (app == null) {
-			sendMsg("应用信息不存在：" + resources.getAppName(), MsgType.ERROR);
-			throw new BadRequestException("应用信息不存在：" + resources.getAppName());
+	public String serverReduction(String historyId) {
+		DeployHistoryDto history = deployHistoryService.findById(historyId);
+		if (history == null || history.getDeployId() == null || history.getDeployDate() == null
+				|| history.getIp() == null || history.getIp().trim().isEmpty()) {
+			throw new BadRequestException("备份记录不存在或不完整");
 		}
-		String backupPath = app.getBackupPath()+FILE_SEPARATOR;
-		backupPath += resources.getAppName() + FILE_SEPARATOR + deployDate;
-		//这个是服务器部署路径
-		String deployPath = app.getDeployPath();
-		String ip = resources.getIp();
-		ExecuteShellUtil executeShellUtil = getExecuteShellUtil(ip);
-		String msg;
+		DeployDto deployment = findById(history.getDeployId());
+		AppDto app = deployment.getApp();
+		String ip = history.getIp();
+		if (app == null || !Objects.equals(app.getName(), history.getAppName())
+				|| deployment.getDeploys() == null
+				|| deployment.getDeploys().stream().noneMatch(server -> ip.equals(server.getIp()))) {
+			throw new BadRequestException("备份记录与当前部署的应用或服务器不匹配");
+		}
 
-		msg = String.format("登陆到服务器:%s", ip);
-		log.info(msg);
-		sendMsg(msg, MsgType.INFO);
-		sendMsg("停止原来应用", MsgType.INFO);
-		//停止应用
-		stopApp(app.getPort(), executeShellUtil);
-		//删除原来应用
-		sendMsg("删除应用", MsgType.INFO);
-		executeShellUtil.execute("rm -rf " + deployPath + FILE_SEPARATOR + resources.getAppName());
-		//还原应用
-		sendMsg("还原应用", MsgType.INFO);
-		executeShellUtil.execute("cp -r " + backupPath + "/. " + deployPath);
-		sendMsg("启动应用", MsgType.INFO);
-		executeShellUtil.execute(app.getStartScript());
-		sendMsg("应用启动中，请耐心等待启动结果，或者稍后手动查看启动状态", MsgType.INFO);
-		int i  = 0;
-		boolean result = false;
-		// 由于启动应用需要时间，所以需要循环获取状态，如果超过30次，则认为是启动失败
-		while (i++ < count){
-			result = checkIsRunningStatus(app.getPort(), executeShellUtil);
-			if(result){
-				break;
-			}
-			// 休眠6秒
-			sleep(6);
+		Integer port = app.getPort();
+		String startScript = app.getStartScript();
+		if (port == null || port < 1 || port > 65535 || startScript == null || startScript.trim().isEmpty()) {
+			throw new BadRequestException("应用端口或启动脚本配置无效");
 		}
-		StringBuilder sb = new StringBuilder();
-		sb.append("服务器:").append(ip).append("<br>应用:").append(resources.getAppName());
-		sendResultMsg(result, sb);
-		executeShellUtil.close();
-		return "";
+
+		String appName = history.getAppName();
+		String version = DateUtil.format(history.getDeployDate(), DatePattern.PURE_DATETIME_PATTERN);
+		String source = DeployFilePaths.shellArgument(
+				DeployFilePaths.application(app.getBackupPath(), appName) + "/" + version + "/" + appName);
+		String target = DeployFilePaths.shellArgument(DeployFilePaths.application(app.getDeployPath(), appName));
+		String workDirectory = DeployFilePaths.directory(app.getDeployPath()) + "/.eladmin-restore-" + UUID.randomUUID();
+		String work = DeployFilePaths.shellArgument(workDirectory);
+		String prepared = DeployFilePaths.shellArgument(workDirectory + "/new");
+		String previous = DeployFilePaths.shellArgument(workDirectory + "/previous");
+
+		ExecuteShellUtil shell = getExecuteShellUtil(ip);
+		boolean workCreated = false;
+		boolean cleanup = true;
+		try {
+			if (shell.executeWithExitStatus("test -e " + source + " && mkdir -m 700 -- " + work) != 0) {
+				throw new BadRequestException("备份文件不存在或无法创建还原目录");
+			}
+			workCreated = true;
+			if (shell.executeWithExitStatus("cp -R -- " + source + " " + prepared) != 0) {
+				throw new BadRequestException("复制备份失败，应用文件未变更");
+			}
+
+			sendMsg("停止原来应用", MsgType.INFO);
+			stopApp(port, shell);
+			sendMsg("还原应用", MsgType.INFO);
+			// 备份复制成功后才替换应用，替换失败时尝试恢复原文件。
+			cleanup = false;
+			String replace = "if test -e " + target + " || test -L " + target + "; then mv -T -- "
+					+ target + " " + previous + " || exit 1; fi; "
+					+ "mv -T -- " + prepared + " " + target + " && exit 0; "
+					+ "if test -e " + previous + " || test -L " + previous + "; then mv -T -- "
+					+ previous + " " + target + " || exit 2; fi; exit 1";
+			if (shell.executeWithExitStatus(replace) != 0) {
+				throw new BadRequestException("替换应用失败，已保留远程还原目录");
+			}
+
+			sendMsg("启动应用", MsgType.INFO);
+			shell.execute(startScript);
+			sendMsg("应用启动中，请耐心等待启动结果，或者稍后手动查看启动状态", MsgType.INFO);
+			boolean result = false;
+			for (int i = 0; i < count; i++) {
+				result = checkIsRunningStatus(port, shell);
+				if (result) {
+					break;
+				}
+				sleep(6);
+			}
+			cleanup = result;
+			sendResultMsg(result, new StringBuilder("服务器:").append(ip).append("<br>应用:").append(appName));
+			return "";
+		} finally {
+			try {
+				if (workCreated && cleanup && shell.executeWithExitStatus("rm -rf -- " + work) != 0) {
+					log.warn("清理部署还原目录 {} 失败，备份记录 ID: {}", workDirectory, historyId);
+				} else if (workCreated && !cleanup) {
+					log.warn("保留部署还原目录 {}，备份记录 ID: {}", workDirectory, historyId);
+				}
+			} finally {
+				shell.close();
+			}
+		}
 	}
 
 	private ExecuteShellUtil getExecuteShellUtil(String ip) {

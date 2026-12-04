@@ -20,7 +20,6 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.bean.copier.CopyOptions;
 import lombok.Getter;
 import lombok.Setter;
-import org.hibernate.annotations.CreationTimestamp;
 import javax.persistence.*;
 import java.io.Serializable;
 import java.sql.Timestamp;
@@ -46,7 +45,6 @@ public class DeployHistory implements Serializable {
     @ApiModelProperty(value = "IP")
     private String ip;
 
-    @CreationTimestamp
     @ApiModelProperty(value = "部署时间")
     private Timestamp deployDate;
 
