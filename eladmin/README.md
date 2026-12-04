@@ -1,0 +1,22 @@
+# ELADMIN JPA 后端
+
+本目录是基于 Spring Boot 2.7.18 和 Spring Data JPA 的 Maven 多模块项目。项目概览和前端运行方式见[仓库 README](../README.md)与[前端 README](../eladmin-web/README.md)。
+
+## 本地开发
+
+1. 准备 JDK 8、Maven、MySQL 和 Redis，在 IDE 中打开本目录的 [pom.xml](pom.xml)。
+2. 初始化 MySQL 数据库，使用 [eladmin.sql](../sql/eladmin.sql)。启用 Quartz 集群时，再导入 [quartz.sql](../sql/quartz.sql)。
+3. 默认启用 `dev` 环境。按本地环境配置 MySQL 和 Redis，分别见 [application-dev.yml](eladmin-system/src/main/resources/config/application-dev.yml) 和 [application.yml](eladmin-system/src/main/resources/config/application.yml)。
+4. 运行 `eladmin-system` 模块的 [AppRun](eladmin-system/src/main/java/me/zhengjie/AppRun.java)。
+
+启用 `prod` 环境前，按[生产环境 JWT 密钥说明](../README.md#生产环境-jwt-密钥)设置 `JWT_BASE64_SECRET`。
+
+## 模块
+
+| 模块 | 用途 |
+| --- | --- |
+| `eladmin-system` | 应用启动入口，包含用户、角色、菜单、监控和运维功能 |
+| `eladmin-common` | 公共配置、工具类和基础类型 |
+| `eladmin-logging` | 操作日志和异常日志 |
+| `eladmin-tools` | 邮件、存储和支付 |
+| `eladmin-generator` | 前后端 CRUD 代码生成 |

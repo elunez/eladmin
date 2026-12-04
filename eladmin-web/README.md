@@ -20,7 +20,7 @@ ELADMIN 前后端源码见 [elunez/eladmin](https://github.com/elunez/eladmin)�
 
 #### VPS推荐
 <a href="https://bwh81.net/aff.php?aff=70876" target="_blank">
-<img src="https://eladmin.vip/images/banner/side.jpeg" style="width: 435px;border-radius: 2px;">
+<img src="https://eladmin.vip/images/banner/bwg.jpeg" style="width: 435px;border-radius: 2px;">
 </a>
 
 使用优惠码: `BWHCGLUKKB`，可获得 6.81% 的折扣， [查看介绍](https://bwhstock.in/)
