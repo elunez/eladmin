@@ -21,6 +21,7 @@ import lombok.RequiredArgsConstructor;
 import me.zhengjie.annotation.Log;
 import me.zhengjie.domain.vo.EmailVo;
 import me.zhengjie.domain.EmailConfig;
+import me.zhengjie.domain.dto.EmailConfigForm;
 import me.zhengjie.service.EmailService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -43,15 +44,21 @@ public class EmailController {
     private final EmailService emailService;
 
     @GetMapping
-    public ResponseEntity<EmailConfig> queryEmailConfig(){
-        return new ResponseEntity<>(emailService.find(),HttpStatus.OK);
+    public ResponseEntity<EmailConfigForm> queryEmailConfig() {
+        return ResponseEntity.ok(EmailConfigForm.from(emailService.find()));
     }
 
     @Log("配置邮件")
     @PutMapping
     @ApiOperation("配置邮件")
-    public ResponseEntity<Object> updateEmailConfig(@Validated @RequestBody EmailConfig emailConfig) throws Exception {
-        emailService.config(emailConfig,emailService.find());
+    public ResponseEntity<Object> updateEmailConfig(@Validated @RequestBody EmailConfigForm form) {
+        EmailConfig config = new EmailConfig();
+        config.setHost(form.getHost());
+        config.setPort(form.getPort());
+        config.setUser(form.getUser());
+        config.setFromUser(form.getFromUser());
+        config.setPass(form.getPass());
+        emailService.config(config);
         return new ResponseEntity<>(HttpStatus.OK);
     }
 

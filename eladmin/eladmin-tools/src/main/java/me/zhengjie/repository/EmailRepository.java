@@ -17,10 +17,20 @@ package me.zhengjie.repository;
 
 import me.zhengjie.domain.EmailConfig;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import javax.persistence.LockModeType;
+import java.util.Optional;
 
 /**
  * @author Zheng Jie
  * @date 2018-12-26
  */
 public interface EmailRepository extends JpaRepository<EmailConfig,Long> {
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select config from EmailConfig config where config.id = :id")
+    Optional<EmailConfig> findByIdForUpdate(@Param("id") Long id);
 }

@@ -8,9 +8,9 @@
       <el-input v-model="form.user" style="width: 40%;" />
       <span style="color: #C0C0C0;margin-left: 10px;">Sender usernamex</span>
     </el-form-item>
-    <el-form-item label="邮箱密码" prop="pass">
-      <el-input v-model="form.pass" type="password" style="width: 40%;" />
-      <span style="color: #C0C0C0;margin-left: 10px;">email Password</span>
+    <el-form-item label="SMTP 密码" prop="pass">
+      <el-input v-model="form.pass" type="password" autocomplete="new-password" placeholder="请输入 SMTP 密码或授权码" style="width: 40%;" />
+      <span style="color: #C0C0C0;margin-left: 10px;">首次配置或升级后请填写，留空保留已保存的密码</span>
     </el-form-item>
     <el-form-item label="SMTP地址" prop="host">
       <el-input v-model="form.host" style="width: 40%;" />
@@ -32,7 +32,7 @@ export default {
   name: 'Config',
   data() {
     return {
-      loading: false, form: { id: 1, fromUser: '', user: '', pass: '', host: '', port: '', sslEnable: '' },
+      loading: false, form: { fromUser: '', user: '', pass: '', host: '', port: '' },
       rules: {
         fromUser: [
           { required: true, message: '请输入发件人邮箱', trigger: 'blur' },
@@ -40,9 +40,6 @@ export default {
         ],
         user: [
           { required: true, message: '请输入发件用户名', trigger: 'blur' }
-        ],
-        pass: [
-          { required: true, message: '密码不能为空', trigger: 'blur' }
         ],
         host: [
           { required: true, message: 'SMTP地址不能为空', trigger: 'blur' }
@@ -59,23 +56,23 @@ export default {
   methods: {
     init() {
       get().then(res => {
-        this.form = res
+        this.form = { ...this.form, ...res, pass: '' }
       })
     },
     doSubmit() {
       this.$refs['form'].validate((valid) => {
         if (valid) {
           this.loading = true
-          update(this.form).then(res => {
+          update(this.form).then(() => {
+            this.form.pass = ''
             this.$notify({
               title: '修改成功',
               type: 'success',
               duration: 2500
             })
             this.loading = false
-          }).catch(err => {
+          }).catch(() => {
             this.loading = false
-            console.log(err.response.data.message)
           })
         } else {
           return false

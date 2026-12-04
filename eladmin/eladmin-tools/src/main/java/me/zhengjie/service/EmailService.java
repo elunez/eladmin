@@ -27,11 +27,9 @@ public interface EmailService {
     /**
      * 更新邮件配置
      * @param emailConfig 邮箱配置
-     * @param old /
-     * @return /
-     * @throws Exception /
+     * @return 已保存的邮件配置
      */
-    EmailConfig config(EmailConfig emailConfig, EmailConfig old) throws Exception;
+    EmailConfig config(EmailConfig emailConfig);
 
     /**
      * 查询配置
