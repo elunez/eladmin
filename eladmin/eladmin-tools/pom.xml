@@ -12,7 +12,7 @@
 
     <properties>
         <mail.version>1.4.7</mail.version>
-        <alipay.version>4.22.57.ALL</alipay.version>
+        <alipay.version>4.38.4.ALL</alipay.version>
     </properties>
 
     <dependencies>
