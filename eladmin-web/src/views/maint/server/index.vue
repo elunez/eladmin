@@ -25,8 +25,8 @@
         <el-form-item label="账号" prop="account">
           <el-input v-model="form.account" style="width: 370px" />
         </el-form-item>
-        <el-form-item label="密码" prop="password">
-          <el-input v-model="form.password" type="password" style="width: 200px" />
+        <el-form-item label="密码" prop="password" :rules="[{ required: crud.status.add > 0, message: '请输入密码', trigger: 'blur' }]">
+          <el-input v-model="form.password" type="password" :placeholder="crud.status.edit > 0 ? '留空沿用原密码' : ''" style="width: 200px" />
           <el-button :loading="loading" type="success" style="align: right;" @click="testConnectServer">测试连接</el-button>
         </el-form-item>
       </el-form>
@@ -100,14 +100,14 @@ export default {
         ],
         account: [
           { required: true, message: '请输入账号', trigger: 'blur' }
-        ],
-        password: [
-          { required: true, message: '请输入密码', trigger: 'blur' }
         ]
       }
     }
   },
   methods: {
+    [CRUD.HOOK.beforeToEdit](crud, form) {
+      form.password = null
+    },
     testConnectServer() {
       this.$refs['form'].validate((valid) => {
         if (valid) {

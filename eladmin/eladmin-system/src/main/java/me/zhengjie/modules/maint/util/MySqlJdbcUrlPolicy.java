@@ -65,12 +65,7 @@ final class MySqlJdbcUrlPolicy {
     }
 
     static ConnectionUrl parse(String jdbcUrl) {
-        // 与 P6Spy 获取实际驱动地址的方式保持一致。
-        String driverUrl = jdbcUrl.startsWith("jdbc:p6spy:") ? jdbcUrl.replace("p6spy:", "") : jdbcUrl;
-        String lowerUrl = driverUrl.toLowerCase(Locale.ROOT);
-        if (!lowerUrl.startsWith("jdbc:mysql:")) {
-            throw new BadRequestException("数据库运维只支持 MySQL 和 P6Spy 包装的 MySQL JDBC 地址");
-        }
+        String driverUrl = getDriverUrl(jdbcUrl);
         try {
             // 校验属性后再构建驱动解析结果，此时不会查 DNS 或创建连接。
             ConnectionUrlParser parser = ConnectionUrlParser.parseConnectionString(driverUrl);
@@ -82,6 +77,40 @@ final class MySqlJdbcUrlPolicy {
         } catch (CJException | IllegalArgumentException e) {
             throw new BadRequestException("MySQL JDBC 地址格式不正确");
         }
+    }
+
+    static String visibleJdbcUrl(String jdbcUrl) {
+        if (jdbcUrl == null) {
+            return "";
+        }
+        try {
+            ConnectionUrlParser parser = ConnectionUrlParser.parseConnectionString(getDriverUrl(jdbcUrl.trim()));
+            if (containsPassword(parser.getProperties())) {
+                return "";
+            }
+            for (HostInfo host : parser.getHosts()) {
+                if (host.getPassword() != null || containsPassword(host.getHostProperties())) {
+                    return "";
+                }
+            }
+            return jdbcUrl;
+        } catch (CJException | IllegalArgumentException | BadRequestException e) {
+            // 无法识别的已有地址也可能包含凭据。
+            return "";
+        }
+    }
+
+    private static boolean containsPassword(Map<String, String> properties) {
+        return properties.keySet().stream().anyMatch("password"::equalsIgnoreCase);
+    }
+
+    private static String getDriverUrl(String jdbcUrl) {
+        // 与 P6Spy 获取实际驱动地址的方式保持一致。
+        String driverUrl = jdbcUrl.startsWith("jdbc:p6spy:") ? jdbcUrl.replace("p6spy:", "") : jdbcUrl;
+        if (!driverUrl.toLowerCase(Locale.ROOT).startsWith("jdbc:mysql:")) {
+            throw new BadRequestException("数据库运维只支持 MySQL 和 P6Spy 包装的 MySQL JDBC 地址");
+        }
+        return driverUrl;
     }
 
     private static void validateProperties(Map<String, String> properties) {

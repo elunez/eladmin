@@ -56,7 +56,7 @@ public class SysLogServiceImpl implements SysLogService {
     private final LogErrorMapper logErrorMapper;
     private final LogSmallMapper logSmallMapper;
     // 定义敏感字段常量数组
-    private static final String[] SENSITIVE_KEYS = {"password"};
+    private static final String[] SENSITIVE_KEYS = {"password", "pwd", "jdbcUrl"};
 
     @Override
     public Object queryAll(SysLogQueryCriteria criteria, Pageable pageable) {

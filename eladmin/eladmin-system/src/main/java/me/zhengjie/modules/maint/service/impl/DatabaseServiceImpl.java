@@ -16,7 +16,9 @@
 package me.zhengjie.modules.maint.service.impl;
 
 import cn.hutool.core.util.IdUtil;
+import cn.hutool.core.util.StrUtil;
 import lombok.RequiredArgsConstructor;
+import me.zhengjie.exception.BadRequestException;
 import me.zhengjie.modules.maint.domain.Database;
 import me.zhengjie.modules.maint.repository.DatabaseRepository;
 import me.zhengjie.modules.maint.service.DatabaseService;
@@ -48,7 +50,11 @@ public class DatabaseServiceImpl implements DatabaseService {
     @Override
     public PageResult<DatabaseDto> queryAll(DatabaseQueryCriteria criteria, Pageable pageable){
         Page<Database> page = databaseRepository.findAll((root, criteriaQuery, criteriaBuilder) -> QueryHelp.getPredicate(root,criteria,criteriaBuilder),pageable);
-        return PageUtil.toPage(page.map(databaseMapper::toDto));
+        return PageUtil.toPage(page.map(database -> {
+            DatabaseDto dto = databaseMapper.toDto(database);
+            dto.setJdbcUrl(sqlUtils.visibleJdbcUrl(database.getJdbcUrl()));
+            return dto;
+        }));
     }
 
     @Override
@@ -74,8 +80,15 @@ public class DatabaseServiceImpl implements DatabaseService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void update(Database resources) {
-        Database database = databaseRepository.findById(resources.getId()).orElseGet(Database::new);
-        ValidationUtil.isNull(database.getId(),"Database","id",resources.getId());
+        Database database = databaseRepository.findByIdForUpdate(resources.getId())
+                .orElseThrow(() -> new BadRequestException("数据库配置不存在"));
+        if (StrUtil.isEmpty(resources.getPwd())) {
+            validateStoredConnection(database, resources);
+            resources.setPwd(null);
+        }
+        if (StrUtil.isEmpty(resources.getJdbcUrl())) {
+            resources.setJdbcUrl(null);
+        }
         database.copy(resources);
         sqlUtils.validateJdbcUrl(database.getJdbcUrl());
         databaseRepository.save(database);
@@ -91,7 +104,27 @@ public class DatabaseServiceImpl implements DatabaseService {
 
     @Override
     public boolean testConnection(Database resources) {
-        return sqlUtils.testConnection(resources.getJdbcUrl(), resources.getUserName(), resources.getPwd());
+        String jdbcUrl = resources.getJdbcUrl();
+        String userName = resources.getUserName();
+        String password = resources.getPwd();
+        if (StrUtil.isNotEmpty(resources.getId()) && (StrUtil.isEmpty(jdbcUrl) || StrUtil.isEmpty(password))) {
+            Database saved = databaseRepository.findById(resources.getId())
+                    .orElseThrow(() -> new BadRequestException("数据库配置不存在"));
+            if (StrUtil.isEmpty(password)) {
+                validateStoredConnection(saved, resources);
+                password = saved.getPwd();
+            }
+            jdbcUrl = StrUtil.isEmpty(jdbcUrl) ? saved.getJdbcUrl() : jdbcUrl;
+            userName = userName == null ? saved.getUserName() : userName;
+        }
+        return sqlUtils.testConnection(jdbcUrl, userName, password);
+    }
+
+    private void validateStoredConnection(Database saved, Database resources) {
+        if ((StrUtil.isNotEmpty(resources.getJdbcUrl()) && !Objects.equals(resources.getJdbcUrl(), saved.getJdbcUrl()))
+                || (resources.getUserName() != null && !Objects.equals(resources.getUserName(), saved.getUserName()))) {
+            throw new BadRequestException("修改 JDBC 连接地址或用户名时，请重新填写数据库密码");
+        }
     }
 
     @Override
@@ -100,7 +133,7 @@ public class DatabaseServiceImpl implements DatabaseService {
         for (DatabaseDto databaseDto : queryAll) {
             Map<String,Object> map = new LinkedHashMap<>();
             map.put("数据库名称", databaseDto.getName());
-            map.put("数据库连接地址", databaseDto.getJdbcUrl());
+            map.put("数据库连接地址", sqlUtils.visibleJdbcUrl(databaseDto.getJdbcUrl()));
             map.put("用户名", databaseDto.getUserName());
             map.put("创建日期", databaseDto.getCreateTime());
             list.add(map);

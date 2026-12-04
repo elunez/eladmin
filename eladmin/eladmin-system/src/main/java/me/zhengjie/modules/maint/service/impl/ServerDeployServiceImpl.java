@@ -15,7 +15,9 @@
  */
 package me.zhengjie.modules.maint.service.impl;
 
+import cn.hutool.core.util.StrUtil;
 import lombok.RequiredArgsConstructor;
+import me.zhengjie.exception.BadRequestException;
 import me.zhengjie.modules.maint.domain.ServerDeploy;
 import me.zhengjie.modules.maint.repository.ServerDeployRepository;
 import me.zhengjie.modules.maint.service.ServerDeployService;
@@ -69,9 +71,15 @@ public class ServerDeployServiceImpl implements ServerDeployService {
 
     @Override
     public Boolean testConnect(ServerDeploy resources) {
+        ServerDeploy connection = resources;
+        if (resources.getId() != null && StrUtil.isEmpty(resources.getPassword())) {
+            connection = serverDeployRepository.findById(resources.getId())
+                    .orElseThrow(() -> new BadRequestException("服务器配置不存在"));
+            validateStoredConnection(connection, resources);
+        }
         ExecuteShellUtil executeShellUtil = null;
         try {
-            executeShellUtil = new ExecuteShellUtil(resources.getIp(), resources.getAccount(), resources.getPassword(),resources.getPort());
+            executeShellUtil = new ExecuteShellUtil(connection.getIp(), connection.getAccount(), connection.getPassword(), connection.getPort());
             return executeShellUtil.execute("ls")==0;
         } catch (Exception e) {
             return false;
@@ -91,10 +99,22 @@ public class ServerDeployServiceImpl implements ServerDeployService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void update(ServerDeploy resources) {
-        ServerDeploy serverDeploy = serverDeployRepository.findById(resources.getId()).orElseGet(ServerDeploy::new);
-        ValidationUtil.isNull( serverDeploy.getId(),"ServerDeploy","id",resources.getId());
+        ServerDeploy serverDeploy = serverDeployRepository.findByIdForUpdate(resources.getId())
+                .orElseThrow(() -> new BadRequestException("服务器配置不存在"));
+        if (StrUtil.isEmpty(resources.getPassword())) {
+            validateStoredConnection(serverDeploy, resources);
+            resources.setPassword(null);
+        }
         serverDeploy.copy(resources);
         serverDeployRepository.save(serverDeploy);
+    }
+
+    private void validateStoredConnection(ServerDeploy saved, ServerDeploy resources) {
+        if ((resources.getIp() != null && !Objects.equals(resources.getIp(), saved.getIp()))
+                || (resources.getPort() != null && !Objects.equals(resources.getPort(), saved.getPort()))
+                || (resources.getAccount() != null && !Objects.equals(resources.getAccount(), saved.getAccount()))) {
+            throw new BadRequestException("修改服务器地址、端口或账号时，请重新填写密码");
+        }
     }
 
     @Override

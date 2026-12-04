@@ -49,6 +49,10 @@ public class SqlUtils {
 		targetPolicy.validate(MySqlJdbcUrlPolicy.parse(jdbcUrl.trim()));
 	}
 
+	public String visibleJdbcUrl(String jdbcUrl) {
+		return MySqlJdbcUrlPolicy.visibleJdbcUrl(jdbcUrl);
+	}
+
 	/**
 	 * 获取数据源
 	 *

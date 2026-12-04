@@ -29,15 +29,15 @@
         <el-form-item label="连接名称" prop="name">
           <el-input v-model="form.name" style="width: 370px" />
         </el-form-item>
-        <el-form-item label="JDBC地址" prop="jdbcUrl">
-          <el-input v-model="form.jdbcUrl" style="width: 300px" />
+        <el-form-item label="JDBC地址" prop="jdbcUrl" :rules="[{ required: crud.status.add > 0, message: '请输入数据库连接地址', trigger: 'blur' }]">
+          <el-input v-model="form.jdbcUrl" :placeholder="crud.status.edit > 0 ? '留空沿用原地址' : ''" style="width: 300px" />
           <el-button :loading="loading" type="success" @click="testConnectDatabase">测试</el-button>
         </el-form-item>
         <el-form-item label="用户" prop="userName">
           <el-input v-model="form.userName" style="width: 370px" />
         </el-form-item>
-        <el-form-item label="密码" prop="pwd">
-          <el-input v-model="form.pwd" type="password" style="width: 370px" />
+        <el-form-item label="密码" prop="pwd" :rules="[{ required: crud.status.add > 0, message: '请输入数据库密码', trigger: 'blur' }]">
+          <el-input v-model="form.pwd" type="password" :placeholder="crud.status.edit > 0 ? '留空沿用原密码' : ''" style="width: 370px" />
         </el-form-item>
       </el-form>
       <div slot="footer" class="dialog-footer">
@@ -100,19 +100,16 @@ export default {
         name: [
           { required: true, message: '请输入数据库名称', trigger: 'blur' }
         ],
-        jdbcUrl: [
-          { required: true, message: '请输入数据库连接地址', trigger: 'blur' }
-        ],
         userName: [
           { required: true, message: '请输入用户名', trigger: 'blur' }
-        ],
-        pwd: [
-          { required: true, message: '请输入数据库密码', trigger: 'blur' }
         ]
       }
     }
   },
   methods: {
+    [CRUD.HOOK.beforeToEdit](crud, form) {
+      form.pwd = null
+    },
     testConnectDatabase() {
       this.$refs['form'].validate((valid) => {
         if (valid) {

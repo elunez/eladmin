@@ -15,6 +15,8 @@
  */
 package me.zhengjie.modules.maint.service.dto;
 
+import com.alibaba.fastjson2.annotation.JSONField;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Getter;
 import lombok.Setter;
@@ -39,6 +41,8 @@ public class DatabaseDto extends BaseDTO implements Serializable {
     private String jdbcUrl;
 
 	@ApiModelProperty(value = "数据库密码")
+	@JSONField(serialize = false)
+	@JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String pwd;
 
 	@ApiModelProperty(value = "用户名")

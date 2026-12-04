@@ -18,6 +18,12 @@ package me.zhengjie.modules.maint.repository;
 import me.zhengjie.modules.maint.domain.ServerDeploy;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import javax.persistence.LockModeType;
+import java.util.Optional;
 
 /**
 * @author zhanghouying
@@ -31,4 +37,8 @@ public interface ServerDeployRepository extends JpaRepository<ServerDeploy, Long
      * @return /
      */
     ServerDeploy findByIp(String ip);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select s from ServerDeploy s where s.id = :id")
+    Optional<ServerDeploy> findByIdForUpdate(@Param("id") Long id);
 }
