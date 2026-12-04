@@ -6,12 +6,12 @@
   "license": "Apache-2.0",
   "scripts": {
     "dev": "vue-cli-service serve",
-    "build:prod": "vue-cli-service build",
-    "build:stage": "vue-cli-service build --mode staging",
+    "build:prod": "node --openssl-legacy-provider ./node_modules/@vue/cli-service/bin/vue-cli-service.js build",
+    "build:stage": "node --openssl-legacy-provider ./node_modules/@vue/cli-service/bin/vue-cli-service.js build --mode staging",
     "preview": "node build/index.js --preview",
     "lint": "eslint --ext .js,.vue src",
     "test:unit": "jest --clearCache && vue-cli-service test:unit",
-    "svgo": "svgo -f src/assets/icons/svg --config=src/assets/icons/svgo.yml",
+    "svgo": "svgo -f src/assets/icons/svg --config=src/assets/icons/svgo.config.js",
     "new": "plop"
   },
   "husky": {
@@ -105,9 +105,17 @@
     "tasksfile": "^5.1.1",
     "vue-template-compiler": "2.7.16"
   },
+  "overrides": {
+    "@vue/cli-service": {
+      "webpack": "$webpack"
+    },
+    "@vue/cli-plugin-babel": {
+      "webpack": "$webpack"
+    }
+  },
   "engines": {
-    "node": ">=8.9",
-    "npm": ">= 3.0.0"
+    "node": ">=22",
+    "npm": ">=10"
   },
   "browserslist": [
     "> 1%",

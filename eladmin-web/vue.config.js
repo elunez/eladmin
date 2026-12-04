@@ -43,7 +43,7 @@ module.exports = {
       }
     }
   },
-  configureWebpack: {
+  configureWebpack: () => ({
     // provide the app's title in webpack's name field, so that
     // it can be accessed in index.html to inject the correct title.
     name: name,
@@ -53,7 +53,8 @@ module.exports = {
         '@crud': resolve('src/components/Crud')
       }
     },
-    plugins: [
+    // Vue CLI 执行 build 时生成预压缩文件，开发服务只编译原始资源。
+    plugins: process.env.VUE_CLI_BUILD_TARGET ? [
       // https://www.ydyno.com/archives/1260.html 使用gzip解压缩静态文件
       new CompressionPlugin({
         test: /\.(js|css|html)?$/i, // 压缩文件格式
@@ -61,8 +62,8 @@ module.exports = {
         algorithm: 'gzip', // 使用gzip压缩
         minRatio: 0.8 // 压缩率小于1才会压缩
       })
-    ]
-  },
+    ] : []
+  }),
   chainWebpack(config) {
     config.plugins.delete('preload') // TODO: need test
     config.plugins.delete('prefetch') // TODO: need test
