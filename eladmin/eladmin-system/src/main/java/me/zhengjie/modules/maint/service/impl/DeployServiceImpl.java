@@ -45,6 +45,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.util.HtmlUtils;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.sql.Timestamp;
@@ -61,7 +62,6 @@ import java.util.*;
 @RequiredArgsConstructor
 public class DeployServiceImpl implements DeployService {
 
-	private final String FILE_SEPARATOR = "/";
 	private final DeployRepository deployRepository;
 	private final DeployMapper deployMapper;
 	private final ServerDeployService serverDeployService;
@@ -123,68 +123,86 @@ public class DeployServiceImpl implements DeployService {
 	 * @param id ID
 	 */
 	private void deployApp(String fileSavePath, Long id) {
-
-		DeployDto deploy = findById(id);
-		if (deploy == null) {
-			sendMsg("部署信息不存在", MsgType.ERROR);
+		DeployDto deployment = findById(id);
+		if (deployment == null) {
 			throw new BadRequestException("部署信息不存在");
 		}
-		AppDto app = deploy.getApp();
+		AppDto app = deployment.getApp();
 		if (app == null) {
-			sendMsg("包对应应用信息不存在", MsgType.ERROR);
 			throw new BadRequestException("包对应应用信息不存在");
 		}
-		int port = app.getPort();
-		//这个是服务器部署路径
-		String uploadPath = app.getUploadPath();
-		StringBuilder sb = new StringBuilder();
-		String msg;
-		Set<ServerDeployDto> deploys = deploy.getDeploys();
-		for (ServerDeployDto deployDTO : deploys) {
-			String ip = deployDTO.getIp();
-			ExecuteShellUtil executeShellUtil = getExecuteShellUtil(ip);
-			//判断是否第一次部署
-			boolean flag = checkFile(executeShellUtil, app);
-			//第一步要确认服务器上有这个目录
-			executeShellUtil.execute("mkdir -p " + app.getUploadPath());
-			executeShellUtil.execute("mkdir -p " + app.getBackupPath());
-			executeShellUtil.execute("mkdir -p " + app.getDeployPath());
-			//上传文件
-			msg = String.format("登陆到服务器:%s", ip);
-			ScpClientUtil scpClientUtil = getScpClientUtil(ip);
-			log.info(msg);
-			sendMsg(msg, MsgType.INFO);
-			msg = String.format("上传文件到服务器:%s<br>目录:%s下，请稍等...", ip, uploadPath);
-			sendMsg(msg, MsgType.INFO);
-			scpClientUtil.putFile(fileSavePath, uploadPath);
-			if (flag) {
-				sendMsg("停止原来应用", MsgType.INFO);
-				//停止应用
-				stopApp(port, executeShellUtil);
-				sendMsg("备份原来应用", MsgType.INFO);
-				//备份应用
-				backupApp(executeShellUtil, ip, app.getDeployPath()+FILE_SEPARATOR, app.getName(), app.getBackupPath()+FILE_SEPARATOR, id);
-			}
-			sendMsg("部署应用", MsgType.INFO);
-			//部署文件,并启动应用
-			String deployScript = app.getDeployScript();
-			executeShellUtil.execute(deployScript);
-			sleep(3);
-			sendMsg("应用部署中，请耐心等待部署结果，或者稍后手动查看部署状态", MsgType.INFO);
-			int i  = 0;
-			boolean result = false;
-			// 由于启动应用需要时间，所以需要循环获取状态，如果超过30次，则认为是启动失败
-			while (i++ < count){
-				result = checkIsRunningStatus(port, executeShellUtil);
-				if(result){
-					break;
+		Integer port = app.getPort();
+		String deployScript = app.getDeployScript();
+		if (port == null || port < 1 || port > 65535 || deployScript == null || deployScript.trim().isEmpty()) {
+			throw new BadRequestException("应用端口或部署脚本配置无效");
+		}
+
+		String appName = DeployFilePaths.appName(app.getName());
+		String uploadPath = DeployFilePaths.directory(app.getUploadPath());
+		String deployPath = DeployFilePaths.directory(app.getDeployPath());
+		String backupPath = DeployFilePaths.directory(app.getBackupPath());
+		String deployedFile = DeployFilePaths.application(deployPath, appName);
+		String backupAppPath = DeployFilePaths.application(backupPath, appName);
+		if (backupAppPath.startsWith(deployedFile + "/") || backupAppPath.equals(deployedFile)) {
+			throw new BadRequestException("备份目录不能位于待备份的应用文件或目录内");
+		}
+
+		Set<ServerDeployDto> servers = deployment.getDeploys();
+		validateServers(servers);
+		String directories = DeployFilePaths.shellArgument(uploadPath) + " "
+				+ DeployFilePaths.shellArgument(deployPath) + " " + DeployFilePaths.shellArgument(backupPath);
+		String deployedFileArgument = DeployFilePaths.shellArgument(deployedFile);
+		for (ServerDeployDto server : servers) {
+			String ip = server.getIp();
+			ExecuteShellUtil shell = new ExecuteShellUtil(ip, server.getAccount(), server.getPassword(), server.getPort());
+			try {
+				if (shell.executeWithExitStatus("mkdir -p -- " + directories) != 0) {
+					throw new BadRequestException("创建远程部署目录失败");
 				}
-				// 休眠6秒
-				sleep(6);
+				int existing = shell.executeWithExitStatus("test -e " + deployedFileArgument + " || test -L " + deployedFileArgument);
+				if (existing != 0 && existing != 1) {
+					throw new BadRequestException("检查远程应用文件失败");
+				}
+
+				ScpClientUtil scpClient = new ScpClientUtil(ip, server.getPort(), server.getAccount(), server.getPassword());
+				sendMsg("上传文件到服务器 " + HtmlUtils.htmlEscape(ip) + "<br>目录 " + HtmlUtils.htmlEscape(uploadPath), MsgType.INFO);
+				scpClient.putFile(fileSavePath, uploadPath);
+				if (existing == 0) {
+					sendMsg("停止原来应用", MsgType.INFO);
+					stopApp(port, shell);
+					sendMsg("备份原来应用", MsgType.INFO);
+					backupApp(shell, ip, deployedFile, backupAppPath, appName, id);
+				}
+
+				sendMsg("部署应用", MsgType.INFO);
+				shell.execute(deployScript);
+				sleep(3);
+				sendMsg("应用部署中，请耐心等待部署结果，或者稍后手动查看部署状态", MsgType.INFO);
+				boolean running = false;
+				for (int i = 0; i < count; i++) {
+					running = checkIsRunningStatus(port, shell);
+					if (running) {
+						break;
+					}
+					sleep(6);
+				}
+				StringBuilder message = new StringBuilder("服务器:").append(HtmlUtils.htmlEscape(Objects.toString(server.getName(), "")))
+						.append("<br>应用:").append(HtmlUtils.htmlEscape(appName));
+				sendResultMsg(running, message);
+			} finally {
+				shell.close();
 			}
-			sb.append("服务器:").append(deployDTO.getName()).append("<br>应用:").append(app.getName());
-			sendResultMsg(result, sb);
-			executeShellUtil.close();
+		}
+	}
+
+	private void validateServers(Set<ServerDeployDto> servers) {
+		if (servers == null || servers.isEmpty()) {
+			throw new BadRequestException("部署未关联服务器");
+		}
+		if (servers.stream().anyMatch(server -> server == null || server.getIp() == null || server.getIp().trim().isEmpty()
+				|| server.getPort() == null || server.getPort() < 1 || server.getPort() > 65535
+				|| server.getAccount() == null || server.getAccount().trim().isEmpty())) {
+			throw new BadRequestException("部署关联的服务器配置无效");
 		}
 	}
 
@@ -196,17 +214,18 @@ public class DeployServiceImpl implements DeployService {
 		}
 	}
 
-	private void backupApp(ExecuteShellUtil executeShellUtil, String ip, String fileSavePath, String appName, String backupPath, Long id) {
+	private void backupApp(ExecuteShellUtil shell, String ip, String deployedFile, String backupAppPath, String appName, Long id) {
 		Timestamp backupTime = Timestamp.from(Instant.now().truncatedTo(ChronoUnit.SECONDS));
-		String deployDate = DateUtil.format(backupTime, DatePattern.PURE_DATETIME_PATTERN);
-		StringBuilder sb = new StringBuilder();
-		backupPath += appName + FILE_SEPARATOR + deployDate + "\n";
-		sb.append("mkdir -p ").append(backupPath);
-		sb.append("mv -f ").append(fileSavePath);
-		sb.append(appName).append(" ").append(backupPath);
-		log.info("备份应用脚本:" + sb.toString());
-		executeShellUtil.execute(sb.toString());
-		//还原信息入库
+		String version = DateUtil.format(backupTime, DatePattern.PURE_DATETIME_PATTERN);
+		String versionPath = backupAppPath + "/" + version;
+		String backupCommand = "mkdir -p -- " + DeployFilePaths.shellArgument(backupAppPath)
+				+ " && mkdir -- " + DeployFilePaths.shellArgument(versionPath)
+				+ " && mv -T -- " + DeployFilePaths.shellArgument(deployedFile)
+				+ " " + DeployFilePaths.shellArgument(versionPath + "/" + appName);
+		if (shell.executeWithExitStatus(backupCommand) != 0) {
+			throw new BadRequestException("备份原应用失败，已中止部署");
+		}
+
 		DeployHistory deployHistory = new DeployHistory();
 		deployHistory.setAppName(appName);
 		deployHistory.setDeployUser(SecurityUtils.getCurrentUsername());
@@ -270,15 +289,6 @@ public class DeployServiceImpl implements DeployService {
 		return "执行完毕";
 	}
 
-	private boolean checkFile(ExecuteShellUtil executeShellUtil, AppDto app) {
-		String deployPath = app.getDeployPath();
-		String appName = app.getName();
-		// 使用安全的命令执行方式，避免直接拼接字符串，https://github.com/elunez/eladmin/issues/873
-		String[] command = {"find", deployPath, "-name", appName};
-		String result = executeShellUtil.executeForResult(Arrays.toString(command));
-		return result.contains(appName);
-	}
-
 	@Override
 	public String startServer(Long deployId) {
 		if (deployId == null || deployId < 1) {
@@ -296,21 +306,15 @@ public class DeployServiceImpl implements DeployService {
 		}
 
 		Set<ServerDeployDto> servers = deployment.getDeploys();
-		if (servers == null || servers.isEmpty()) {
-			throw new BadRequestException("部署未关联服务器");
-		}
-		if (servers.stream().anyMatch(server -> server == null || server.getIp() == null || server.getIp().trim().isEmpty()
-				|| server.getPort() == null || server.getPort() < 1 || server.getPort() > 65535
-				|| server.getAccount() == null || server.getAccount().trim().isEmpty())) {
-			throw new BadRequestException("部署关联的服务器配置无效");
-		}
+		validateServers(servers);
 
 		for (ServerDeployDto server : servers) {
 			ExecuteShellUtil shell = new ExecuteShellUtil(
 					server.getIp(), server.getAccount(), server.getPassword(), server.getPort());
 			try {
-				StringBuilder resultMessage = new StringBuilder("服务器:").append(server.getName())
-						.append("<br>应用:").append(app.getName());
+				StringBuilder resultMessage = new StringBuilder("服务器:");
+				resultMessage.append(HtmlUtils.htmlEscape(Objects.toString(server.getName(), "")))
+						.append("<br>应用:").append(HtmlUtils.htmlEscape(Objects.toString(app.getName(), "")));
 				// 防止重复启动，先停止该应用。
 				stopApp(port, shell);
 				sendMsg("下发启动命令", MsgType.INFO);
@@ -435,7 +439,8 @@ public class DeployServiceImpl implements DeployService {
 				sleep(6);
 			}
 			cleanup = result;
-			sendResultMsg(result, new StringBuilder("服务器:").append(ip).append("<br>应用:").append(appName));
+			sendResultMsg(result, new StringBuilder("服务器:").append(HtmlUtils.htmlEscape(ip))
+					.append("<br>应用:").append(HtmlUtils.htmlEscape(appName)));
 			return "";
 		} finally {
 			try {
@@ -457,15 +462,6 @@ public class DeployServiceImpl implements DeployService {
 			throw new BadRequestException("IP对应服务器信息不存在：" + ip);
 		}
 		return new ExecuteShellUtil(ip, serverDeployDTO.getAccount(), serverDeployDTO.getPassword(),serverDeployDTO.getPort());
-	}
-
-	private ScpClientUtil getScpClientUtil(String ip) {
-		ServerDeployDto serverDeployDTO = serverDeployService.findByIp(ip);
-		if (serverDeployDTO == null) {
-			sendMsg("IP对应服务器信息不存在：" + ip, MsgType.ERROR);
-			throw new BadRequestException("IP对应服务器信息不存在：" + ip);
-		}
-		return ScpClientUtil.getInstance(ip, serverDeployDTO.getPort(), serverDeployDTO.getAccount(), serverDeployDTO.getPassword());
 	}
 
 	private void sendResultMsg(boolean result, StringBuilder sb) {

@@ -18,10 +18,20 @@ package me.zhengjie.modules.maint.repository;
 import me.zhengjie.modules.maint.domain.App;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import javax.persistence.LockModeType;
+import java.util.Optional;
 
 /**
 * @author zhanghouying
 * @date 2019-08-24
 */
 public interface AppRepository extends JpaRepository<App, Long>, JpaSpecificationExecutor<App> {
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select app from App app where app.id = :id")
+    Optional<App> findByIdForUpdate(@Param("id") Long id);
 }

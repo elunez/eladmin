@@ -22,12 +22,17 @@ public final class DeployFilePaths {
     }
 
     public static String application(String baseDirectory, String appName) {
+        return directory(baseDirectory) + "/" + appName(appName);
+    }
+
+    public static String appName(String appName) {
         if (appName == null || appName.trim().isEmpty() || ".".equals(appName) || "..".equals(appName)
                 || appName.indexOf('/') >= 0 || appName.indexOf('\\') >= 0
+                || appName.indexOf(';') >= 0 || appName.indexOf('|') >= 0 || appName.indexOf('&') >= 0
                 || appName.chars().anyMatch(Character::isISOControl)) {
             throw new BadRequestException("应用文件名不合法");
         }
-        return directory(baseDirectory) + "/" + appName;
+        return appName;
     }
 
     public static String directory(String value) {

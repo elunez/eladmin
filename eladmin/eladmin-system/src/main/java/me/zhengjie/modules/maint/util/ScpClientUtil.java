@@ -17,11 +17,10 @@ package me.zhengjie.modules.maint.util;
 
 import ch.ethz.ssh2.Connection;
 import ch.ethz.ssh2.SCPClient;
-import com.google.common.collect.Maps;
+import me.zhengjie.exception.BadRequestException;
 import me.zhengjie.utils.StringUtils;
 
 import java.io.IOException;
-import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -36,13 +35,6 @@ public class ScpClientUtil {
 	private final int port;
 	private final String username;
 	private final String password;
-
-	static private final Map<String,ScpClientUtil> instance = Maps.newHashMap();
-
-	static synchronized public ScpClientUtil getInstance(String ip, int port, String username, String password) {
-		instance.computeIfAbsent(ip, i -> new ScpClientUtil(i, port, username, password));
-		return instance.get(ip);
-	}
 
 	public ScpClientUtil(String ip, int port, String username, String password) {
 		this.ip = ip;
@@ -77,25 +69,27 @@ public class ScpClientUtil {
 	}
 
 	public void putFile(String localFile, String remoteFileName, String remoteTargetDirectory, String mode) {
+		String directoryArgument = DeployFilePaths.shellArgument(DeployFilePaths.directory(remoteTargetDirectory));
 		Connection conn = new Connection(ip, port);
 		try {
 			conn.connect();
-			boolean isAuthenticated = conn.authenticateWithPassword(username, password);
-			if (!isAuthenticated) {
-				System.err.println("authentication failed");
+			if (!conn.authenticateWithPassword(username, password)) {
+				throw new BadRequestException("上传文件失败，服务器认证未通过");
 			}
 			SCPClient client = new SCPClient(conn);
 			if (StringUtils.isBlank(mode)) {
 				mode = "0600";
 			}
+			// SCP 库会把目录参数拼接到远程命令中。
 			if (remoteFileName == null) {
-				client.put(localFile, remoteTargetDirectory);
+				client.put(localFile, directoryArgument);
 			} else {
-				client.put(localFile, remoteFileName, remoteTargetDirectory, mode);
+				client.put(localFile, remoteFileName, directoryArgument, mode);
 			}
 		} catch (IOException ex) {
-			Logger.getLogger(ScpClientUtil.class.getName()).log(Level.SEVERE, null, ex);
-		}finally{
+			Logger.getLogger(ScpClientUtil.class.getName()).log(Level.SEVERE, "上传部署文件失败", ex);
+			throw new BadRequestException("上传部署文件失败");
+		} finally {
 			conn.close();
 		}
 	}

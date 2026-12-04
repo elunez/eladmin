@@ -40,10 +40,11 @@
           <el-input v-model="form.backupPath" style="width: 670px" placeholder="例如: /opt/backup" />
         </el-form-item>
         <el-form-item label="部署脚本" prop="deployScript">
-          <el-input v-model="form.deployScript" :rows="3" type="textarea" autosize style="width: 670px" placeholder="" />
+          <el-input v-model="form.deployScript" :disabled="!canEditScripts" :rows="3" type="textarea" autosize style="width: 670px" placeholder="" />
         </el-form-item>
         <el-form-item label="启动脚本" prop="startScript">
-          <el-input v-model="form.startScript" :rows="3" type="textarea" autosize style="width: 670px" placeholder="" />
+          <el-input v-model="form.startScript" :disabled="!canEditScripts" :rows="3" type="textarea" autosize style="width: 670px" placeholder="" />
+          <div v-if="!canEditScripts">部署脚本和启动脚本由管理员配置</div>
         </el-form-item>
       </el-form>
       <div slot="footer" class="dialog-footer">
@@ -116,12 +117,17 @@ export default {
           { required: true, message: '请输入备份目录', trigger: 'blur' }
         ],
         startScript: [
-          { required: true, message: '请输入启动脚本', trigger: 'blur' }
+          { required: this.checkPer(['admin']), message: '请输入启动脚本', trigger: 'blur' }
         ],
         deployScript: [
-          { required: true, message: '请输入部署脚本', trigger: 'blur' }
+          { required: this.checkPer(['admin']), message: '请输入部署脚本', trigger: 'blur' }
         ]
       }
+    }
+  },
+  computed: {
+    canEditScripts() {
+      return this.checkPer(['admin'])
     }
   },
   methods: {
@@ -131,6 +137,10 @@ export default {
       }
       this.form.id = null
       this.form.createTime = null
+      if (!this.canEditScripts) {
+        this.form.startScript = null
+        this.form.deployScript = null
+      }
       this.crud.toAdd()
     },
     handleCurrentChange(row) {
