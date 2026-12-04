@@ -25,6 +25,7 @@ import me.zhengjie.modules.maint.service.DeployService;
 import me.zhengjie.modules.maint.service.dto.DeployDto;
 import me.zhengjie.modules.maint.service.dto.DeployQueryCriteria;
 import me.zhengjie.modules.maint.service.dto.DeployRollbackRequest;
+import me.zhengjie.modules.maint.service.dto.DeployStartRequest;
 import me.zhengjie.utils.FileUtil;
 import me.zhengjie.utils.PageResult;
 import org.springframework.data.domain.Pageable;
@@ -143,8 +144,8 @@ public class DeployController {
 	@ApiOperation(value = "启动服务")
 	@PostMapping(value = "/startServer")
 	@PreAuthorize("@el.check('deploy:edit')")
-	public ResponseEntity<Object> startServer(@Validated @RequestBody Deploy resources){
-		String result = deployService.startServer(resources);
+	public ResponseEntity<Object> startServer(@RequestBody DeployStartRequest request){
+		String result = deployService.startServer(request.getId());
 		return new ResponseEntity<>(result,HttpStatus.OK);
 	}
 

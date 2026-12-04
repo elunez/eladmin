@@ -31,7 +31,7 @@
           >状态查询
           </el-button>
           <el-button
-            v-permission="['admin','deploy:add']"
+            v-permission="permission.edit"
             :disabled="!selectIndex"
             class="filter-item"
             size="mini"
@@ -190,7 +190,7 @@ export default {
       }
     },
     startServer() {
-      crudDeploy.startServer(JSON.stringify(this.currentRow))
+      crudDeploy.startServer(this.selectIndex)
         .then(res => {
         })
         .catch(err => {

@@ -279,39 +279,57 @@ public class DeployServiceImpl implements DeployService {
 		return result.contains(appName);
 	}
 
-	/**
-	 * 启动服务
-	 * @param resources /
-	 * @return /
-	 */
 	@Override
-	public String startServer(Deploy resources) {
-		Set<ServerDeploy> deploys = resources.getDeploys();
-		App app = resources.getApp();
-		for (ServerDeploy deploy : deploys) {
-			StringBuilder sb = new StringBuilder();
-			ExecuteShellUtil executeShellUtil = getExecuteShellUtil(deploy.getIp());
-			//为了防止重复启动，这里先停止应用
-			stopApp(app.getPort(), executeShellUtil);
-			sb.append("服务器:").append(deploy.getName()).append("<br>应用:").append(app.getName());
-			sendMsg("下发启动命令", MsgType.INFO);
-			executeShellUtil.execute(app.getStartScript());
-			sleep(3);
-			sendMsg("应用启动中，请耐心等待启动结果，或者稍后手动查看运行状态", MsgType.INFO);
-			int i  = 0;
-			boolean result = false;
-			// 由于启动应用需要时间，所以需要循环获取状态，如果超过30次，则认为是启动失败
-			while (i++ < count){
-				result = checkIsRunningStatus(app.getPort(), executeShellUtil);
-				if(result){
-					break;
+	public String startServer(Long deployId) {
+		if (deployId == null || deployId < 1) {
+			throw new BadRequestException("请选择要启动的部署");
+		}
+		DeployDto deployment = findById(deployId);
+		AppDto app = deployment.getApp();
+		if (app == null) {
+			throw new BadRequestException("应用信息不存在");
+		}
+		Integer port = app.getPort();
+		String startScript = app.getStartScript();
+		if (port == null || port < 1 || port > 65535 || startScript == null || startScript.trim().isEmpty()) {
+			throw new BadRequestException("应用端口或启动脚本配置无效");
+		}
+
+		Set<ServerDeployDto> servers = deployment.getDeploys();
+		if (servers == null || servers.isEmpty()) {
+			throw new BadRequestException("部署未关联服务器");
+		}
+		if (servers.stream().anyMatch(server -> server == null || server.getIp() == null || server.getIp().trim().isEmpty()
+				|| server.getPort() == null || server.getPort() < 1 || server.getPort() > 65535
+				|| server.getAccount() == null || server.getAccount().trim().isEmpty())) {
+			throw new BadRequestException("部署关联的服务器配置无效");
+		}
+
+		for (ServerDeployDto server : servers) {
+			ExecuteShellUtil shell = new ExecuteShellUtil(
+					server.getIp(), server.getAccount(), server.getPassword(), server.getPort());
+			try {
+				StringBuilder resultMessage = new StringBuilder("服务器:").append(server.getName())
+						.append("<br>应用:").append(app.getName());
+				// 防止重复启动，先停止该应用。
+				stopApp(port, shell);
+				sendMsg("下发启动命令", MsgType.INFO);
+				shell.execute(startScript);
+				sleep(3);
+				sendMsg("应用启动中，请耐心等待启动结果，或者稍后手动查看运行状态", MsgType.INFO);
+				boolean running = false;
+				for (int i = 0; i < count; i++) {
+					running = checkIsRunningStatus(port, shell);
+					if (running) {
+						break;
+					}
+					sleep(6);
 				}
-				// 休眠6秒
-				sleep(6);
+				sendResultMsg(running, resultMessage);
+				log.info(resultMessage.toString());
+			} finally {
+				shell.close();
 			}
-			sendResultMsg(result, sb);
-			log.info(sb.toString());
-			executeShellUtil.close();
 		}
 		return "执行完毕";
 	}

@@ -40,13 +40,13 @@ export function getServers() {
 
 /**
  * 启动服务
- * @param data 选中行
+ * @param id 部署 ID
  */
-export function startServer(data) {
+export function startServer(id) {
   return request({
     url: 'api/deploy/startServer',
     method: 'post',
-    data
+    data: { id }
   })
 }
 

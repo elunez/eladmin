@@ -87,11 +87,11 @@ public interface DeployService {
      */
     String serverStatus(Deploy resources);
     /**
-     * 启动服务
-     * @param resources /
-     * @return /
+     * 启动部署关联的服务
+     * @param deployId 部署 ID
+     * @return 执行结果
      */
-    String startServer(Deploy resources);
+    String startServer(Long deployId);
     /**
      * 停止服务
      * @param resources /
