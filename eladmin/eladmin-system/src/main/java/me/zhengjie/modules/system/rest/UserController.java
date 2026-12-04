@@ -40,7 +40,7 @@ import me.zhengjie.utils.enums.CodeEnum;
 import me.zhengjie.utils.enums.DataScopeEnum;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.CacheControl;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -187,8 +187,10 @@ public class UserController {
     @ApiOperation("重置密码")
     @PutMapping(value = "/resetPwd")
     @PreAuthorize("@el.check('user:edit')")
-    public ResponseEntity<List<PasswordResetResult>> resetPwd(@RequestBody Set<Long> ids) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(userService.resetPwd(ids));
+    public ResponseEntity<List<PasswordResetResult>> resetPwd(@RequestBody Set<Long> ids, HttpServletResponse response) {
+        List<PasswordResetResult> result = userService.resetPwd(ids);
+        response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
+        return ResponseEntity.ok(result);
     }
 
     @ApiOperation("修改头像")
