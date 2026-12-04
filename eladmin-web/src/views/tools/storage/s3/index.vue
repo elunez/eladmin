@@ -13,7 +13,7 @@
       <crudOperation :permission="permission">
         <template slot="left">
           <!-- 上传 -->
-          <el-button class="filter-item" size="mini" type="primary" icon="el-icon-upload" @click="dialog = true">上传</el-button>
+          <el-button v-permission="['admin', 'storage:add']" class="filter-item" size="mini" type="primary" icon="el-icon-upload" @click="dialog = true">上传</el-button>
         </template>
       </crudOperation>
       <!-- 文件上传 -->

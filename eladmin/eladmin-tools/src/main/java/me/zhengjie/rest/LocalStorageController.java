@@ -93,6 +93,7 @@ public class LocalStorageController {
     @Log("删除文件")
     @DeleteMapping
     @ApiOperation("多选删除")
+    @PreAuthorize("@el.check('storage:del')")
     public ResponseEntity<Object> deleteFile(@RequestBody Long[] ids) {
         localStorageService.deleteAll(ids);
         return new ResponseEntity<>(HttpStatus.OK);

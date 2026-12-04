@@ -37,13 +37,12 @@ spring:
       webStatFilter:
         enabled: true
       stat-view-servlet:
-        allow:
-        enabled: true
-        # 控制台管理用户名和密码
+        # 仅在明确启用并配置独立凭据后开放监控台
+        enabled: ${DRUID_STAT_VIEW_ENABLED:false}
         url-pattern: /druid/*
         reset-enable: false
-        login-username: admin
-        login-password: 123456
+        login-username: ${DRUID_STAT_VIEW_USERNAME:}
+        login-password: ${DRUID_STAT_VIEW_PASSWORD:}
       filter:
         stat:
           enabled: true

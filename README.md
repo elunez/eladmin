@@ -50,6 +50,10 @@ export JWT_BASE64_SECRET="$(openssl rand -base64 64 | tr -d '\n')"
 
 密钥缺失、仅含空白、Base64 格式不合法或解码后不足 64 字节时，应用会拒绝启动。请安全保存密钥，在重启、容器和同一部署的多实例间复用。更换密钥后，用户需重新登录。`dev` 环境的默认密钥仅供本地开发。
 
+## 生产环境 Druid 监控台
+
+生产环境默认关闭 Druid 监控台。如需开启，设置 `DRUID_STAT_VIEW_ENABLED=true`，同时通过 `DRUID_STAT_VIEW_USERNAME` 和 `DRUID_STAT_VIEW_PASSWORD` 配置登录凭据。启用时缺少任一凭据，应用会拒绝启动。
+
 ## 项目支持
 
 <a href="https://bwh81.net/aff.php?aff=70876">

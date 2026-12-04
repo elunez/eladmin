@@ -68,6 +68,7 @@ public class S3StorageController {
 
     @PostMapping
     @ApiOperation("上传文件")
+    @PreAuthorize("@el.check('storage:add')")
     public ResponseEntity<Object> uploadS3Storage(@RequestParam MultipartFile file){
         S3Storage storage = s3StorageService.upload(file);
         Map<String,Object> map = new HashMap<>(3);
