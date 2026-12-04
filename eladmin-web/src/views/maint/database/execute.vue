@@ -3,7 +3,7 @@
     <el-form ref="form" :rules="rules" size="small">
       <el-upload
         :action="databaseUploadApi"
-        :data="databaseInfo"
+        :data="{ id: databaseInfo.id }"
         :headers="headers"
         :on-success="handleSuccess"
         :on-error="handleError"
@@ -55,25 +55,30 @@ export default {
     cancel() {
       this.dialog = false
     },
-    handleSuccess(response, file, fileList) {
+    handleSuccess(response) {
       if (response === 'success') {
         this.$notify({
           title: '执行成功',
           type: 'success',
           duration: 2500
         })
-      } else {
-        this.$notify({
-          title: response,
-          type: 'error',
-          duration: 0
-        })
+        return
       }
+      this.notifyFailure(typeof response === 'string' ? response : response && response.message)
     },
-    handleError(e, file, fileList) {
-      const msg = JSON.parse(e.message)
+    handleError(error) {
+      let message
+      try {
+        const response = JSON.parse(error.message)
+        message = response && response.message
+      } catch {
+        message = error && error.status === 403 ? '没有执行 SQL 脚本的权限' : ''
+      }
+      this.notifyFailure(message)
+    },
+    notifyFailure(message) {
       this.$notify({
-        title: msg.message,
+        title: typeof message === 'string' && message ? message : 'SQL 脚本执行失败，请核对执行结果',
         type: 'error',
         duration: 0
       })

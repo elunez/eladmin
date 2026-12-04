@@ -11,7 +11,7 @@
       <crudOperation :permission="permission">
         <el-button
           slot="right"
-          v-permission="['admin','database:add']"
+          v-permission="['admin','database:execute']"
           :disabled="!selectIndex"
           class="filter-item"
           size="mini"

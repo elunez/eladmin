@@ -25,7 +25,6 @@ import me.zhengjie.modules.maint.service.DatabaseService;
 import me.zhengjie.modules.maint.service.dto.DatabaseDto;
 import me.zhengjie.modules.maint.service.dto.DatabaseQueryCriteria;
 import me.zhengjie.modules.maint.util.SqlUtils;
-import me.zhengjie.utils.FileUtil;
 import me.zhengjie.utils.PageResult;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -34,9 +33,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
-import java.io.File;
 import java.io.IOException;
 import java.util.Set;
 
@@ -50,7 +47,6 @@ import java.util.Set;
 @RequestMapping("/api/database")
 public class DatabaseController {
 
-	private final String fileSavePath = FileUtil.getTmpDirPath()+"/";
     private final DatabaseService databaseService;
 
 	@ApiOperation("导出数据库数据")
@@ -105,20 +101,24 @@ public class DatabaseController {
 	@Log("执行SQL脚本")
 	@ApiOperation(value = "执行SQL脚本")
 	@PostMapping(value = "/upload")
-	@PreAuthorize("@el.check('database:add')")
-	public ResponseEntity<Object> uploadDatabase(@RequestBody MultipartFile file, HttpServletRequest request)throws Exception{
-		String id = request.getParameter("id");
-		DatabaseDto database = databaseService.findById(id);
-		String fileName;
-		if(database != null){
-			fileName = FileUtil.verifyFilename(file.getOriginalFilename());
-			File executeFile = new File(fileSavePath + fileName);
-			FileUtil.del(executeFile);
-			file.transferTo(executeFile);
-			String result = SqlUtils.executeFile(database.getJdbcUrl(), database.getUserName(), database.getPwd(), executeFile);
-			return new ResponseEntity<>(result,HttpStatus.OK);
-		}else{
-			throw new BadRequestException("Database not exist");
+	@PreAuthorize("@el.check('database:execute')")
+	public ResponseEntity<String> uploadDatabase(@RequestParam("file") MultipartFile file, @RequestParam("id") String id) {
+		if (id.trim().isEmpty()) {
+			throw new BadRequestException("请选择要执行脚本的数据库");
 		}
+		if (file.isEmpty()) {
+			throw new BadRequestException("请选择非空的 SQL 脚本");
+		}
+		DatabaseDto database = databaseService.findById(id);
+		if (database == null) {
+			throw new BadRequestException("数据库配置不存在");
+		}
+
+		try {
+			SqlUtils.executeFile(database.getJdbcUrl(), database.getUserName(), database.getPwd(), file.getInputStream());
+		} catch (IOException e) {
+			throw new BadRequestException("无法读取上传的 SQL 脚本");
+		}
+		return ResponseEntity.ok("success");
 	}
 }

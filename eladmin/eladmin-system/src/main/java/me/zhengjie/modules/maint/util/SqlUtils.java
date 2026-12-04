@@ -18,18 +18,19 @@ package me.zhengjie.modules.maint.util;
 import com.alibaba.druid.pool.DruidDataSource;
 import com.alibaba.druid.util.StringUtils;
 import lombok.extern.slf4j.Slf4j;
+import me.zhengjie.exception.BadRequestException;
 import me.zhengjie.modules.maint.domain.enums.DataTypeEnum;
-import me.zhengjie.utils.CloseUtil;
-import javax.sql.DataSource;
 import java.io.BufferedReader;
-import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -46,20 +47,15 @@ public class SqlUtils {
 	 * @param password /
 	 * @return DataSource
 	 */
-	private static DataSource getDataSource(String jdbcUrl, String userName, String password) {
+	private static DruidDataSource getDataSource(String jdbcUrl, String userName, String password) throws SQLException {
 		jdbcUrl = jdbcUrl.trim();
 		boolean mysql = MySqlJdbcUrlPolicy.validateIfMySql(jdbcUrl);
+		String className = DriverManager.getDriver(jdbcUrl).getClass().getName();
 		DruidDataSource druidDataSource = new DruidDataSource();
-		String className;
-		try {
-			className = DriverManager.getDriver(jdbcUrl).getClass().getName();
-		} catch (SQLException e) {
-			throw new RuntimeException("Get class name error: =" + jdbcUrl);
-		}
 		if (StringUtils.isEmpty(className)) {
 			DataTypeEnum dataTypeEnum = DataTypeEnum.urlOf(jdbcUrl);
 			if (null == dataTypeEnum) {
-				throw new RuntimeException("Not supported data type: jdbcUrl=" + jdbcUrl);
+				throw new BadRequestException("不支持该数据库类型");
 			}
 			druidDataSource.setDriverClassName(dataTypeEnum.getDriver());
 		} else {
@@ -85,126 +81,94 @@ public class SqlUtils {
 
 		// 如果链接出现异常则直接判定为失败而不是一直重试
 		druidDataSource.setBreakAfterAcquireFailure(true);
-		try {
-			druidDataSource.init();
-		} catch (SQLException e) {
-			log.error("Exception during pool initialization", e);
-			throw new RuntimeException(e.getMessage());
-		}
-
 		return druidDataSource;
 	}
 
-	private static Connection getConnection(String jdbcUrl, String userName, String password) {
-		DataSource dataSource = getDataSource(jdbcUrl, userName, password);
-		Connection connection = null;
-		try {
-			connection = dataSource.getConnection();
-		} catch (Exception ignored) {}
-		try {
-			int timeOut = 5;
-			if (null == connection || connection.isClosed() || !connection.isValid(timeOut)) {
-				log.info("connection is closed or invalid, retry get connection!");
-				connection = dataSource.getConnection();
-			}
-		} catch (Exception e) {
-			log.error("create connection error, jdbcUrl: {}", jdbcUrl);
-			throw new RuntimeException("create connection error, jdbcUrl: " + jdbcUrl);
-		}
-		return connection;
-	}
-
-	private static void releaseConnection(Connection connection) {
-		if (null != connection) {
-			try {
-				connection.close();
-			} catch (Exception e) {
-				log.error(e.getMessage(),e);
-			}
-		}
-	}
-
 	public static boolean testConnection(String jdbcUrl, String userName, String password) {
-		Connection connection = null;
-		try {
-			connection = getConnection(jdbcUrl, userName, password);
-			if (null != connection) {
-				return true;
-			}
-		} catch (Exception e) {
-            log.error("Get connection failed:{}", e.getMessage());
-		} finally {
-			releaseConnection(connection);
+		try (DruidDataSource dataSource = getDataSource(jdbcUrl, userName, password);
+			 Connection connection = dataSource.getConnection()) {
+			return connection != null && connection.isValid(5);
+		} catch (SQLException | RuntimeException e) {
+			log.warn("测试数据库连接失败，异常类型 {}", e.getClass().getSimpleName());
+			return false;
 		}
-		return false;
 	}
 
-	public static String executeFile(String jdbcUrl, String userName, String password, File sqlFile) {
-		Connection connection = getConnection(jdbcUrl, userName, password);
+	public static void executeFile(String jdbcUrl, String userName, String password, InputStream sqlFile) {
+		List<String> statements;
 		try {
-			batchExecute(connection, readSqlList(sqlFile));
-		} catch (Exception e) {
-			log.error("sql脚本执行发生异常:{}",e.getMessage());
-			return e.getMessage();
-		}finally {
-			releaseConnection(connection);
+			statements = readSqlList(sqlFile);
+		} catch (IOException e) {
+			throw new BadRequestException("无法读取上传的 SQL 脚本");
 		}
-		return "success";
-	}
+		if (statements.isEmpty()) {
+			throw new BadRequestException("SQL 脚本没有可执行的语句");
+		}
 
-	/**
-	 * 批量执行sql
-	 * @param connection /
-	 * @param sqlList /
-	 */
-	public static void batchExecute(Connection connection, List<String> sqlList) {
-		try (Statement st = connection.createStatement()) {
-			for (String sql : sqlList) {
-				// 去除末尾的分号
-				if (sql.endsWith(";")) {
-					sql = sql.substring(0, sql.length() - 1);
-				}
-				// 检查 SQL 语句是否为空
-				if (!sql.trim().isEmpty()) {
-					st.addBatch(sql);
-				}
+		try (DruidDataSource dataSource = getDataSource(jdbcUrl, userName, password);
+			 Connection connection = dataSource.getConnection()) {
+			if (connection == null) {
+				throw new BadRequestException("无法连接目标数据库");
 			}
-			st.executeBatch();
+			try {
+				batchExecute(connection, statements);
+			} catch (SQLException e) {
+				String details = sqlErrorDetails(e);
+				log.warn("SQL 脚本执行失败，{}", details);
+				throw new BadRequestException("SQL 脚本执行失败（" + details + "），部分语句可能已执行");
+			}
 		} catch (SQLException e) {
-			log.error("SQL脚本批量执行发生异常: {}，错误代码: {}", e.getMessage(), e.getErrorCode());
+			String details = sqlErrorDetails(e);
+			log.warn("数据库连接或释放失败，{}", details);
+			throw new BadRequestException("数据库连接或释放失败（" + details + "），请核对执行结果");
 		}
 	}
 
-	/**
-	 * 将文件中的sql语句以；为单位读取到列表中
-	 * @param sqlFile /
-	 * @return /
-     */
-	private static List<String> readSqlList(File sqlFile) {
-		List<String> sqlList = new ArrayList<>();
-		StringBuilder sb = new StringBuilder();
-		try (BufferedReader reader = Files.newBufferedReader(sqlFile.toPath(), StandardCharsets.UTF_8)) {
+	private static void batchExecute(Connection connection, List<String> statements) throws SQLException {
+		try (Statement statement = connection.createStatement()) {
+			for (String sql : statements) {
+				statement.addBatch(sql);
+			}
+			int[] results = statement.executeBatch();
+			if (results.length != statements.size() || Arrays.stream(results).anyMatch(result -> result == Statement.EXECUTE_FAILED)) {
+				throw new SQLException("SQL 批处理未完成");
+			}
+		}
+	}
+
+	private static String sqlErrorDetails(SQLException e) {
+		String state = e.getSQLState();
+		if (state == null || !state.matches("[A-Z0-9]{5}")) {
+			state = "未知";
+		}
+		return "SQLState " + state + "，错误代码 " + e.getErrorCode();
+	}
+
+	private static List<String> readSqlList(InputStream sqlFile) throws IOException {
+		List<String> statements = new ArrayList<>();
+		StringBuilder statement = new StringBuilder();
+		try (BufferedReader reader = new BufferedReader(new InputStreamReader(sqlFile, StandardCharsets.UTF_8))) {
 			String line;
 			while ((line = reader.readLine()) != null) {
-				log.info("line: {}", line);
-				sb.append(line.trim());
-
+				statement.append(line).append('\n');
 				if (line.trim().endsWith(";")) {
-					sqlList.add(sb.toString());
-					// 清空 StringBuilder
-					sb.setLength(0);
-				} else {
-					// 在行之间加一个空格
-					sb.append(" ");
+					addStatement(statements, statement);
+					statement.setLength(0);
 				}
 			}
-			if (sb.length() > 0) {
-				sqlList.add(sb.toString().trim());
-			}
-		} catch (Exception e) {
-			log.error("读取SQL文件时发生异常: {}", e.getMessage());
 		}
-		return sqlList;
+		addStatement(statements, statement);
+		return statements;
+	}
+
+	private static void addStatement(List<String> statements, StringBuilder statement) {
+		String sql = statement.toString().trim();
+		if (sql.endsWith(";")) {
+			sql = sql.substring(0, sql.length() - 1).trim();
+		}
+		if (!sql.isEmpty()) {
+			statements.add(sql);
+		}
 	}
 
 	/**
