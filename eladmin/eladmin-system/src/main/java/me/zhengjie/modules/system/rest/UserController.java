@@ -170,6 +170,7 @@ public class UserController {
 
     @ApiOperation("重置密码")
     @PutMapping(value = "/resetPwd")
+    @PreAuthorize("@el.check('user:edit')")
     public ResponseEntity<Object> resetPwd(@RequestBody Set<Long> ids) {
         String pwd = passwordEncoder.encode("123456");
         userService.resetPwd(ids, pwd);
