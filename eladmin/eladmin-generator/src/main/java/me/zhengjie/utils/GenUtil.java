@@ -17,6 +17,7 @@ package me.zhengjie.utils;
 
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.template.*;
+import cn.hutool.http.HtmlUtil;
 import me.zhengjie.domain.GenConfig;
 import me.zhengjie.domain.ColumnInfo;
 import me.zhengjie.exception.BadRequestException;
@@ -152,13 +153,13 @@ public class GenUtil {
         // 存储模版字段数据
         Map<String, Object> genMap = new HashMap<>(16);
         // 接口别名
-        genMap.put("apiAlias", genConfig.getApiAlias());
+        genMap.put("apiAlias", StringUtils.defaultString(genConfig.getApiAlias()));
         // 包名称
         genMap.put("package", genConfig.getPack());
         // 模块名称
         genMap.put("moduleName", genConfig.getModuleName());
         // 作者
-        genMap.put("author", genConfig.getAuthor());
+        genMap.put("author", escapeAuthorComment(genConfig.getAuthor()));
         // 创建日期
         genMap.put("date", LocalDate.now().toString());
         // 表名
@@ -207,17 +208,22 @@ public class GenUtil {
         List<Map<String, Object>> isNotNullColumns = new ArrayList<>();
 
         for (ColumnInfo column : columnInfos) {
+            String columnName = column.getColumnName();
+            GeneratorPaths.validateIdentifier(columnName, "字段名只能使用字母、数字和下划线，且不能以数字开头");
+            String dictName = StringUtils.isBlank(column.getDictName()) ? "" : column.getDictName();
             Map<String, Object> listMap = new HashMap<>(16);
             // 字段描述
-            listMap.put("remark", column.getRemark());
+            listMap.put("remark", StringUtils.defaultString(column.getRemark()));
             // 字段类型
             listMap.put("columnKey", column.getKeyType());
             // 主键类型
             String colType = ColUtil.cloToJava(column.getColumnType());
             // 小写开头的字段名
-            String changeColumnName = StringUtils.toCamelCase(column.getColumnName());
+            String changeColumnName = StringUtils.toCamelCase(columnName);
             // 大写开头的字段名
-            String capitalColumnName = StringUtils.toCapitalizeCamelCase(column.getColumnName());
+            String capitalColumnName = StringUtils.toCapitalizeCamelCase(columnName);
+            GeneratorPaths.validateIdentifier(changeColumnName, "生成的字段名不合法");
+            GeneratorPaths.validateIdentifier(capitalColumnName, "生成的字段名不合法");
             if (PK.equals(column.getKeyType())) {
                 // 存储主键类型
                 genMap.put("pkColumnType", colType);
@@ -239,16 +245,17 @@ public class GenUtil {
                 genMap.put("auto", true);
             }
             // 主键存在字典
-            if (StringUtils.isNotBlank(column.getDictName())) {
+            if (!dictName.isEmpty()) {
                 genMap.put("hasDict", true);
-                if(!dicts.contains(column.getDictName()))
-                    dicts.add(column.getDictName());
+                if (!dicts.contains(dictName)) {
+                    dicts.add(dictName);
+                }
             }
 
             // 存储字段类型
             listMap.put("columnType", colType);
             // 存储字原始段名称
-            listMap.put("columnName", column.getColumnName());
+            listMap.put("columnName", columnName);
             // 不为空
             listMap.put("istNotNull", column.getNotNull());
             // 字段列表显示
@@ -262,7 +269,7 @@ public class GenUtil {
             //大写开头的字段名称
             listMap.put("capitalColumnName", capitalColumnName);
             // 字典名称
-            listMap.put("dictName", column.getDictName());
+            listMap.put("dictName", dictName);
             // 日期注解
             listMap.put("dateAnnotation", column.getDateAnnotation());
             if (StringUtils.isNotBlank(column.getDateAnnotation())) {
@@ -307,6 +314,15 @@ public class GenUtil {
         // 保存非空字段信息
         genMap.put("isNotNullColumns", isNotNullColumns);
         return genMap;
+    }
+
+    private static String escapeAuthorComment(String author) {
+        // 防止注释结束符、Javadoc 内联标签和 Java Unicode 转义改变生成源码。
+        return HtmlUtil.escape(StringUtils.defaultString(author))
+                .replace("\\", "&#92;")
+                .replace("*/", "*&#47;")
+                .replace("{", "&#123;")
+                .replaceAll("[\\p{Cntrl}\\u2028\\u2029]+", " ");
     }
 
     private static Path getAdminFilePath(String templateName, GenConfig genConfig, String className) {

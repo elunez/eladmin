@@ -39,7 +39,7 @@ import ${package}.service.dto.${className}Dto;
 **/
 @RestController
 @RequiredArgsConstructor
-@Api(tags = "${apiAlias}")
+@Api(tags = "${apiAlias?j_string}")
 @RequestMapping("/api/${changeClassName}")
 public class ${className}Controller {
 
@@ -53,15 +53,15 @@ public class ${className}Controller {
     }
 
     @GetMapping
-    @ApiOperation("查询${apiAlias}")
+    @ApiOperation("查询${apiAlias?j_string}")
     @PreAuthorize("@el.check('${changeClassName}:list')")
     public ResponseEntity<PageResult<${className}Dto>> query${className}(${className}QueryCriteria criteria, Pageable pageable){
         return new ResponseEntity<>(${changeClassName}Service.queryAll(criteria,pageable),HttpStatus.OK);
     }
 
     @PostMapping
-    @Log("新增${apiAlias}")
-    @ApiOperation("新增${apiAlias}")
+    @Log("新增${apiAlias?j_string}")
+    @ApiOperation("新增${apiAlias?j_string}")
     @PreAuthorize("@el.check('${changeClassName}:add')")
     public ResponseEntity<Object> create${className}(@Validated @RequestBody ${className} resources){
         ${changeClassName}Service.create(resources);
@@ -69,8 +69,8 @@ public class ${className}Controller {
     }
 
     @PutMapping
-    @Log("修改${apiAlias}")
-    @ApiOperation("修改${apiAlias}")
+    @Log("修改${apiAlias?j_string}")
+    @ApiOperation("修改${apiAlias?j_string}")
     @PreAuthorize("@el.check('${changeClassName}:edit')")
     public ResponseEntity<Object> update${className}(@Validated @RequestBody ${className} resources){
         ${changeClassName}Service.update(resources);
@@ -78,8 +78,8 @@ public class ${className}Controller {
     }
 
     @DeleteMapping
-    @Log("删除${apiAlias}")
-    @ApiOperation("删除${apiAlias}")
+    @Log("删除${apiAlias?j_string}")
+    @ApiOperation("删除${apiAlias?j_string}")
     @PreAuthorize("@el.check('${changeClassName}:del')")
     public ResponseEntity<Object> delete${className}(@ApiParam(value = "传ID数组[]") @RequestBody ${pkColumnType}[] ids) {
         ${changeClassName}Service.deleteAll(ids);

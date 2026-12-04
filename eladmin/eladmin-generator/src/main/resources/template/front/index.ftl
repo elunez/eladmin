@@ -1,3 +1,6 @@
+<#function fieldLabel column>
+  <#return column.remark?has_content?then(column.remark, column.changeColumnName)>
+</#function>
 <#--noinspection ALL-->
 <template>
   <div class="app-container">
@@ -9,8 +12,8 @@
         <#if queryColumns??>
           <#list queryColumns as column>
             <#if column.queryType != 'BetWeen'>
-        <label class="el-form-item-label"><#if column.remark != ''>${column.remark}<#else>${column.changeColumnName}</#if></label>
-        <el-input v-model="query.${column.changeColumnName}" clearable placeholder="<#if column.remark != ''>${column.remark}<#else>${column.changeColumnName}</#if>" style="width: 185px;" class="filter-item" @keyup.enter.native="crud.toQuery" />
+        <label v-pre class="el-form-item-label">${fieldLabel(column)?html}</label>
+        <el-input v-model="query.${column.changeColumnName}" clearable :placeholder="'${fieldLabel(column)?js_string?html}'" style="width: 185px;" class="filter-item" @keyup.enter.native="crud.toQuery" />
             </#if>
           </#list>
         </#if>
@@ -37,14 +40,14 @@
     <#if columns??>
       <#list columns as column>
         <#if column.formShow>
-          <el-form-item label="<#if column.remark != ''>${column.remark}<#else>${column.changeColumnName}</#if>"<#if column.istNotNull> prop="${column.changeColumnName}"</#if>>
+          <el-form-item :label="'${fieldLabel(column)?js_string?html}'"<#if column.istNotNull> prop="${column.changeColumnName}"</#if>>
             <#if column.formType = 'Input'>
             <el-input v-model="form.${column.changeColumnName}" style="width: 370px;" />
             <#elseif column.formType = 'Textarea'>
             <el-input v-model="form.${column.changeColumnName}" :rows="3" type="textarea" style="width: 370px;" />
             <#elseif column.formType = 'Radio'>
               <#if (column.dictName)?? && (column.dictName)!="">
-            <el-radio v-model="form.${column.changeColumnName}" v-for="item in dict.${column.dictName}" :key="item.id" :label="item.value">{{ item.label }}</el-radio>
+            <el-radio v-model="form.${column.changeColumnName}" v-for="item in dict['${column.dictName?js_string?html}']" :key="item.id" :label="item.value">{{ item.label }}</el-radio>
               <#else>
                 未设置字典，请手动设置 Radio
               </#if>
@@ -52,7 +55,7 @@
               <#if (column.dictName)?? && (column.dictName)!="">
             <el-select v-model="form.${column.changeColumnName}" filterable placeholder="请选择">
               <el-option
-                v-for="item in dict.${column.dictName}"
+                v-for="item in dict['${column.dictName?js_string?html}']"
                 :key="item.id"
                 :label="item.label"
                 :value="item.value" />
@@ -80,13 +83,13 @@
             <#list columns as column>
             <#if column.columnShow>
           <#if (column.dictName)?? && (column.dictName)!="">
-        <el-table-column prop="${column.changeColumnName}" label="<#if column.remark != ''>${column.remark}<#else>${column.changeColumnName}</#if>">
+        <el-table-column prop="${column.changeColumnName}" :label="'${fieldLabel(column)?js_string?html}'">
           <template slot-scope="scope">
-            {{ dict.label.${column.dictName}[scope.row.${column.changeColumnName}] }}
+            <span v-text="dict.label['${column.dictName?js_string?html}'][scope.row.${column.changeColumnName}]" />
           </template>
         </el-table-column>
                 <#else>
-        <el-table-column prop="${column.changeColumnName}" label="<#if column.remark != ''>${column.remark}<#else>${column.changeColumnName}</#if>" />
+        <el-table-column prop="${column.changeColumnName}" :label="'${fieldLabel(column)?js_string?html}'" />
                 </#if>
             </#if>
             </#list>
@@ -120,10 +123,10 @@ export default {
   components: { pagination, crudOperation, rrOperation, udOperation },
   mixins: [presenter(), header(), form(defaultForm), crud()],
   <#if hasDict>
-  dicts: [<#if hasDict??><#list dicts as dict>'${dict}'<#if dict_has_next>, </#if></#list></#if>],
+  dicts: [<#if hasDict??><#list dicts as dict>'${dict?js_string}'<#if dict_has_next>, </#if></#list></#if>],
   </#if>
   cruds() {
-    return CRUD({ title: '${apiAlias}', url: 'api/${changeClassName}', idField: '${pkChangeColName}', sort: '${pkChangeColName},desc', crudMethod: { ...crud${className} }})
+    return CRUD({ title: '${apiAlias?js_string}', url: 'api/${changeClassName}', idField: '${pkChangeColName}', sort: '${pkChangeColName},desc', crudMethod: { ...crud${className} }})
   },
   data() {
     return {
@@ -137,7 +140,7 @@ export default {
         <#list isNotNullColumns as column>
         <#if column.istNotNull>
         ${column.changeColumnName}: [
-          { required: true, message: '<#if column.remark != ''>${column.remark}</#if>不能为空', trigger: 'blur' }
+          { required: true, message: '<#if column.remark != ''>${column.remark?js_string}</#if>不能为空', trigger: 'blur' }
         ]<#if column_has_next>,</#if>
         </#if>
         </#list>
@@ -147,7 +150,7 @@ export default {
         <#if queryColumns??>
         <#list queryColumns as column>
         <#if column.queryType != 'BetWeen'>
-        { key: '${column.changeColumnName}', display_name: '<#if column.remark != ''>${column.remark}<#else>${column.changeColumnName}</#if>' }<#if column_has_next>,</#if>
+        { key: '${column.changeColumnName}', display_name: '${fieldLabel(column)?js_string}' }<#if column_has_next>,</#if>
         </#if>
         </#list>
         </#if>

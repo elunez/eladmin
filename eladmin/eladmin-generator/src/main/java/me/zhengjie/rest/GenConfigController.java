@@ -22,6 +22,7 @@ import me.zhengjie.domain.GenConfig;
 import me.zhengjie.service.GenConfigService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -33,6 +34,7 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 @RequestMapping("/api/genConfig")
 @Api(tags = "系统：代码生成器配置管理")
+@PreAuthorize("@el.check('generator:manage')")
 public class GenConfigController {
 
     private final GenConfigService genConfigService;

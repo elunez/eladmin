@@ -41,7 +41,7 @@ public class ${className}Dto implements Serializable {
     <#list columns as column>
 
     <#if column.remark != ''>
-    @ApiModelProperty(value = "${column.remark}")
+    @ApiModelProperty(value = "${column.remark?j_string}")
     <#else>
     @ApiModelProperty(value = "${column.changeColumnName}")
     </#if>

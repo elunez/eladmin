@@ -24,6 +24,7 @@ import me.zhengjie.domain.EmailConfig;
 import me.zhengjie.service.EmailService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -36,6 +37,7 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 @RequestMapping("api/email")
 @Api(tags = "工具：邮件管理")
+@PreAuthorize("@el.check('email:manage')")
 public class EmailController {
 
     private final EmailService emailService;

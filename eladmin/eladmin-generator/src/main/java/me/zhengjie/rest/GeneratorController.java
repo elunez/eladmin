@@ -29,6 +29,7 @@ import me.zhengjie.utils.PageUtil;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import javax.servlet.http.HttpServletRequest;
@@ -43,6 +44,7 @@ import java.util.List;
 @RequiredArgsConstructor
 @RequestMapping("/api/generator")
 @Api(tags = "系统：代码生成管理")
+@PreAuthorize("@el.check('generator:manage')")
 public class GeneratorController {
 
     private final GeneratorService generatorService;

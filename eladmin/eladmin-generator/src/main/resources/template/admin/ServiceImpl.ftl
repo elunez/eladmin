@@ -145,7 +145,7 @@ public class ${className}ServiceImpl implements ${className}Service {
         <#list columns as column>
             <#if column.columnKey != 'PRI'>
             <#if column.remark != ''>
-            map.put("${column.remark}", ${changeClassName}.get${column.capitalColumnName}());
+            map.put("${column.remark?j_string}", ${changeClassName}.get${column.capitalColumnName}());
             <#else>
             map.put(" ${column.changeColumnName}",  ${changeClassName}.get${column.capitalColumnName}());
             </#if>
