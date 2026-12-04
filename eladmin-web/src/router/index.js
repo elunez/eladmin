@@ -25,7 +25,7 @@ router.beforeEach((to, from, next) => {
       if (store.getters.roles.length === 0) { // 判断当前用户是否已拉取完user_info信息
         store.dispatch('GetInfo').then(() => { // 拉取user_info
           // 动态路由，拉取菜单
-          loadMenus(next, to)
+          return loadMenus(next, to)
         }).catch(() => {
           store.dispatch('LogOut').then(() => {
             location.reload() // 为了重新实例化vue-router对象 避免bug
@@ -33,9 +33,10 @@ router.beforeEach((to, from, next) => {
         })
       // 登录时未拉取 菜单，在此处拉取
       } else if (store.getters.loadMenus) {
-        // 修改成false，防止死循环
-        store.dispatch('updateLoadMenus')
-        loadMenus(next, to)
+        loadMenus(next, to, true).catch(() => {
+          next(false)
+          NProgress.done()
+        })
       } else {
         next()
       }
@@ -45,26 +46,30 @@ router.beforeEach((to, from, next) => {
     if (whiteList.indexOf(to.path) !== -1) { // 在免登录白名单，直接进入
       next()
     } else {
-      next(`/login?redirect=${to.fullPath}`) // 否则全部重定向到登录页
+      next({
+        path: '/login',
+        query: { redirect: to.fullPath }
+      })
       NProgress.done()
     }
   }
 })
 
-export const loadMenus = (next, to) => {
-  buildMenus().then(res => {
-    const sdata = JSON.parse(JSON.stringify(res))
-    const rdata = JSON.parse(JSON.stringify(res))
-    const sidebarRoutes = filterAsyncRouter(sdata)
-    const rewriteRoutes = filterAsyncRouter(rdata, false, true)
-    rewriteRoutes.push({ path: '*', redirect: '/404', hidden: true })
+export async function loadMenus(next, to, afterLogin = false) {
+  const menus = await buildMenus()
+  const sidebarRoutes = filterAsyncRouter(JSON.parse(JSON.stringify(menus)))
+  const rewriteRoutes = filterAsyncRouter(JSON.parse(JSON.stringify(menus)), false, true)
+  rewriteRoutes.push({ path: '*', redirect: '/404', hidden: true })
 
-    store.dispatch('GenerateRoutes', rewriteRoutes).then(() => { // 存储路由
-      router.addRoutes(rewriteRoutes) // 动态添加可访问路由表
-      next({ ...to, replace: true })
-    })
-    store.dispatch('SetSidebarRouters', sidebarRoutes)
-  })
+  await store.dispatch('GenerateRoutes', rewriteRoutes)
+  await store.dispatch('SetSidebarRouters', sidebarRoutes)
+  router.addRoutes(rewriteRoutes)
+  await store.dispatch('updateLoadMenus')
+
+  // 首次登录可能沿用上一个账号的地址，用当前账号的路由重新匹配。
+  const matched = router.match(to.fullPath)
+  const unavailable = matched.path === '/404' && matched.redirectedFrom
+  next({ path: afterLogin && unavailable ? '/dashboard' : to.fullPath, replace: true })
 }
 
 router.afterEach(() => {

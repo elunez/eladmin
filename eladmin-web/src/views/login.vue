@@ -46,7 +46,6 @@ import { encrypt } from '@/utils/rsaEncrypt'
 import Config from '@/settings'
 import { getCodeImg } from '@/api/login'
 import Cookies from 'js-cookie'
-import qs from 'qs'
 import Background from '@/assets/images/background.jpeg'
 export default {
   name: 'Login',
@@ -72,16 +71,9 @@ export default {
     }
   },
   watch: {
-    $route: {
-      handler: function(route) {
-        const data = route.query
-        if (data && data.redirect) {
-          this.redirect = data.redirect
-          delete data.redirect
-          if (JSON.stringify(data) !== '{}') {
-            this.redirect = this.redirect + '&' + qs.stringify(data, { indices: false })
-          }
-        }
+    '$route.query.redirect': {
+      handler(redirect) {
+        this.redirect = typeof redirect === 'string' ? redirect : undefined
       },
       immediate: true
     }
