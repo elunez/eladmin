@@ -17,6 +17,14 @@
     </properties>
 
     <dependencies>
+        <!-- 运维连接使用 Connector/J 的 URL 解析器 -->
+        <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+            <version>${mysql-connector-j.version}</version>
+            <scope>compile</scope>
+        </dependency>
+
         <!-- 代码生成模块 -->
         <dependency>
             <groupId>me.zhengjie</groupId>
