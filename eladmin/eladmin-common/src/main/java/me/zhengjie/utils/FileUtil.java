@@ -29,9 +29,13 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.*;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.text.DecimalFormat;
-import java.text.SimpleDateFormat;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -174,34 +178,80 @@ public class FileUtil extends cn.hutool.core.io.FileUtil {
         return file;
     }
 
-    /**
-     * 将文件名解析成文件的上传路径
-     */
     public static File upload(MultipartFile file, String filePath) {
-        Date date = new Date();
-        SimpleDateFormat format = new SimpleDateFormat("yyyyMMddhhmmssS");
-        // 过滤非法文件名
-        String name = getFileNameNoEx(verifyFilename(file.getOriginalFilename()));
-        String suffix = getExtensionName(file.getOriginalFilename());
-        String nowStr = "-" + format.format(date);
+        return upload(file, filePath, null);
+    }
+
+    /**
+     * 将文件写入配置目录，分类目录只允许是上传根目录的下级目录。
+     */
+    public static File upload(MultipartFile file, String filePath, String category) {
+        String filename = normalizeUploadFilename(file.getOriginalFilename());
+        String name = getFileNameNoEx(filename);
+        if (filePath == null || filePath.trim().isEmpty()) {
+            throw new BadRequestException("上传目录未配置");
+        }
+
         try {
-            String fileName = name + nowStr + "." + suffix;
-            String path = filePath + fileName;
-            // getCanonicalFile 可解析正确各种路径
-            File dest = new File(path).getCanonicalFile();
-            // 检测是否存在目录
-            if (!dest.getParentFile().exists()) {
-                if (!dest.getParentFile().mkdirs()) {
-                    System.out.println("was not successful.");
+            Path root = Paths.get(filePath).toAbsolutePath().normalize();
+            if (!Files.isDirectory(root)) {
+                Files.createDirectories(root);
+            }
+            root = root.toRealPath();
+            Path directory = root;
+            if (category != null) {
+                directory = root.resolve(category).normalize();
+                if (!root.equals(directory.getParent())) {
+                    throw new BadRequestException("上传目录不合法");
+                }
+                if (!Files.isDirectory(directory)) {
+                    Files.createDirectories(directory);
+                }
+                directory = directory.toRealPath();
+                if (directory.equals(root) || !directory.startsWith(root)) {
+                    throw new BadRequestException("上传目录不合法");
                 }
             }
-            // 文件写入
-            file.transferTo(dest);
-            return dest;
-        } catch (Exception e) {
-            log.error(e.getMessage(), e);
+            Path destination = Files.createTempFile(directory, name.replace(".", "") + "-", filename.substring(name.length()));
+            try (InputStream input = file.getInputStream();
+                 OutputStream output = Files.newOutputStream(destination, StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS)) {
+                IOUtils.copy(input, output);
+            } catch (IOException | RuntimeException e) {
+                try {
+                    Files.deleteIfExists(destination);
+                } catch (IOException cleanupError) {
+                    e.addSuppressed(cleanupError);
+                }
+                throw e;
+            }
+            return destination.toFile();
+        } catch (IOException | InvalidPathException e) {
+            log.error("保存上传文件失败", e);
+            throw new BadRequestException("上传失败");
         }
-        return null;
+    }
+
+    /**
+     * 获取实际用于上传的后缀，无后缀时返回空字符串。
+     */
+    public static String getUploadExtension(String originalFilename) {
+        String filename = normalizeUploadFilename(originalFilename);
+        int dot = filename.lastIndexOf('.');
+        return dot < 0 ? "" : filename.substring(dot + 1);
+    }
+
+    private static String normalizeUploadFilename(String originalFilename) {
+        if (originalFilename == null) {
+            throw new BadRequestException("上传文件名无效");
+        }
+        int separator = Math.max(originalFilename.lastIndexOf('/'), originalFilename.lastIndexOf('\\'));
+        String filename = originalFilename.substring(separator + 1)
+                .replaceAll("[\\\\/:*?\"<>|~\\s\\p{Cntrl}]", "")
+                .replaceAll("^\\.+|\\.+$", "");
+        if (filename.isEmpty()) {
+            throw new BadRequestException("上传文件名无效");
+        }
+        return filename;
     }
 
     /**
