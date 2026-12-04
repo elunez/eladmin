@@ -62,7 +62,9 @@ public class DataServiceImpl implements DataService {
                 DataScopeEnum dataScopeEnum = DataScopeEnum.find(role.getDataScope());
                 switch (Objects.requireNonNull(dataScopeEnum)) {
                     case THIS_LEVEL:
-                        deptIds.add(user.getDept().getId());
+                        if (user.getDept() != null && user.getDept().getId() != null) {
+                            deptIds.add(user.getDept().getId());
+                        }
                         break;
                     case CUSTOMIZE:
                         deptIds.addAll(getCustomize(deptIds, role));

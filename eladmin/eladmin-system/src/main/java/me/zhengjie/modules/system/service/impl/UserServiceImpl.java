@@ -109,6 +109,8 @@ public class UserServiceImpl implements UserService {
     public void update(User resources) throws Exception {
         User user = userRepository.findById(resources.getId()).orElseGet(User::new);
         ValidationUtil.isNull(user.getId(), "User", "id", resources.getId());
+        checkUserUpdateTarget(user, resources);
+        String previousUsername = user.getUsername();
         User user1 = userRepository.findByUsername(resources.getUsername());
         User user2 = userRepository.findByEmail(resources.getEmail());
         User user3 = userRepository.findByPhone(resources.getPhone());
@@ -134,7 +136,7 @@ public class UserServiceImpl implements UserService {
         }
         // 如果用户被禁用，则清除用户登录信息
         if(!resources.getEnabled()){
-            onlineUserService.kickOutForUsername(resources.getUsername());
+            onlineUserService.kickOutForUsername(previousUsername);
         }
         user.setUsername(resources.getUsername());
         user.setEmail(resources.getEmail());
@@ -148,6 +150,31 @@ public class UserServiceImpl implements UserService {
         userRepository.save(user);
         // 清除缓存
         delCaches(user.getId(), user.getUsername());
+        if (!Objects.equals(previousUsername, user.getUsername())) {
+            flushCache(previousUsername);
+        }
+    }
+
+    private void checkUserUpdateTarget(User target, User resources) {
+        User operator = userRepository.findByUsername(SecurityUtils.getCurrentUsername());
+        if (operator == null) {
+            throw new BadRequestException("当前用户不存在");
+        }
+        if (operator.getId().equals(target.getId())
+                && (!Objects.equals(target.getEnabled(), resources.getEnabled())
+                || !target.getRoles().equals(resources.getRoles()))) {
+            throw new BadRequestException("不能修改自己的角色或启用状态");
+        }
+        if (Boolean.TRUE.equals(operator.getIsAdmin())) {
+            return;
+        }
+
+        int currentLevel = operator.getRoles().stream().map(Role::getLevel).filter(Objects::nonNull)
+                .min(Integer::compareTo).orElseThrow(() -> new BadRequestException("角色权限不足"));
+        if (Boolean.TRUE.equals(target.getIsAdmin()) || target.getRoles().stream()
+                .anyMatch(role -> role.getLevel() == null || role.getLevel() < currentLevel)) {
+            throw new BadRequestException("角色权限不足，不能修改该用户");
+        }
     }
 
     @Override
