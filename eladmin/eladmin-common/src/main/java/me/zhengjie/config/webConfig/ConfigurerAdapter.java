@@ -19,14 +19,18 @@ import com.alibaba.fastjson2.JSONWriter;
 import com.alibaba.fastjson2.support.config.FastJsonConfig;
 import com.alibaba.fastjson2.support.spring.http.converter.FastJsonHttpMessageConverter;
 import me.zhengjie.config.properties.FileProperties;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.data.web.SortHandlerMethodArgumentResolver;
 import org.springframework.http.MediaType;
 import org.springframework.http.converter.HttpMessageConverter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.web.filter.CorsFilter;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
+import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import java.nio.charset.StandardCharsets;
@@ -45,9 +49,15 @@ public class ConfigurerAdapter implements WebMvcConfigurer {
 
     /** 文件配置 */
     private final FileProperties properties;
+    private final String sortParameter;
+    private final ObjectProvider<SortHandlerMethodArgumentResolver> sortResolver;
 
-    public ConfigurerAdapter(FileProperties properties) {
+    public ConfigurerAdapter(FileProperties properties,
+                             @Value("${spring.data.web.sort.sort-parameter:sort}") String sortParameter,
+                             ObjectProvider<SortHandlerMethodArgumentResolver> sortResolver) {
         this.properties = properties;
+        this.sortParameter = sortParameter;
+        this.sortResolver = sortResolver;
     }
 
     @Bean
@@ -60,6 +70,11 @@ public class ConfigurerAdapter implements WebMvcConfigurer {
         config.addAllowedMethod("*");
         source.registerCorsConfiguration("/**", config);
         return new CorsFilter(source);
+    }
+
+    @Override
+    public void addInterceptors(InterceptorRegistry registry) {
+        registry.addInterceptor(new SortParameterInterceptor(sortParameter, sortResolver::getObject));
     }
 
     @Override

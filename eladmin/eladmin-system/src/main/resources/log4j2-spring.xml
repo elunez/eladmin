@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Configuration monitorInterval="30">
+    <Appenders>
+        <Console name="console" target="SYSTEM_OUT">
+            <PatternLayout charset="UTF-8" pattern="elAdmin- %style{%d{yyyy-MM-dd HH:mm:ss}}{red} %style{[%t]}{green} %highlight{%-5level} %style{%c{1.}}{bold,magenta} - %m%n"/>
+        </Console>
+    </Appenders>
+    <Loggers>
+        <Logger name="org.springframework" level="warn"/>
+        <Logger name="io.netty.resolver.dns.DnsServerAddressStreamProviders" level="error"/>
+        <Logger name="org.apache.catalina.core.ContainerBase.[Tomcat].[localhost].[/]" level="error"/>
+        <Logger name="org.springframework.web.servlet.DispatcherServlet" level="error"/>
+        <Root level="info">
+            <AppenderRef ref="console"/>
+        </Root>
+    </Loggers>
+</Configuration>

@@ -18,6 +18,7 @@ package me.zhengjie.modules.maint.rest;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
+import me.zhengjie.annotation.AllowedSortFields;
 import me.zhengjie.annotation.Log;
 import me.zhengjie.modules.maint.domain.App;
 import me.zhengjie.modules.maint.service.AppService;
@@ -56,7 +57,10 @@ public class AppController {
     @ApiOperation(value = "查询应用")
     @GetMapping
     @PreAuthorize("@el.check('app:list')")
-    public ResponseEntity<PageResult<AppDto>> queryApp(AppQueryCriteria criteria, Pageable pageable){
+    public ResponseEntity<PageResult<AppDto>> queryApp(AppQueryCriteria criteria,
+            @AllowedSortFields({"id", "createTime", "updateTime", "name", "port", "uploadPath",
+                    "deployPath", "backupPath"})
+            Pageable pageable){
         return new ResponseEntity<>(appService.queryAll(criteria,pageable),HttpStatus.OK);
     }
 

@@ -16,6 +16,7 @@
 package me.zhengjie.rest;
 
 import lombok.RequiredArgsConstructor;
+import me.zhengjie.annotation.AllowedSortFields;
 import me.zhengjie.annotation.Log;
 import me.zhengjie.domain.LocalStorage;
 import me.zhengjie.exception.BadRequestException;
@@ -50,7 +51,10 @@ public class LocalStorageController {
     @GetMapping
     @ApiOperation("查询文件")
     @PreAuthorize("@el.check('storage:list')")
-    public ResponseEntity<PageResult<LocalStorageDto>> queryFile(LocalStorageQueryCriteria criteria, Pageable pageable){
+    public ResponseEntity<PageResult<LocalStorageDto>> queryFile(LocalStorageQueryCriteria criteria,
+            @AllowedSortFields({"id", "createTime", "updateTime", "name", "realName", "suffix", "type",
+                    "size"})
+            Pageable pageable){
         return new ResponseEntity<>(localStorageService.queryAll(criteria,pageable),HttpStatus.OK);
     }
 

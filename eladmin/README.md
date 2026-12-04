@@ -44,6 +44,10 @@ public QuartzTaskRegistration reportTaskRun(ReportTask task) {
 
 升级全部后端实例后，旧版 Redis 在线会话会失效，用户需要重新登录。旧会话键按原有效期过期，升级无需清空 Redis。在线用户接口仅返回会话标识和展示信息，强退接口接收列表中的会话标识。
 
+## 登录密码升级
+
+登录和改密按 UTF-8 字节计算密码长度，最多允许 72 字节。升级前，请确认至少一位拥有 `user:edit` 权限的管理员能用符合长度要求的密码登录。仍在使用超长密码的账号应在升级前改密。升级后可由该管理员在用户管理中重置密码。
+
 ## SMTP 凭据配置
 
 启用邮件功能前，为所有后端实例设置相同的 `SMTP_CREDENTIAL_KEY`。使用 `openssl rand -base64 16` 生成密钥，再通过环境变量注入。公共的 `application.yml` 会将该变量绑定到 `smtp.credential-key`。密钥需要持续保存，应用重启时使用同一个值。未配置密钥时，保存 SMTP 凭据和发送邮件会报错。

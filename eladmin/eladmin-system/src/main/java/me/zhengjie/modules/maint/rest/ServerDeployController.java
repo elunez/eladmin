@@ -18,6 +18,7 @@ package me.zhengjie.modules.maint.rest;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
+import me.zhengjie.annotation.AllowedSortFields;
 import me.zhengjie.annotation.Log;
 import me.zhengjie.modules.maint.domain.ServerDeploy;
 import me.zhengjie.modules.maint.service.ServerDeployService;
@@ -56,7 +57,9 @@ public class ServerDeployController {
     @ApiOperation(value = "查询服务器")
     @GetMapping
     @PreAuthorize("@el.check('serverDeploy:list')")
-    public ResponseEntity<PageResult<ServerDeployDto>> queryServerDeploy(ServerDeployQueryCriteria criteria, Pageable pageable){
+    public ResponseEntity<PageResult<ServerDeployDto>> queryServerDeploy(ServerDeployQueryCriteria criteria,
+            @AllowedSortFields({"id", "createTime", "updateTime", "name", "ip", "port", "account"})
+            Pageable pageable){
         return new ResponseEntity<>(serverDeployService.queryAll(criteria,pageable),HttpStatus.OK);
     }
 

@@ -18,6 +18,7 @@ package me.zhengjie.rest;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
+import me.zhengjie.annotation.AllowedSortFields;
 import me.zhengjie.annotation.Log;
 import me.zhengjie.service.SysLogService;
 import me.zhengjie.service.dto.SysLogQueryCriteria;
@@ -64,14 +65,20 @@ public class SysLogController {
     @GetMapping
     @ApiOperation("日志查询")
     @PreAuthorize("@el.check()")
-    public ResponseEntity<Object> queryLog(SysLogQueryCriteria criteria, Pageable pageable){
+    public ResponseEntity<Object> queryLog(SysLogQueryCriteria criteria,
+            @AllowedSortFields({"id", "username", "description", "method", "logType", "requestIp",
+                    "address", "browser", "time", "createTime"})
+            Pageable pageable){
         criteria.setLogType("INFO");
         return new ResponseEntity<>(sysLogService.queryAll(criteria,pageable), HttpStatus.OK);
     }
 
     @GetMapping(value = "/user")
     @ApiOperation("用户日志查询")
-    public ResponseEntity<PageResult<SysLogSmallDto>> queryUserLog(SysLogQueryCriteria criteria, Pageable pageable){
+    public ResponseEntity<PageResult<SysLogSmallDto>> queryUserLog(SysLogQueryCriteria criteria,
+            @AllowedSortFields({"id", "description", "requestIp", "address", "browser", "time",
+                    "createTime"})
+            Pageable pageable){
         criteria.setLogType("INFO");
         criteria.setUsername(SecurityUtils.getCurrentUsername());
         return new ResponseEntity<>(sysLogService.queryAllByUser(criteria,pageable), HttpStatus.OK);
@@ -80,7 +87,10 @@ public class SysLogController {
     @GetMapping(value = "/error")
     @ApiOperation("错误日志查询")
     @PreAuthorize("@el.check()")
-    public ResponseEntity<Object> queryErrorLog(SysLogQueryCriteria criteria, Pageable pageable){
+    public ResponseEntity<Object> queryErrorLog(SysLogQueryCriteria criteria,
+            @AllowedSortFields({"id", "username", "description", "method", "logType", "requestIp",
+                    "address", "browser", "time", "createTime"})
+            Pageable pageable){
         criteria.setLogType("ERROR");
         return new ResponseEntity<>(sysLogService.queryAll(criteria,pageable), HttpStatus.OK);
     }

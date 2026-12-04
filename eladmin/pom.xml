@@ -26,8 +26,12 @@
 
     <properties>
         <mysql-connector-j.version>9.2.0</mysql-connector-j.version>
-        <logback.version>1.2.9</logback.version>
+        <log4j2.version>2.25.6</log4j2.version>
+        <spring-framework.version>5.3.39</spring-framework.version>
         <tomcat.version>9.0.124</tomcat.version>
+        <netty.version>4.1.141.Final</netty.version>
+        <jackson-bom.version>2.21.9</jackson-bom.version>
+        <snakeyaml.version>2.7</snakeyaml.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <java.version>1.8</java.version>
@@ -39,7 +43,33 @@
         <skipTests>true</skipTests>
     </properties>
 
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-starter</artifactId>
+                <exclusions>
+                    <exclusion>
+                        <groupId>org.springframework.boot</groupId>
+                        <artifactId>spring-boot-starter-logging</artifactId>
+                    </exclusion>
+                </exclusions>
+            </dependency>
+            <!-- Knife4j 经 Swagger 引入 Guava。 -->
+            <dependency>
+                <groupId>com.google.guava</groupId>
+                <artifactId>guava</artifactId>
+                <version>33.8.0-jre</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
     <dependencies>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-log4j2</artifactId>
+        </dependency>
+
         <!--Spring boot 核心-->
         <dependency>
             <groupId>org.springframework.boot</groupId>

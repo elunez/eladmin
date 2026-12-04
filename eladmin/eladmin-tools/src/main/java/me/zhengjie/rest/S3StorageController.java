@@ -19,6 +19,7 @@ import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import me.zhengjie.annotation.AllowedSortFields;
 import me.zhengjie.annotation.Log;
 import me.zhengjie.config.AmzS3Config;
 import me.zhengjie.domain.S3Storage;
@@ -62,7 +63,10 @@ public class S3StorageController {
     @GetMapping
     @ApiOperation("查询文件")
     @PreAuthorize("@el.check('storage:list')")
-    public ResponseEntity<PageResult<S3Storage>> queryS3Storage(S3StorageQueryCriteria criteria, Pageable pageable){
+    public ResponseEntity<PageResult<S3Storage>> queryS3Storage(S3StorageQueryCriteria criteria,
+            @AllowedSortFields({"id", "createTime", "updateTime", "fileName", "fileRealName", "fileSize",
+                    "fileMimeType", "fileType"})
+            Pageable pageable){
         return new ResponseEntity<>(s3StorageService.queryAll(criteria, pageable),HttpStatus.OK);
     }
 

@@ -18,6 +18,7 @@ package me.zhengjie.modules.maint.rest;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
+import me.zhengjie.annotation.AllowedSortFields;
 import me.zhengjie.annotation.Log;
 import me.zhengjie.modules.maint.service.DeployHistoryService;
 import me.zhengjie.modules.maint.service.dto.DeployHistoryDto;
@@ -54,7 +55,9 @@ public class DeployHistoryController {
     @ApiOperation(value = "查询部署历史")
     @GetMapping
     @PreAuthorize("@el.check('deployHistory:list')")
-    public ResponseEntity<PageResult<DeployHistoryDto>> queryDeployHistory(DeployHistoryQueryCriteria criteria, Pageable pageable){
+    public ResponseEntity<PageResult<DeployHistoryDto>> queryDeployHistory(DeployHistoryQueryCriteria criteria,
+            @AllowedSortFields({"id", "appName", "ip", "deployDate", "deployUser", "deployId"})
+            Pageable pageable){
         return new ResponseEntity<>(deployhistoryService.queryAll(criteria,pageable),HttpStatus.OK);
     }
 

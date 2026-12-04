@@ -19,6 +19,7 @@ import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import me.zhengjie.annotation.AllowedSortFields;
 import me.zhengjie.annotation.Log;
 import me.zhengjie.modules.maint.domain.Deploy;
 import me.zhengjie.modules.maint.service.DeployService;
@@ -68,7 +69,9 @@ public class DeployController {
     @ApiOperation(value = "查询部署")
     @GetMapping
 	@PreAuthorize("@el.check('deploy:list')")
-    public ResponseEntity<PageResult<DeployDto>> queryDeployData(DeployQueryCriteria criteria, Pageable pageable){
+    public ResponseEntity<PageResult<DeployDto>> queryDeployData(DeployQueryCriteria criteria,
+            @AllowedSortFields({"id", "createTime", "updateTime", "app.id", "app.name", "app.port"})
+            Pageable pageable){
 		return new ResponseEntity<>(deployService.queryAll(criteria,pageable),HttpStatus.OK);
     }
 
