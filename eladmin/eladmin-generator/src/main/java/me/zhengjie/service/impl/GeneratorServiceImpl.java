@@ -18,6 +18,8 @@ package me.zhengjie.service.impl;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.ZipUtil;
+import cn.hutool.core.exceptions.UtilException;
+import cn.hutool.extra.template.TemplateException;
 import lombok.RequiredArgsConstructor;
 import me.zhengjie.domain.GenConfig;
 import me.zhengjie.domain.ColumnInfo;
@@ -28,6 +30,7 @@ import me.zhengjie.service.GeneratorService;
 import me.zhengjie.utils.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -36,9 +39,10 @@ import javax.persistence.PersistenceContext;
 import javax.persistence.Query;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
-import java.io.File;
 import java.io.IOException;
 import java.math.BigInteger;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -57,6 +61,12 @@ public class GeneratorServiceImpl implements GeneratorService {
     private EntityManager em;
 
     private final ColumnInfoRepository columnInfoRepository;
+
+    @Value("${generator.backend-root:}")
+    private String backendRoot;
+
+    @Value("${generator.frontend-root:}")
+    private String frontendRoot;
 
     private final String CONFIG_MESSAGE = "请先配置生成器";
     @Override
@@ -172,8 +182,8 @@ public class GeneratorServiceImpl implements GeneratorService {
             throw new BadRequestException(CONFIG_MESSAGE);
         }
         try {
-            GenUtil.generatorCode(columns, genConfig);
-        } catch (IOException e) {
+            GenUtil.generatorCode(columns, genConfig, backendRoot, frontendRoot);
+        } catch (IOException | TemplateException e) {
             log.error(e.getMessage(), e);
             throw new BadRequestException("生成失败，请手动处理已生成的文件");
         }
@@ -193,13 +203,25 @@ public class GeneratorServiceImpl implements GeneratorService {
         if (genConfig.getId() == null) {
             throw new BadRequestException(CONFIG_MESSAGE);
         }
+        Path workspace = null;
         try {
-            File file = new File(GenUtil.download(columns, genConfig));
-            String zipPath = file.getPath() + ".zip";
-            ZipUtil.zip(file.getPath(), zipPath);
-            FileUtil.downloadFile(request, response, new File(zipPath), true);
-        } catch (IOException e) {
+            workspace = Files.createTempDirectory("eladmin-gen-");
+            Path sources = Files.createDirectory(workspace.resolve("sources"));
+            GenUtil.download(columns, genConfig, sources);
+            Path archive = workspace.resolve("eladmin.zip");
+            ZipUtil.zip(sources.toString(), archive.toString(), false);
+            FileUtil.downloadFile(request, response, archive.toFile(), false);
+        } catch (IOException | TemplateException | UtilException e) {
+            log.error("打包生成代码失败", e);
             throw new BadRequestException("打包失败");
+        } finally {
+            if (workspace != null) {
+                try {
+                    FileUtil.del(workspace.toFile());
+                } catch (RuntimeException e) {
+                    log.warn("清理代码生成临时目录失败", e);
+                }
+            }
         }
     }
 }

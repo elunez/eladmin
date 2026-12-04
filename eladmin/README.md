@@ -11,6 +11,12 @@
 
 启用 `prod` 环境前，按[生产环境 JWT 密钥说明](../README.md#生产环境-jwt-密钥)设置 `JWT_BASE64_SECRET`。
 
+## 代码生成目录
+
+前端路径填写相对于 `eladmin-web/src/views` 的目录，例如 `system/report`。旧配置中的绝对路径只用于提取 `src/views` 下的相对目录。页面生成到该目录的 `index.vue`，API 文件生成到 `eladmin-web/src/api`。ZIP 下载沿用相同的前后端目录结构。
+
+在线生成默认使用当前工作目录附近的 `eladmin` 后端项目和同级的 `eladmin-web`。项目位于其他位置时，可在服务端配置 `generator.backend-root` 和 `generator.frontend-root`。
+
 ## 模块
 
 | 模块 | 用途 |

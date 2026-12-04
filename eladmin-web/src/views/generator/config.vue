@@ -173,7 +173,7 @@
             </el-form-item>
             <el-form-item label="前端路径" prop="path">
               <el-input v-model="form.path" style="width: 40%" />
-              <span style="color: #C0C0C0;margin-left: 10px;">输入views文件夹下的目录，不存在即创建</span>
+              <span style="color: #C0C0C0;margin-left: 10px;">输入 src/views 下的相对目录，例如 system/report</span>
             </el-form-item>
             <!--            <el-form-item label="接口目录">-->
             <!--              <el-input v-model="form.apiPath" style="width: 40%" />-->

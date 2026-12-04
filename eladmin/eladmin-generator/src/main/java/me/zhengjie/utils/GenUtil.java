@@ -17,19 +17,21 @@ package me.zhengjie.utils;
 
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.template.*;
-import lombok.extern.slf4j.Slf4j;
 import me.zhengjie.domain.GenConfig;
 import me.zhengjie.domain.ColumnInfo;
-import org.springframework.util.ObjectUtils;
+import me.zhengjie.exception.BadRequestException;
 
-import java.io.File;
-import java.io.FileWriter;
 import java.io.IOException;
 import java.io.Writer;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.FileAlreadyExistsException;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
 import java.util.*;
-
-import static me.zhengjie.utils.FileUtil.SYS_TEM_DIR;
 
 /**
  * 代码生成
@@ -37,7 +39,6 @@ import static me.zhengjie.utils.FileUtil.SYS_TEM_DIR;
  * @author Zheng Jie
  * @date 2019-01-02
  */
-@Slf4j
 @SuppressWarnings({"unchecked", "all"})
 public class GenUtil {
 
@@ -105,87 +106,49 @@ public class GenUtil {
         return genList;
     }
 
-    public static String download(List<ColumnInfo> columns, GenConfig genConfig) throws IOException {
-        // 拼接的路径：/tmpeladmin-gen-temp/，这个路径在Linux下需要root用户才有权限创建,非root用户会权限错误而失败，更改为： /tmp/eladmin-gen-temp/
-        // String tempPath =SYS_TEM_DIR + "eladmin-gen-temp" + File.separator + genConfig.getTableName() + File.separator;
-        String tempPath = SYS_TEM_DIR + "eladmin-gen-temp" + File.separator + genConfig.getTableName() + File.separator;
-        Map<String, Object> genMap = getGenMap(columns, genConfig);
-        TemplateEngine engine = TemplateUtil.createEngine(new TemplateConfig("template", TemplateConfig.ResourceMode.CLASSPATH));
-        // 生成后端代码
-        List<String> templates = getAdminTemplateNames();
-        for (String templateName : templates) {
-            Template template = engine.getTemplate("admin/" + templateName + ".ftl");
-            String filePath = getAdminFilePath(templateName, genConfig, genMap.get("className").toString(), tempPath + "eladmin" + File.separator);
-            assert filePath != null;
-            File file = new File(filePath);
-            // 如果非覆盖生成
-            if (!genConfig.getCover() && FileUtil.exist(file)) {
-                continue;
-            }
-            // 生成代码
-            genFile(file, template, genMap);
-        }
-        // 生成前端代码
-        templates = getFrontTemplateNames();
-        for (String templateName : templates) {
-            Template template = engine.getTemplate("front/" + templateName + ".ftl");
-            String path = tempPath + "eladmin-web" + File.separator;
-            String apiPath = path + "src" + File.separator + "api" + File.separator;
-            String srcPath = path + "src" + File.separator + "views" + File.separator + genMap.get("changeClassName").toString() + File.separator;
-            String filePath = getFrontFilePath(templateName, apiPath, srcPath, genMap.get("changeClassName").toString());
-            assert filePath != null;
-            File file = new File(filePath);
-            // 如果非覆盖生成
-            if (!genConfig.getCover() && FileUtil.exist(file)) {
-                continue;
-            }
-            // 生成代码
-            genFile(file, template, genMap);
-        }
-        return tempPath;
+    public static void download(List<ColumnInfo> columns, GenConfig genConfig, Path output) throws IOException {
+        Path archiveRoot = output.toRealPath();
+        writeFiles(columns, genConfig, archiveRoot.resolve("eladmin"), archiveRoot.resolve("eladmin-web"), false);
     }
 
-    public static void generatorCode(List<ColumnInfo> columnInfos, GenConfig genConfig) throws IOException {
-        Map<String, Object> genMap = getGenMap(columnInfos, genConfig);
-        TemplateEngine engine = TemplateUtil.createEngine(new TemplateConfig("template", TemplateConfig.ResourceMode.CLASSPATH));
-        // 生成后端代码
-        List<String> templates = getAdminTemplateNames();
-        for (String templateName : templates) {
-            Template template = engine.getTemplate("admin/" + templateName + ".ftl");
-            String rootPath = System.getProperty("user.dir");
-            String filePath = getAdminFilePath(templateName, genConfig, genMap.get("className").toString(), rootPath);
+    public static void generatorCode(List<ColumnInfo> columns, GenConfig genConfig,
+                                     String backendDirectory, String frontendDirectory) throws IOException {
+        GeneratorPaths.validateConfig(genConfig);
+        Path backend = GeneratorPaths.backendRoot(backendDirectory);
+        Path frontend = GeneratorPaths.frontendRoot(backend, frontendDirectory);
+        if (!Files.isDirectory(backend.resolve(genConfig.getModuleName()), LinkOption.NOFOLLOW_LINKS)) {
+            throw new BadRequestException("后端模块不存在或不是实际目录");
+        }
+        writeFiles(columns, genConfig, backend, frontend, Boolean.TRUE.equals(genConfig.getCover()));
+    }
 
-            assert filePath != null;
-            File file = new File(filePath);
-
-            // 如果非覆盖生成
-            if (!genConfig.getCover() && FileUtil.exist(file)) {
-                continue;
-            }
-            // 生成代码
-            genFile(file, template, genMap);
+    private static void writeFiles(List<ColumnInfo> columns, GenConfig genConfig, Path backend, Path frontend,
+                                   boolean cover) throws IOException {
+        Map<String, Object> genMap = getGenMap(columns, genConfig);
+        String className = genMap.get("className").toString();
+        String apiName = genMap.get("changeClassName").toString();
+        String views = GeneratorPaths.frontendViewPath(genConfig.getPath());
+        Map<Path, String> targets = new LinkedHashMap<>();
+        for (String templateName : getAdminTemplateNames()) {
+            Path relative = getAdminFilePath(templateName, genConfig, className);
+            targets.put(GeneratorPaths.resolveOutput(backend, relative), "admin/" + templateName + ".ftl");
+        }
+        for (String templateName : getFrontTemplateNames()) {
+            Path relative = "api".equals(templateName)
+                    ? Paths.get(GeneratorPaths.FRONTEND_API_PATH, apiName + ".js")
+                    : Paths.get("src", "views", views, "index.vue");
+            targets.put(GeneratorPaths.resolveOutput(frontend, relative), "front/" + templateName + ".ftl");
         }
 
-        // 生成前端代码
-        templates = getFrontTemplateNames();
-        for (String templateName : templates) {
-            Template template = engine.getTemplate("front/" + templateName + ".ftl");
-            String filePath = getFrontFilePath(templateName, genConfig.getApiPath(), genConfig.getPath(), genMap.get("changeClassName").toString());
-
-            assert filePath != null;
-            File file = new File(filePath);
-
-            // 如果非覆盖生成
-            if (!genConfig.getCover() && FileUtil.exist(file)) {
-                continue;
-            }
-            // 生成代码
-            genFile(file, template, genMap);
+        TemplateEngine engine = TemplateUtil.createEngine(new TemplateConfig("template", TemplateConfig.ResourceMode.CLASSPATH));
+        for (Map.Entry<Path, String> target : targets.entrySet()) {
+            genFile(target.getKey(), engine.getTemplate(target.getValue()), genMap, cover);
         }
     }
 
     // 获取模版数据
     private static Map<String, Object> getGenMap(List<ColumnInfo> columnInfos, GenConfig genConfig) {
+        GeneratorPaths.validateConfig(genConfig);
         // 存储模版字段数据
         Map<String, Object> genMap = new HashMap<>(16);
         // 接口别名
@@ -210,6 +173,8 @@ public class GenUtil {
             changeClassName = StringUtils.toCamelCase(StrUtil.removePrefix(genConfig.getTableName(), genConfig.getPrefix()));
             changeClassName = StringUtils.uncapitalize(changeClassName);
         }
+        GeneratorPaths.validateIdentifier(className, "去表前缀后的类名不合法");
+        GeneratorPaths.validateIdentifier(changeClassName, "去表前缀后的接口文件名不合法");
         // 保存类名
         genMap.put("className", className);
         // 保存小写开头的类名
@@ -344,79 +309,51 @@ public class GenUtil {
         return genMap;
     }
 
-    /**
-     * 定义后端文件路径以及名称
-     */
-    private static String getAdminFilePath(String templateName, GenConfig genConfig, String className, String rootPath) {
-        String projectPath = rootPath + File.separator + genConfig.getModuleName();
-        String packagePath = projectPath + File.separator + "src" + File.separator + "main" + File.separator + "java" + File.separator;
-        if (!ObjectUtils.isEmpty(genConfig.getPack())) {
-            packagePath += genConfig.getPack().replace(".", File.separator) + File.separator;
+    private static Path getAdminFilePath(String templateName, GenConfig genConfig, String className) {
+        Path packagePath = Paths.get(genConfig.getModuleName(), "src", "main", "java", genConfig.getPack().replace('.', '/'));
+        switch (templateName) {
+            case "Entity":
+                return packagePath.resolve(Paths.get("domain", className + ".java"));
+            case "Controller":
+                return packagePath.resolve(Paths.get("rest", className + "Controller.java"));
+            case "Service":
+                return packagePath.resolve(Paths.get("service", className + "Service.java"));
+            case "ServiceImpl":
+                return packagePath.resolve(Paths.get("service", "impl", className + "ServiceImpl.java"));
+            case "Dto":
+                return packagePath.resolve(Paths.get("service", "dto", className + "Dto.java"));
+            case "QueryCriteria":
+                return packagePath.resolve(Paths.get("service", "dto", className + "QueryCriteria.java"));
+            case "Mapper":
+                return packagePath.resolve(Paths.get("service", "mapstruct", className + "Mapper.java"));
+            case "Repository":
+                return packagePath.resolve(Paths.get("repository", className + "Repository.java"));
+            default:
+                throw new IllegalArgumentException("未知后端模板：" + templateName);
         }
-
-        if ("Entity".equals(templateName)) {
-            return packagePath + "domain" + File.separator + className + ".java";
-        }
-
-        if ("Controller".equals(templateName)) {
-            return packagePath + "rest" + File.separator + className + "Controller.java";
-        }
-
-        if ("Service".equals(templateName)) {
-            return packagePath + "service" + File.separator + className + "Service.java";
-        }
-
-        if ("ServiceImpl".equals(templateName)) {
-            return packagePath + "service" + File.separator + "impl" + File.separator + className + "ServiceImpl.java";
-        }
-
-        if ("Dto".equals(templateName)) {
-            return packagePath + "service" + File.separator + "dto" + File.separator + className + "Dto.java";
-        }
-
-        if ("QueryCriteria".equals(templateName)) {
-            return packagePath + "service" + File.separator + "dto" + File.separator + className + "QueryCriteria.java";
-        }
-
-        if ("Mapper".equals(templateName)) {
-            return packagePath + "service" + File.separator + "mapstruct" + File.separator + className + "Mapper.java";
-        }
-
-        if ("Repository".equals(templateName)) {
-            return packagePath + "repository" + File.separator + className + "Repository.java";
-        }
-
-        return null;
     }
 
-    /**
-     * 定义前端文件路径以及名称
-     */
-    private static String getFrontFilePath(String templateName, String apiPath, String path, String apiName) {
-
-        if ("api".equals(templateName)) {
-            return apiPath + File.separator + apiName + ".js";
+    private static void genFile(Path output, Template template, Map<String, Object> map, boolean cover) throws IOException {
+        if (!cover && Files.exists(output, LinkOption.NOFOLLOW_LINKS)) {
+            return;
         }
-
-        if ("index".equals(templateName)) {
-            return path + File.separator + "index.vue";
-        }
-
-        return null;
-    }
-
-    private static void genFile(File file, Template template, Map<String, Object> map) throws IOException {
-        // 生成目标文件
-        Writer writer = null;
+        Path directory = Files.createDirectories(output.getParent());
+        Path temporary = Files.createTempFile(directory, "eladmin-gen-", ".tmp");
         try {
-            FileUtil.touch(file);
-            writer = new FileWriter(file);
-            template.render(map, writer);
-        } catch (TemplateException | IOException e) {
-            throw new RuntimeException(e);
+            try (Writer writer = Files.newBufferedWriter(temporary, StandardCharsets.UTF_8)) {
+                template.render(map, writer);
+            }
+            if (cover) {
+                Files.move(temporary, output, StandardCopyOption.REPLACE_EXISTING);
+            } else {
+                Files.move(temporary, output);
+            }
+        } catch (FileAlreadyExistsException e) {
+            if (cover) {
+                throw e;
+            }
         } finally {
-            assert writer != null;
-            writer.close();
+            Files.deleteIfExists(temporary);
         }
     }
 }
