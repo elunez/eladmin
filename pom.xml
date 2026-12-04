@@ -25,6 +25,7 @@
     </parent>
 
     <properties>
+        <mysql-connector-j.version>9.2.0</mysql-connector-j.version>
         <logback.version>1.2.9</logback.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
@@ -139,7 +140,7 @@
         <dependency>
             <groupId>com.mysql</groupId>
             <artifactId>mysql-connector-j</artifactId>
-            <version>9.2.0</version>
+            <version>${mysql-connector-j.version}</version>
             <scope>runtime</scope>
         </dependency>
 

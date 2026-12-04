@@ -47,10 +47,12 @@ public class SqlUtils {
 	 * @return DataSource
 	 */
 	private static DataSource getDataSource(String jdbcUrl, String userName, String password) {
+		jdbcUrl = jdbcUrl.trim();
+		boolean mysql = MySqlJdbcUrlPolicy.validateIfMySql(jdbcUrl);
 		DruidDataSource druidDataSource = new DruidDataSource();
 		String className;
 		try {
-			className = DriverManager.getDriver(jdbcUrl.trim()).getClass().getName();
+			className = DriverManager.getDriver(jdbcUrl).getClass().getName();
 		} catch (SQLException e) {
 			throw new RuntimeException("Get class name error: =" + jdbcUrl);
 		}
@@ -64,8 +66,12 @@ public class SqlUtils {
 			druidDataSource.setDriverClassName(className);
 		}
 
-		// 去掉不安全的参数
-		jdbcUrl = sanitizeJdbcUrl(jdbcUrl);
+		if (mysql) {
+			druidDataSource.addConnectionProperty("allowLoadLocalInfile", "false");
+			druidDataSource.addConnectionProperty("allowUrlInLocalInfile", "false");
+		} else {
+			jdbcUrl = sanitizeJdbcUrl(jdbcUrl);
+		}
 
 		druidDataSource.setUrl(jdbcUrl);
 		druidDataSource.setUsername(userName);
