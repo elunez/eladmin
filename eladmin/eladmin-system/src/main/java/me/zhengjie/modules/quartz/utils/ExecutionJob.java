@@ -24,6 +24,7 @@ import me.zhengjie.modules.quartz.domain.QuartzJob;
 import me.zhengjie.modules.quartz.domain.QuartzLog;
 import me.zhengjie.modules.quartz.repository.QuartzLogRepository;
 import me.zhengjie.modules.quartz.service.QuartzJobService;
+import me.zhengjie.modules.quartz.task.QuartzTaskRegistry;
 import me.zhengjie.service.EmailService;
 import me.zhengjie.utils.RedisUtils;
 import me.zhengjie.utils.SpringBeanHolder;
@@ -71,8 +72,8 @@ public class ExecutionJob extends QuartzJobBean {
         log.setCronExpression(quartzJob.getCronExpression());
         try {
             // 执行任务
-            QuartzRunnable task = new QuartzRunnable(quartzJob.getBeanName(), quartzJob.getMethodName(), quartzJob.getParams());
-            Future<?> future = executor.submit(task);
+            QuartzTaskRegistry taskRegistry = SpringBeanHolder.getBean(QuartzTaskRegistry.class);
+            Future<?> future = executor.submit(taskRegistry.resolve(quartzJob));
             future.get();
             long times = System.currentTimeMillis() - startTime;
             log.setTime(times);

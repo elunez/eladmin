@@ -25,6 +25,21 @@
 
 数据库脚本执行要求 `database:execute`，初始 SQL 已在「数据库管理」下添加该按钮权限。升级已有实例时，可在该菜单下新增权限标识为 `database:execute` 的按钮，并单独授权给需要执行脚本的角色。通过页面执行脚本的角色还需要数据库列表权限 `database:list`，授权后重新登录生效。
 
+## 定时任务注册
+
+定时任务只执行显式注册的方法。内置的 `testTask.run`、`testTask.run1` 和 `testTask.run2` 已在 `QuartzTasksConfig` 注册，已有任务记录可继续使用。
+
+自定义任务请在 Spring 配置中声明一个 `QuartzTaskRegistration` Bean，将原有的 Bean 名称、方法名称绑定到相应的 Spring Bean 方法。例如，可以在自定义配置类中注册一个无参任务。
+
+```java
+@Bean
+public QuartzTaskRegistration reportTaskRun(ReportTask task) {
+    return QuartzTaskRegistration.withoutArguments("reportTask", "run", task::run);
+}
+```
+
+接收一个字符串参数的方法使用 `withStringArgument` 注册。参数留空时匹配无参任务，填写非空参数时匹配字符串任务。升级时请先注册确认仍需运行的自定义任务，保持原有名称和参数形式即可继续使用。应用启动时会跳过未注册或参数不匹配的任务。
+
 ## 模块
 
 | 模块 | 用途 |

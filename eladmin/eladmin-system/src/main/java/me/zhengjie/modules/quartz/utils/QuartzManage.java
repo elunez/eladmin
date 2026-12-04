@@ -18,6 +18,7 @@ package me.zhengjie.modules.quartz.utils;
 import lombok.extern.slf4j.Slf4j;
 import me.zhengjie.exception.BadRequestException;
 import me.zhengjie.modules.quartz.domain.QuartzJob;
+import me.zhengjie.modules.quartz.task.QuartzTaskRegistry;
 import org.quartz.*;
 import org.quartz.impl.triggers.CronTriggerImpl;
 import org.springframework.stereotype.Component;
@@ -38,7 +39,11 @@ public class QuartzManage {
     @Resource
     private Scheduler scheduler;
 
+    @Resource
+    private QuartzTaskRegistry taskRegistry;
+
     public void addJob(QuartzJob quartzJob){
+        taskRegistry.validate(quartzJob);
         try {
             // 构建job信息
             JobDetail jobDetail = JobBuilder.newJob(ExecutionJob.class).
@@ -78,6 +83,7 @@ public class QuartzManage {
      * @param quartzJob /
      */
     public void updateJobCron(QuartzJob quartzJob){
+        taskRegistry.validate(quartzJob);
         try {
             TriggerKey triggerKey = TriggerKey.triggerKey(JOB_NAME + quartzJob.getId());
             CronTrigger trigger = (CronTrigger) scheduler.getTrigger(triggerKey);
@@ -124,6 +130,7 @@ public class QuartzManage {
      * @param quartzJob /
      */
     public void resumeJob(QuartzJob quartzJob){
+        taskRegistry.validate(quartzJob);
         try {
             TriggerKey triggerKey = TriggerKey.triggerKey(JOB_NAME + quartzJob.getId());
             CronTrigger trigger = (CronTrigger) scheduler.getTrigger(triggerKey);
@@ -144,6 +151,7 @@ public class QuartzManage {
      * @param quartzJob /
      */
     public void runJobNow(QuartzJob quartzJob){
+        taskRegistry.validate(quartzJob);
         try {
             TriggerKey triggerKey = TriggerKey.triggerKey(JOB_NAME + quartzJob.getId());
             CronTrigger trigger = (CronTrigger) scheduler.getTrigger(triggerKey);

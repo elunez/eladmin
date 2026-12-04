@@ -31,10 +31,10 @@
           <el-input v-model="form.description" style="width: 220px;" />
         </el-form-item>
         <el-form-item label="Bean名称" prop="beanName">
-          <el-input v-model="form.beanName" style="width: 220px;" />
+          <el-input v-model="form.beanName" placeholder="已注册的 Bean 名称" style="width: 220px;" />
         </el-form-item>
         <el-form-item label="执行方法" prop="methodName">
-          <el-input v-model="form.methodName" style="width: 220px;" />
+          <el-input v-model="form.methodName" placeholder="已注册的任务方法" style="width: 220px;" />
         </el-form-item>
         <el-form-item label="Cron表达式" prop="cronExpression">
           <el-input v-model="form.cronExpression" style="width: 220px;" />
