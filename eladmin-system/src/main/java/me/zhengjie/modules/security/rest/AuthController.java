@@ -89,6 +89,9 @@ public class AuthController {
             throw new BadRequestException("验证码错误");
         }
         // 验证码通过后再解密密码
+        if (authUser.getPassword().length() > 4096) {
+            throw new BadRequestException("密码长度超出限制");
+        }
         String password = RsaUtils.decryptByPrivateKey(RsaProperties.privateKey, authUser.getPassword());
         // 获取用户信息
         JwtUserDto jwtUser = userDetailsService.loadUserByUsername(authUser.getUsername());

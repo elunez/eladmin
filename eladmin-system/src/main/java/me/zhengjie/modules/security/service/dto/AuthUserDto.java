@@ -19,7 +19,6 @@ import io.swagger.annotations.ApiModelProperty;
 import lombok.Getter;
 import lombok.Setter;
 import javax.validation.constraints.NotBlank;
-import javax.validation.constraints.Size;
 
 /**
  * @author Zheng Jie
@@ -34,7 +33,6 @@ public class AuthUserDto {
     private String username;
 
     @NotBlank
-    @Size(max = 4096)
     @ApiModelProperty(value = "密码")
     private String password;
 

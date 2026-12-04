@@ -2,10 +2,12 @@ package me.zhengjie.utils;
 
 import org.apache.commons.codec.binary.Base64;
 import javax.crypto.Cipher;
+import javax.crypto.IllegalBlockSizeException;
 import java.io.ByteArrayOutputStream;
 import java.security.*;
 import java.security.interfaces.RSAPrivateKey;
 import java.security.interfaces.RSAPublicKey;
+import java.security.interfaces.RSAKey;
 import java.security.spec.PKCS8EncodedKeySpec;
 import java.security.spec.X509EncodedKeySpec;
 
@@ -81,7 +83,7 @@ public class RsaUtils {
         PublicKey publicKey = keyFactory.generatePublic(x509EncodedKeySpec);
         Cipher cipher = Cipher.getInstance("RSA");
         cipher.init(Cipher.DECRYPT_MODE, publicKey);
-        byte[] result = doLongerCipherFinal(Cipher.DECRYPT_MODE, cipher, Base64.decodeBase64(text));
+        byte[] result = doLongerCipherFinal(Cipher.DECRYPT_MODE, cipher, Base64.decodeBase64(text), (RSAKey) publicKey);
         return new String(result);
     }
 
@@ -99,7 +101,7 @@ public class RsaUtils {
         PrivateKey privateKey = keyFactory.generatePrivate(pkcs8EncodedKeySpec);
         Cipher cipher = Cipher.getInstance("RSA");
         cipher.init(Cipher.ENCRYPT_MODE, privateKey);
-        byte[] result = doLongerCipherFinal(Cipher.ENCRYPT_MODE, cipher, text.getBytes());
+        byte[] result = doLongerCipherFinal(Cipher.ENCRYPT_MODE, cipher, text.getBytes(), (RSAKey) privateKey);
         return Base64.encodeBase64String(result);
     }
 
@@ -117,7 +119,7 @@ public class RsaUtils {
         PrivateKey privateKey = keyFactory.generatePrivate(pkcs8EncodedKeySpec5);
         Cipher cipher = Cipher.getInstance("RSA");
         cipher.init(Cipher.DECRYPT_MODE, privateKey);
-        byte[] result = doLongerCipherFinal(Cipher.DECRYPT_MODE, cipher, Base64.decodeBase64(text));
+        byte[] result = doLongerCipherFinal(Cipher.DECRYPT_MODE, cipher, Base64.decodeBase64(text), (RSAKey) privateKey);
         return new String(result);
     }
 
@@ -134,16 +136,16 @@ public class RsaUtils {
         PublicKey publicKey = keyFactory.generatePublic(x509EncodedKeySpec2);
         Cipher cipher = Cipher.getInstance("RSA");
         cipher.init(Cipher.ENCRYPT_MODE, publicKey);
-        byte[] result = doLongerCipherFinal(Cipher.ENCRYPT_MODE, cipher, text.getBytes());
+        byte[] result = doLongerCipherFinal(Cipher.ENCRYPT_MODE, cipher, text.getBytes(), (RSAKey) publicKey);
         return Base64.encodeBase64String(result);
     }
 
-    private static byte[] doLongerCipherFinal(int opMode,Cipher cipher, byte[] source) throws Exception {
+    private static byte[] doLongerCipherFinal(int opMode, Cipher cipher, byte[] source, RSAKey key) throws Exception {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
+        int blockSize = (key.getModulus().bitLength() + 7) / 8;
         if (opMode == Cipher.DECRYPT_MODE) {
-            int blockSize = cipher.getOutputSize(0);
             if (source.length == 0 || source.length % blockSize != 0) {
-                throw new javax.crypto.IllegalBlockSizeException("Invalid RSA ciphertext length");
+                throw new IllegalBlockSizeException("Invalid RSA ciphertext length");
             }
             for (int offset = 0; offset < source.length; offset += blockSize) {
                 out.write(cipher.doFinal(source, offset, blockSize));
@@ -152,7 +154,7 @@ public class RsaUtils {
             int offset = 0;
             int totalSize = source.length;
             while (totalSize - offset > 0) {
-                int size = Math.min(cipher.getOutputSize(0) - 11, totalSize - offset);
+                int size = Math.min(blockSize - 11, totalSize - offset);
                 out.write(cipher.doFinal(source, offset, size));
                 offset += size;
             }
