@@ -27,12 +27,14 @@ import me.zhengjie.modules.system.repository.JobRepository;
 import me.zhengjie.modules.system.service.JobService;
 import me.zhengjie.modules.system.service.dto.JobDto;
 import me.zhengjie.modules.system.service.mapstruct.JobMapper;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.sql.SQLException;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 
@@ -80,7 +82,11 @@ public class JobServiceImpl implements JobService {
         if(job != null){
             throw new EntityExistException(Job.class,"name",resources.getName());
         }
-        jobRepository.save(resources);
+        if ("".equals(resources.getJobCode())) {
+            resources.setJobCode(null);
+        }
+        checkJobCode(resources);
+        saveJob(resources);
     }
 
     @Override
@@ -93,9 +99,39 @@ public class JobServiceImpl implements JobService {
         }
         ValidationUtil.isNull( job.getId(),"Job","id",resources.getId());
         resources.setId(job.getId());
-        jobRepository.save(resources);
+        if (resources.getJobCode() == null) {
+            // 兼容省略岗位编码的旧客户端。
+            resources.setJobCode(job.getJobCode());
+        } else if (resources.getJobCode().isEmpty()) {
+            resources.setJobCode(null);
+        }
+        checkJobCode(resources);
+        saveJob(resources);
         // 删除缓存
         delCaches(resources.getId());
+    }
+
+    private void checkJobCode(Job resources) {
+        if (resources.getJobCode() == null) {
+            return;
+        }
+        Job existing = jobRepository.findByJobCode(resources.getJobCode());
+        if (existing != null && !existing.getId().equals(resources.getId())) {
+            throw new BadRequestException("岗位编码已存在");
+        }
+    }
+
+    private void saveJob(Job resources) {
+        try {
+            jobRepository.saveAndFlush(resources);
+        } catch (DataIntegrityViolationException e) {
+            Throwable cause = e.getMostSpecificCause();
+            // MySQL 重复键错误，覆盖并发提交导致的索引冲突。
+            if (cause instanceof SQLException && ((SQLException) cause).getErrorCode() == 1062) {
+                throw new BadRequestException("岗位名称或编码已存在");
+            }
+            throw e;
+        }
     }
 
     @Override
@@ -112,6 +148,7 @@ public class JobServiceImpl implements JobService {
         for (JobDto jobDTO : jobDtos) {
             Map<String,Object> map = new LinkedHashMap<>();
             map.put("岗位名称", jobDTO.getName());
+            map.put("岗位编码", jobDTO.getJobCode());
             map.put("岗位状态", jobDTO.getEnabled() ? "启用" : "停用");
             map.put("创建日期", jobDTO.getCreateTime());
             list.add(map);

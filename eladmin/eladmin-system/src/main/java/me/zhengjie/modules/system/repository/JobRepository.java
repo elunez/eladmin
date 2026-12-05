@@ -34,6 +34,8 @@ public interface JobRepository extends JpaRepository<Job, Long>, JpaSpecificatio
      */
     Job findByName(String name);
 
+    Job findByJobCode(String jobCode);
+
     /**
      * 根据Id删除
      * @param ids /

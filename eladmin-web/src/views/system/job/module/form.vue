@@ -23,6 +23,9 @@
           style="width: 370px;"
         />
       </el-form-item>
+      <el-form-item label="岗位编码" prop="jobCode">
+        <el-input v-model.trim="form.jobCode" maxlength="32" placeholder="例如 hr" style="width: 370px;" />
+      </el-form-item>
       <el-form-item
         label="排序"
         prop="jobSort"
@@ -77,6 +80,7 @@ import { form } from '@crud/crud'
 const defaultForm = {
   id: null,
   name: '',
+  jobCode: '',
   jobSort: 999,
   enabled: true
 }
@@ -93,6 +97,9 @@ export default {
       rules: {
         name: [
           { required: true, message: '请输入名称', trigger: 'blur' }
+        ],
+        jobCode: [
+          { pattern: /^[A-Za-z][A-Za-z0-9_-]{0,31}$/, message: '以字母开头，最多 32 位，可包含字母、数字、下划线和连字符', trigger: 'blur' }
         ],
         jobSort: [
           { required: true, message: '请输入序号', trigger: 'blur', type: 'number' }

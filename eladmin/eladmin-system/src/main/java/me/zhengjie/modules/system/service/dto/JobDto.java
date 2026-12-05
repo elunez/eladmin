@@ -41,6 +41,9 @@ public class JobDto extends BaseDTO implements Serializable {
     @ApiModelProperty(value = "名称")
     private String name;
 
+    @ApiModelProperty(value = "岗位编码", example = "hr")
+    private String jobCode;
+
     @ApiModelProperty(value = "是否启用")
     private Boolean enabled;
 
