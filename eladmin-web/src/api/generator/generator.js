@@ -16,6 +16,15 @@ export function generator(tableName, type) {
   })
 }
 
+export function downloadBatch(tableNames) {
+  return request({
+    url: 'api/generator/download/batch',
+    method: 'post',
+    data: tableNames,
+    responseType: 'blob'
+  })
+}
+
 export function save(data) {
   return request({
     url: 'api/generator',

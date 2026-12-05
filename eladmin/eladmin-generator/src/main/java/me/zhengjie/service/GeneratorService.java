@@ -86,6 +86,11 @@ public interface GeneratorService {
     void download(GenConfig genConfig, HttpServletRequest request, HttpServletResponse response);
 
     /**
+     * 将多张表的生成代码打包到同一个 ZIP。
+     */
+    void downloadBatch(List<GenConfig> configs, HttpServletRequest request, HttpServletResponse response);
+
+    /**
      * 查询数据库的表字段数据数据
      * @param table /
      * @return /

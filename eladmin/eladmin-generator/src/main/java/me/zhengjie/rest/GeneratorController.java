@@ -19,6 +19,7 @@ import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
 import me.zhengjie.domain.ColumnInfo;
+import me.zhengjie.domain.GenConfig;
 import me.zhengjie.domain.dto.GeneratorCodeDto;
 import me.zhengjie.domain.vo.TableInfo;
 import me.zhengjie.exception.BadRequestException;
@@ -34,6 +35,8 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 
 /**
@@ -46,6 +49,8 @@ import java.util.List;
 @Api(tags = "系统：代码生成管理")
 @PreAuthorize("@el.check('generator:manage')")
 public class GeneratorController {
+
+    private static final int MAX_BATCH_TABLES = 100;
 
     private final GeneratorService generatorService;
     private final GenConfigService genConfigService;
@@ -89,6 +94,19 @@ public class GeneratorController {
             generatorService.sync(generatorService.getColumns(table), generatorService.query(table));
         }
         return new ResponseEntity<>(HttpStatus.OK);
+    }
+
+    @ApiOperation("批量下载生成代码")
+    @PostMapping("/download/batch")
+    public void downloadBatch(@RequestBody List<String> tableNames, HttpServletRequest request, HttpServletResponse response) {
+        if (tableNames.isEmpty() || tableNames.size() > MAX_BATCH_TABLES) {
+            throw new BadRequestException("请选择 1 至 " + MAX_BATCH_TABLES + " 张表");
+        }
+        List<GenConfig> configs = new ArrayList<>();
+        for (String tableName : new LinkedHashSet<>(tableNames)) {
+            configs.add(genConfigService.find(tableName));
+        }
+        generatorService.downloadBatch(configs, request, response);
     }
 
     @ApiOperation("生成代码")

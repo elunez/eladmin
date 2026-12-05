@@ -108,8 +108,13 @@ public class GenUtil {
     }
 
     public static void download(List<ColumnInfo> columns, GenConfig genConfig, Path output) throws IOException {
+        download(columns, genConfig, output, null);
+    }
+
+    public static void download(List<ColumnInfo> columns, GenConfig genConfig, Path output,
+                                Map<String, Boolean> archivePaths) throws IOException {
         Path archiveRoot = output.toRealPath();
-        writeFiles(columns, genConfig, archiveRoot.resolve("eladmin"), archiveRoot.resolve("eladmin-web"), false);
+        writeFiles(columns, genConfig, archiveRoot.resolve("eladmin"), archiveRoot.resolve("eladmin-web"), false, archivePaths);
     }
 
     public static void generatorCode(List<ColumnInfo> columns, GenConfig genConfig,
@@ -120,11 +125,11 @@ public class GenUtil {
         if (!Files.isDirectory(backend.resolve(genConfig.getModuleName()), LinkOption.NOFOLLOW_LINKS)) {
             throw new BadRequestException("后端模块不存在或不是实际目录");
         }
-        writeFiles(columns, genConfig, backend, frontend, Boolean.TRUE.equals(genConfig.getCover()));
+        writeFiles(columns, genConfig, backend, frontend, Boolean.TRUE.equals(genConfig.getCover()), null);
     }
 
     private static void writeFiles(List<ColumnInfo> columns, GenConfig genConfig, Path backend, Path frontend,
-                                   boolean cover) throws IOException {
+                                   boolean cover, Map<String, Boolean> archivePaths) throws IOException {
         Map<String, Object> genMap = getGenMap(columns, genConfig);
         String className = genMap.get("className").toString();
         String apiName = genMap.get("changeClassName").toString();
@@ -141,9 +146,29 @@ public class GenUtil {
             targets.put(GeneratorPaths.resolveOutput(frontend, relative), "front/" + templateName + ".ftl");
         }
 
+        if (archivePaths != null) {
+            Path archiveRoot = backend.getParent();
+            for (Path target : targets.keySet()) {
+                reserveArchivePath(archiveRoot.relativize(target), archivePaths);
+            }
+        }
         TemplateEngine engine = TemplateUtil.createEngine(new TemplateConfig("template", TemplateConfig.ResourceMode.CLASSPATH));
         for (Map.Entry<Path, String> target : targets.entrySet()) {
             genFile(target.getKey(), engine.getTemplate(target.getValue()), genMap, cover);
+        }
+    }
+
+    private static void reserveArchivePath(Path relative, Map<String, Boolean> archivePaths) {
+        // ZIP 可能在不区分大小写的文件系统上解压。true 标记文件，false 标记目录。
+        String file = relative.toString().toLowerCase(Locale.ROOT);
+        if (archivePaths.putIfAbsent(file, true) != null) {
+            throw new BadRequestException("批量下载路径冲突：" + relative);
+        }
+        for (Path parent = relative.getParent(); parent != null; parent = parent.getParent()) {
+            String directory = parent.toString().toLowerCase(Locale.ROOT);
+            if (Boolean.TRUE.equals(archivePaths.putIfAbsent(directory, false))) {
+                throw new BadRequestException("批量下载路径冲突：" + relative);
+            }
         }
     }
 

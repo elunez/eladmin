@@ -44,6 +44,8 @@ import java.math.BigInteger;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -196,12 +198,31 @@ public class GeneratorServiceImpl implements GeneratorService {
 
     @Override
     public void download(GenConfig genConfig, HttpServletRequest request, HttpServletResponse response) {
+        downloadArchive(Collections.singletonList(genConfig), false, request, response);
+    }
+
+    @Override
+    public void downloadBatch(List<GenConfig> configs, HttpServletRequest request, HttpServletResponse response) {
+        downloadArchive(configs, true, request, response);
+    }
+
+    private void downloadArchive(List<GenConfig> configs, boolean batch, HttpServletRequest request, HttpServletResponse response) {
         Path workspace = null;
         try {
             workspace = Files.createTempDirectory("eladmin-gen-");
             Path sources = Files.createDirectory(workspace.resolve("sources"));
-            GenUtil.download(getColumnsForRender(genConfig.getTableName()), genConfig, sources);
-            Path archive = workspace.resolve("eladmin.zip");
+            Map<String, Boolean> archivePaths = batch ? new HashMap<>() : null;
+            for (GenConfig config : configs) {
+                try {
+                    GenUtil.download(getColumnsForRender(config.getTableName()), config, sources, archivePaths);
+                } catch (BadRequestException e) {
+                    if (!batch) {
+                        throw e;
+                    }
+                    throw new BadRequestException("表 " + config.getTableName() + " 导出失败：" + e.getMessage());
+                }
+            }
+            Path archive = workspace.resolve(batch ? "eladmin-batch.zip" : "eladmin.zip");
             ZipUtil.zip(sources.toString(), archive.toString(), false);
             FileUtil.downloadFile(request, response, archive.toFile(), false);
         } catch (IOException | TemplateException | UtilException e) {
