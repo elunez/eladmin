@@ -91,11 +91,11 @@
           </el-image>
         </template>
       </el-table-column>
-      <el-table-column :show-overflow-tooltip="true" prop="suffix" width="100" label="文件类型" />
-      <el-table-column :show-overflow-tooltip="true" prop="type" width="100" label="类别" />
-      <el-table-column :show-overflow-tooltip="true" prop="size" width="100" label="大小" />
-      <el-table-column :show-overflow-tooltip="true" prop="operate" min-width="100" label="操作人" />
-      <el-table-column :show-overflow-tooltip="true" prop="createTime" width="165" label="创建日期" />
+      <el-table-column :show-overflow-tooltip="true" prop="suffix" min-width="95" label="文件类型" />
+      <el-table-column :show-overflow-tooltip="true" prop="type" min-width="90" label="类别" />
+      <el-table-column :show-overflow-tooltip="true" prop="size" min-width="95" label="大小" />
+      <el-table-column :show-overflow-tooltip="true" prop="operate" min-width="105" label="操作人" />
+      <el-table-column :show-overflow-tooltip="true" prop="createTime" min-width="175" label="创建日期" />
     </el-table>
     <!--分页组件-->
     <pagination />

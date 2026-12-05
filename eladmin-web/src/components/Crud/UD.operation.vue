@@ -7,20 +7,24 @@
       size="mini"
       type="text"
       icon="el-icon-edit"
-      @click.stop="crud.toEdit(data)"
+      @click.stop="toEdit"
     >修改</el-button>
     <el-popover
+      ref="popover"
       v-model="pop"
       v-permission="permission.del"
       placement="top"
-      width="200"
       trigger="manual"
+      popper-class="confirm-popover"
       @show="onPopoverShow"
       @hide="onPopoverHide"
     >
-      <p class="ud-pop-msg">{{ msg }}</p>
-      <div class="ud-pop-actions">
-        <el-button size="mini" type="text" @click="doCancel">取消</el-button>
+      <div class="confirm-popover-body">
+        <i class="el-icon-warning confirm-popover-icon" />
+        <span class="confirm-popover-msg">{{ msg }}</span>
+      </div>
+      <div class="confirm-popover-actions">
+        <el-button size="mini" @click="doCancel">取消</el-button>
         <el-button
           :loading="crud.dataStatus[crud.getDataId(data)].delete === 2"
           type="primary"
@@ -42,6 +46,9 @@
 </template>
 <script>
 import CRUD, { crud } from '@crud/crud'
+
+let activePopoverInstance = null
+
 export default {
   mixins: [crud()],
   props: {
@@ -71,13 +78,30 @@ export default {
       pop: false
     }
   },
+  beforeDestroy() {
+    document.removeEventListener('click', this.handleDocumentClick)
+    if (activePopoverInstance === this) {
+      activePopoverInstance = null
+    }
+  },
   methods: {
+    toEdit() {
+      if (activePopoverInstance) {
+        activePopoverInstance.pop = false
+        activePopoverInstance = null
+      }
+      this.crud.toEdit(this.data)
+    },
     doCancel() {
       this.pop = false
       this.crud.cancelDelete(this.data)
     },
     toDelete() {
-      this.pop = true
+      if (activePopoverInstance && activePopoverInstance !== this) {
+        activePopoverInstance.pop = false
+      }
+      this.pop = !this.pop
+      activePopoverInstance = this.pop ? this : null
     },
     [CRUD.HOOK.afterDelete](crud, data) {
       if (data === this.data) {
@@ -91,8 +115,15 @@ export default {
     },
     onPopoverHide() {
       document.removeEventListener('click', this.handleDocumentClick)
+      if (activePopoverInstance === this) {
+        activePopoverInstance = null
+      }
     },
     handleDocumentClick(event) {
+      const popper = this.$refs.popover && this.$refs.popover.popperElm
+      if ((popper && popper.contains(event.target)) || (this.$el && this.$el.contains(event.target))) {
+        return
+      }
       this.pop = false
     }
   }
@@ -125,17 +156,5 @@ export default {
       color: #fca5a5;
     }
   }
-}
-
-.ud-pop-msg {
-  margin: 0 0 10px;
-  font-size: 13px;
-  color: #374151;
-  line-height: 1.5;
-}
-
-.ud-pop-actions {
-  text-align: right;
-  margin: 0;
 }
 </style>

@@ -37,14 +37,14 @@
     <!--表格渲染-->
     <el-table ref="table" v-loading="crud.loading" :data="crud.data" row-key="tableName" style="width: 100%;" @selection-change="crud.selectionChangeHandler">
       <el-table-column type="selection" width="48" reserve-selection />
-      <el-table-column :show-overflow-tooltip="true" prop="tableName" min-width="150" label="表名" />
-      <el-table-column :show-overflow-tooltip="true" prop="engine" width="110" label="数据库引擎" />
-      <el-table-column :show-overflow-tooltip="true" prop="coding" width="155" label="字符编码集" />
-      <el-table-column :show-overflow-tooltip="true" prop="remark" min-width="130" label="备注" />
-      <el-table-column :show-overflow-tooltip="true" prop="createTime" width="165" label="创建日期" />
-      <el-table-column label="操作" width="195" align="center" fixed="right">
+      <el-table-column :show-overflow-tooltip="true" prop="tableName" min-width="160" label="表名" />
+      <el-table-column :show-overflow-tooltip="true" prop="engine" min-width="115" label="数据库引擎" />
+      <el-table-column :show-overflow-tooltip="true" prop="coding" min-width="165" label="字符编码集" />
+      <el-table-column :show-overflow-tooltip="true" prop="remark" min-width="150" label="备注" />
+      <el-table-column :show-overflow-tooltip="true" prop="createTime" min-width="175" label="创建日期" />
+      <el-table-column label="操作" width="174" align="center" fixed="right">
         <template slot-scope="scope">
-          <div style="display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;">
+          <div class="table-action-group">
             <el-button size="mini" type="text">
               <router-link :to="'/sys-tools/generator/preview/' + encodeURIComponent(scope.row.tableName)">
                 预览

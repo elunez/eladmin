@@ -33,13 +33,13 @@
           <el-button v-show="scope.row.exceptionDetail" size="mini" type="text" icon="el-icon-view" @click="info(scope.row.exceptionDetail)">查看详情</el-button>
         </template>
       </el-table-column>
-      <el-table-column :show-overflow-tooltip="true" align="center" prop="time" width="95" label="耗时(毫秒)" />
+      <el-table-column :show-overflow-tooltip="true" align="center" prop="time" width="110" label="耗时(毫秒)" />
       <el-table-column align="center" prop="isSuccess" width="80" label="状态">
         <template slot-scope="scope">
           <el-tag size="small" :type="scope.row.isSuccess ? 'success' : 'danger'">{{ scope.row.isSuccess ? '成功' : '失败' }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column :show-overflow-tooltip="true" prop="createTime" width="165" label="创建日期" />
+      <el-table-column :show-overflow-tooltip="true" prop="createTime" width="178" label="创建日期" />
     </el-table>
     <el-dialog :visible.sync="errorDialog" append-to-body title="异常详情" top="5vh" width="82%">
       <pre class="error-stack">{{ errorInfo }}</pre>

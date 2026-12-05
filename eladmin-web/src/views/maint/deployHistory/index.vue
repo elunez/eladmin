@@ -16,18 +16,21 @@
       <el-table-column :show-overflow-tooltip="true" prop="appName" min-width="160" label="应用名称" />
       <el-table-column :show-overflow-tooltip="true" prop="ip" min-width="135" label="部署IP" />
       <el-table-column :show-overflow-tooltip="true" prop="deployUser" min-width="110" label="部署人员" />
-      <el-table-column :show-overflow-tooltip="true" prop="deployDate" min-width="165" label="部署时间" />
+      <el-table-column :show-overflow-tooltip="true" prop="deployDate" min-width="175" label="部署时间" />
       <el-table-column v-if="checkPer(['admin','deployHistory:del'])" label="操作" width="90" align="center" fixed="right">
         <template slot-scope="scope">
           <el-popover
             :ref="scope.row.id"
             v-permission="['admin','deployHistory:del']"
             placement="top"
-            width="180"
+            popper-class="confirm-popover"
           >
-            <p>确定删除本条数据吗？</p>
-            <div style="text-align: right; margin: 0">
-              <el-button size="mini" type="text" @click="$refs[scope.row.id].doClose()">取消</el-button>
+            <div class="confirm-popover-body">
+              <i class="el-icon-warning confirm-popover-icon" />
+              <span class="confirm-popover-msg">确定删除本条数据吗？</span>
+            </div>
+            <div class="confirm-popover-actions">
+              <el-button size="mini" @click="$refs[scope.row.id].doClose()">取消</el-button>
               <el-button :loading="delLoading" type="primary" size="mini" @click="delMethod(scope.row.id)">确定</el-button>
             </div>
             <el-button slot="reference" type="text" icon="el-icon-delete" size="mini" style="color: #f53f3f;">删除</el-button>

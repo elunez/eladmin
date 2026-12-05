@@ -36,7 +36,7 @@
       <el-table-column :show-overflow-tooltip="true" prop="address" min-width="120" label="IP来源" />
       <el-table-column :show-overflow-tooltip="true" prop="description" min-width="180" label="描述" />
       <el-table-column :show-overflow-tooltip="true" prop="browser" min-width="175" label="浏览器" />
-      <el-table-column :show-overflow-tooltip="true" prop="createTime" width="165" label="创建日期" />
+      <el-table-column :show-overflow-tooltip="true" prop="createTime" min-width="175" label="创建日期" />
       <el-table-column label="异常详情" width="105" align="center" fixed="right">
         <template slot-scope="scope">
           <el-button size="mini" type="text" icon="el-icon-view" @click="info(scope.row.id)">查看详情</el-button>

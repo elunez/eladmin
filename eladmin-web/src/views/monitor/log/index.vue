@@ -36,14 +36,14 @@
       <el-table-column :show-overflow-tooltip="true" prop="address" min-width="120" label="IP来源" />
       <el-table-column :show-overflow-tooltip="true" prop="description" min-width="180" label="描述" />
       <el-table-column :show-overflow-tooltip="true" prop="browser" min-width="175" label="浏览器" />
-      <el-table-column prop="time" width="100" label="请求耗时" align="center">
+      <el-table-column prop="time" min-width="135" label="请求耗时" align="center">
         <template slot-scope="scope">
           <el-tag v-if="scope.row.time <= 300" size="small">{{ scope.row.time }}ms</el-tag>
           <el-tag v-else-if="scope.row.time <= 1000" size="small" type="warning">{{ scope.row.time }}ms</el-tag>
           <el-tag v-else size="small" type="danger">{{ scope.row.time }}ms</el-tag>
         </template>
       </el-table-column>
-      <el-table-column :show-overflow-tooltip="true" prop="createTime" label="创建日期" width="165" />
+      <el-table-column :show-overflow-tooltip="true" prop="createTime" label="创建日期" width="178" />
     </el-table>
     <!--分页组件-->
     <pagination />

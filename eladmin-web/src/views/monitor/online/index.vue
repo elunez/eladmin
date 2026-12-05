@@ -38,11 +38,14 @@
             :ref="scope.$index"
             v-permission="['admin']"
             placement="top"
-            width="180"
+            popper-class="confirm-popover"
           >
-            <p>确定强制退出该用户吗？</p>
-            <div style="text-align: right; margin: 0">
-              <el-button size="mini" type="text" @click="$refs[scope.$index].doClose()">取消</el-button>
+            <div class="confirm-popover-body">
+              <i class="el-icon-warning confirm-popover-icon" />
+              <span class="confirm-popover-msg">确定强制退出该用户吗？</span>
+            </div>
+            <div class="confirm-popover-actions">
+              <el-button size="mini" @click="$refs[scope.$index].doClose()">取消</el-button>
               <el-button :loading="delLoading" type="primary" size="mini" @click="delMethod(scope.row.sessionId, scope.$index)">确定</el-button>
             </div>
             <el-button slot="reference" size="mini" type="text" icon="el-icon-switch-button" style="color: #f53f3f;">强退</el-button>

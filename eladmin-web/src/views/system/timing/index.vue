@@ -84,11 +84,11 @@
           <el-tag size="small" :type="scope.row.isPause ? 'warning' : 'success'">{{ scope.row.isPause ? '已暂停' : '运行中' }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column :show-overflow-tooltip="true" prop="description" min-width="105" label="描述" />
+      <el-table-column :show-overflow-tooltip="true" prop="description" min-width="115" label="描述" />
       <el-table-column :show-overflow-tooltip="true" prop="createTime" width="165" label="创建日期" />
-      <el-table-column v-if="checkPer(['admin','timing:edit','timing:del'])" label="操作" width="200" align="center" fixed="right">
+      <el-table-column v-if="checkPer(['admin','timing:edit','timing:del'])" label="操作" width="174" align="center" fixed="right">
         <template slot-scope="scope">
-          <div style="display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;">
+          <div class="table-action-group">
             <el-button v-permission="['admin','timing:edit']" size="mini" type="text" @click="crud.toEdit(scope.row)">编辑</el-button>
             <el-button v-permission="['admin','timing:edit']" type="text" size="mini" @click="execute(scope.row.id)">执行</el-button>
             <el-button v-permission="['admin','timing:edit']" type="text" size="mini" @click="updateStatus(scope.row.id, scope.row.isPause ? '恢复' : '暂停')">
@@ -98,11 +98,14 @@
               :ref="scope.row.id"
               v-permission="['admin','timing:del']"
               placement="top"
-              width="200"
+              popper-class="confirm-popover"
             >
-              <p>确定停止并删除该任务吗？</p>
-              <div style="text-align: right; margin: 0">
-                <el-button size="mini" type="text" @click="$refs[scope.row.id].doClose()">取消</el-button>
+              <div class="confirm-popover-body">
+                <i class="el-icon-warning confirm-popover-icon" />
+                <span class="confirm-popover-msg">确定停止并删除该任务吗？</span>
+              </div>
+              <div class="confirm-popover-actions">
+                <el-button size="mini" @click="$refs[scope.row.id].doClose()">取消</el-button>
                 <el-button :loading="delLoading" type="primary" size="mini" @click="delMethod(scope.row.id)">确定</el-button>
               </div>
               <el-button slot="reference" type="text" size="mini" style="color: #f53f3f;">删除</el-button>

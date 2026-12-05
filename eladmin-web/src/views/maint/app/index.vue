@@ -57,12 +57,12 @@
     <el-table ref="table" v-loading="crud.loading" :data="crud.data" highlight-current-row style="width: 100%" @selection-change="crud.selectionChangeHandler" @current-change="handleCurrentChange">
       <el-table-column type="selection" width="48" />
       <el-table-column :show-overflow-tooltip="true" prop="name" min-width="130" label="应用名称" />
-      <el-table-column prop="port" width="85" align="center" label="端口号" />
-      <el-table-column :show-overflow-tooltip="true" prop="uploadPath" min-width="150" label="上传目录" />
-      <el-table-column :show-overflow-tooltip="true" prop="deployPath" min-width="150" label="部署目录" />
-      <el-table-column :show-overflow-tooltip="true" prop="backupPath" min-width="150" label="备份目录" />
-      <el-table-column :show-overflow-tooltip="true" prop="createTime" width="165" label="创建日期" />
-      <el-table-column v-if="checkPer(['admin','app:edit','app:del'])" label="操作" width="130" align="center" fixed="right">
+      <el-table-column prop="port" min-width="95" label="端口号" />
+      <el-table-column :show-overflow-tooltip="true" prop="uploadPath" min-width="145" label="上传目录" />
+      <el-table-column :show-overflow-tooltip="true" prop="deployPath" min-width="145" label="部署目录" />
+      <el-table-column :show-overflow-tooltip="true" prop="backupPath" min-width="145" label="备份目录" />
+      <el-table-column :show-overflow-tooltip="true" prop="createTime" min-width="175" label="创建日期" />
+      <el-table-column v-if="checkPer(['admin','app:edit','app:del'])" label="操作" width="134" align="center" fixed="right">
         <template slot-scope="scope">
           <udOperation
             :data="scope.row"

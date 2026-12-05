@@ -42,9 +42,9 @@
           </template>
         </el-table-column>
         <el-table-column :show-overflow-tooltip="true" prop="fileRealName" min-width="240" label="真实文件名称" />
-        <el-table-column :show-overflow-tooltip="true" prop="fileType" width="110" label="文件类型" />
-        <el-table-column :show-overflow-tooltip="true" prop="fileSize" width="110" label="文件大小" />
-        <el-table-column :show-overflow-tooltip="true" prop="updateTime" width="165" label="创建日期" />
+        <el-table-column :show-overflow-tooltip="true" prop="fileType" min-width="105" label="文件类型" />
+        <el-table-column :show-overflow-tooltip="true" prop="fileSize" min-width="105" label="文件大小" />
+        <el-table-column :show-overflow-tooltip="true" prop="updateTime" min-width="175" label="创建日期" />
       </el-table>
       <!--分页组件-->
       <pagination />

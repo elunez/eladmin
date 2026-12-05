@@ -610,7 +610,7 @@ export default {
 
 <style rel="stylesheet/scss" lang="scss" scoped>
 .user-page-container {
-  padding: 0 20px 0 0;
+  padding: 0 28px 0 0;
   flex: 1;
   display: flex;
   flex-direction: column;

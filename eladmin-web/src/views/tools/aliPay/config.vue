@@ -1,6 +1,6 @@
 <template>
   <el-form ref="form" :model="form" :rules="rules" style="margin-top: 6px;" size="small" label-width="100px">
-    <el-form-item label="appID" prop="appId">
+    <el-form-item label="APPID" prop="appId">
       <el-input v-model="form.appId" style="width: 420px; max-width: 100%;" />
       <span style="color: #9ca3af; margin-left: 10px;">应用APPID,收款账号既是APPID对应支付宝账号</span>
     </el-form-item>
@@ -40,7 +40,7 @@ export default {
       form: { appId: '', sysServiceProviderId: '', privateKey: '', publicKey: '', returnUrl: '', notifyUrl: '' },
       rules: {
         appId: [
-          { required: true, message: '请输入appID', trigger: 'blur' }
+          { required: true, message: '请输入APPID', trigger: 'blur' }
         ],
         sysServiceProviderId: [
           { required: true, message: '请输入商家账号', trigger: 'blur' }

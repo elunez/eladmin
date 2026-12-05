@@ -110,6 +110,22 @@
   }
 }
 
+// 表格多按钮操作列统一紧凑均距
+.table-action-group {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+
+  .el-button {
+    margin-left: 0 !important;
+    border: 0;
+    padding: 2px 1px;
+    font-size: 13px;
+  }
+}
+
 // 按钮圆角与浅色 plain 柔和语义色
 .el-button {
   border-radius: 6px;
@@ -432,6 +448,65 @@
   border-radius: 8px;
   border-color: #ebeef5;
   box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+}
+
+// 删除与危险操作确认气泡统一精简样式
+.el-popover.confirm-popover {
+  width: auto !important;
+  min-width: 180px;
+  max-width: 260px;
+  padding: 14px 16px 12px;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+
+  &[x-placement^="top"] .popper__arrow {
+    border-top-color: #e5e7eb;
+  }
+
+  &[x-placement^="bottom"] .popper__arrow {
+    border-bottom-color: #e5e7eb;
+  }
+
+  .confirm-popover-body {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .confirm-popover-icon {
+    color: #f59e0b;
+    font-size: 16px;
+    line-height: 20px;
+    flex-shrink: 0;
+  }
+
+  .confirm-popover-msg {
+    font-size: 13px;
+    line-height: 20px;
+    color: #374151;
+    word-break: break-word;
+  }
+
+  .confirm-popover-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+
+    .el-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0;
+      height: 24px;
+      line-height: 1;
+      padding: 0 11px;
+      font-size: 12px;
+      border-radius: 4px;
+    }
+  }
 }
 
 // 分页器现代块状页码与 30px 控件对齐
