@@ -40,11 +40,23 @@
         <span>刷新</span>
       </div>
     </div>
-    <ul v-show="visible" :style="{left: left + 'px', top: top + 'px'}" class="contextmenu">
-      <li @click="refreshSelectedTag(selectedTag)">刷新页面</li>
-      <li v-if="!(selectedTag.meta && selectedTag.meta.affix)" @click="closeSelectedTag(selectedTag)">关闭当前</li>
-      <li @click="closeOthersTags">关闭其他</li>
-      <li @click="closeAllTags(selectedTag)">关闭全部</li>
+    <ul v-show="visible" :style="{ left: left + 'px', top: top + 'px' }" class="contextmenu">
+      <li @click="refreshSelectedTag(selectedTag)">
+        <i class="el-icon-refresh-right" />
+        <span>刷新页面</span>
+      </li>
+      <li v-if="!(selectedTag.meta && selectedTag.meta.affix)" @click="closeSelectedTag(selectedTag)">
+        <i class="el-icon-close" />
+        <span>关闭当前</span>
+      </li>
+      <li @click="closeOthersTags">
+        <i class="el-icon-circle-close" />
+        <span>关闭其他</span>
+      </li>
+      <li @click="closeAllTags(selectedTag)">
+        <i class="el-icon-folder-delete" />
+        <span>关闭全部</span>
+      </li>
     </ul>
   </div>
 </template>
@@ -97,6 +109,9 @@ export default {
   mounted() {
     this.initTags()
     this.addTags()
+  },
+  beforeDestroy() {
+    document.body.removeEventListener('click', this.closeMenu)
   },
   methods: {
     isActive(route) {
@@ -201,19 +216,13 @@ export default {
       }
     },
     openMenu(tag, e) {
-      const menuMinWidth = 105
-      const offsetLeft = this.$el.getBoundingClientRect().left // container margin left
-      const offsetWidth = this.$el.offsetWidth // container width
-      const maxLeft = offsetWidth - menuMinWidth // left boundary
-      const left = e.clientX - offsetLeft + 15 // 15: margin right
+      const menuMinWidth = 128
+      const rect = this.$el.getBoundingClientRect()
+      const maxLeft = rect.width - menuMinWidth - 8
+      const left = e.clientX - rect.left + 4
 
-      if (left > maxLeft) {
-        this.left = maxLeft
-      } else {
-        this.left = left
-      }
-
-      this.top = e.clientY
+      this.left = Math.max(8, Math.min(left, maxLeft))
+      this.top = e.clientY - rect.top + 4
       this.visible = true
       this.selectedTag = tag
     },
@@ -378,23 +387,39 @@ export default {
     z-index: 3000;
     position: absolute;
     list-style-type: none;
-    padding: 6px 0;
+    min-width: 120px;
+    padding: 5px 0;
     border-radius: 8px;
     border: 1px solid #ebeef5;
-    font-size: 12.5px;
+    font-size: 13px;
     font-weight: 400;
     color: #374151;
-    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.1);
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.12);
 
     li {
+      display: flex;
+      align-items: center;
+      gap: 8px;
       margin: 0;
-      padding: 7px 16px;
+      padding: 7px 14px;
+      line-height: 1.4;
+      white-space: nowrap;
       cursor: pointer;
       transition: background-color 0.15s ease, color 0.15s ease;
+
+      i {
+        font-size: 14px;
+        color: #64748b;
+        transition: color 0.15s ease;
+      }
 
       &:hover {
         background: #f3f6fa;
         color: var(--theme-color, #1677ff);
+
+        i {
+          color: var(--theme-color, #1677ff);
+        }
       }
     }
   }
