@@ -7,8 +7,9 @@
           slot="left"
           class="filter-item"
           type="danger"
+          plain
           icon="el-icon-delete"
-          size="mini"
+          size="small"
           :loading="crud.delAllLoading"
           @click="confirmDelAll()"
         >
@@ -30,13 +31,13 @@
           </el-form>
         </template>
       </el-table-column>
-      <el-table-column prop="username" label="用户名" />
-      <el-table-column prop="requestIp" label="IP" />
-      <el-table-column :show-overflow-tooltip="true" prop="address" label="IP来源" />
-      <el-table-column prop="description" label="描述" />
-      <el-table-column prop="browser" label="浏览器" />
-      <el-table-column prop="createTime" label="创建日期" />
-      <el-table-column label="异常详情" width="100px">
+      <el-table-column :show-overflow-tooltip="true" prop="username" min-width="90" label="用户名" />
+      <el-table-column :show-overflow-tooltip="true" prop="requestIp" width="125" label="IP" />
+      <el-table-column :show-overflow-tooltip="true" prop="address" min-width="110" label="IP来源" />
+      <el-table-column :show-overflow-tooltip="true" prop="description" min-width="140" label="描述" />
+      <el-table-column :show-overflow-tooltip="true" prop="browser" min-width="180" label="浏览器" />
+      <el-table-column :show-overflow-tooltip="true" prop="createTime" width="165" label="创建日期" />
+      <el-table-column label="异常详情" width="100" align="center" fixed="right">
         <template slot-scope="scope">
           <el-button size="mini" type="text" @click="info(scope.row.id)">查看详情</el-button>
         </template>
