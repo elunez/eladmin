@@ -9,7 +9,7 @@ ELADMIN 是一个前后端分离的后台管理系统，使用 Spring Boot 2.7.1
 
 - 本版源码 [GitHub](https://github.com/elunez/eladmin) · [Gitee](https://gitee.com/elunez/eladmin)
 - MyBatis-Plus 版源码 [GitHub](https://github.com/elunez/eladmin-mp) · [Gitee](https://gitee.com/elunez/eladmin-mp)
-- [开发文档](https://eladmin.vip) · [在线演示](https://eladmin.vip/demo)
+- [开发文档](https://eladmin.vip) · [在线演示（MyBatis-Plus 版）](https://eladmin.vip/demo/)
 
 在线演示账号为 `admin`，密码为 `123456`。
 

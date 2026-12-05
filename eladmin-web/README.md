@@ -10,7 +10,7 @@ ELADMIN 前后端源码见 [elunez/eladmin](https://github.com/elunez/eladmin)�
 [https://eladmin.vip](https://eladmin.vip)
 
 #### 体验地址
-[https://eladmin.vip/demo](https://eladmin.vip/demo)
+[在线演示（MyBatis-Plus 版）](https://eladmin.vip/demo/)
 
 #### 前端模板
 
