@@ -134,7 +134,7 @@
   border-radius: 5px;
 }
 
-.el-button--default {
+.el-button--default:not(.el-button--primary):not(.el-button--success):not(.el-button--warning):not(.el-button--danger):not(.el-button--info):not(.el-button--text):not(.is-disabled) {
   color: #374151;
   border-color: #dcdfe6;
 
@@ -247,22 +247,27 @@
 }
 
 .el-button--primary:not(.is-plain) {
+  color: #ffffff;
   background-color: var(--theme-color, #1677ff);
   border-color: var(--theme-color, #1677ff);
 
   &:hover,
   &:focus {
+    color: #ffffff;
     background-color: var(--theme-color-hover, #4096ff);
     border-color: var(--theme-color-hover, #4096ff);
   }
 
   &:active {
+    color: #ffffff;
     background-color: var(--theme-color-active, #0958d9);
     border-color: var(--theme-color-active, #0958d9);
   }
 
   &.is-disabled,
-  &.is-disabled:hover {
+  &.is-disabled:hover,
+  &.is-disabled:focus {
+    color: #ffffff;
     background-color: var(--theme-color-border, #b3d4ff);
     border-color: var(--theme-color-border, #b3d4ff);
   }
@@ -274,8 +279,8 @@
   padding-right: 4px;
   color: var(--theme-color, #1677ff);
 
-  &:hover,
-  &:focus {
+  &:not(.is-disabled):hover,
+  &:not(.is-disabled):focus {
     color: var(--theme-color-hover, #4096ff);
   }
 }
