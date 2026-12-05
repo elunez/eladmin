@@ -7,8 +7,9 @@
         v-if="crud.optShow.add"
         v-permission="permission.add"
         class="filter-item"
-        size="mini"
+        size="small"
         type="primary"
+        plain
         icon="el-icon-plus"
         @click="crud.toAdd"
       >
@@ -18,8 +19,9 @@
         v-if="crud.optShow.edit"
         v-permission="permission.edit"
         class="filter-item"
-        size="mini"
+        size="small"
         type="success"
+        plain
         icon="el-icon-edit"
         :disabled="crud.selections.length !== 1"
         @click="crud.toEdit(crud.selections[0])"
@@ -32,8 +34,9 @@
         v-permission="permission.del"
         class="filter-item"
         type="danger"
+        plain
         icon="el-icon-delete"
-        size="mini"
+        size="small"
         :loading="crud.delAllLoading"
         :disabled="crud.selections.length === 0"
         @click="toDelete(crud.selections)"
@@ -45,59 +48,67 @@
         :loading="crud.downloadLoading"
         :disabled="!crud.data.length"
         class="filter-item"
-        size="mini"
+        size="small"
         type="warning"
+        plain
         icon="el-icon-download"
         @click="crud.doExport"
       >导出</el-button>
       <!--右侧-->
       <slot name="right" />
     </span>
-    <el-button-group class="crud-opts-right">
-      <el-button
-        size="mini"
-        plain
-        type="info"
-        icon="el-icon-search"
-        @click="toggleSearch()"
-      />
-      <el-button
-        size="mini"
-        icon="el-icon-refresh"
-        @click="crud.refresh()"
-      />
+    <div class="crud-opts-right">
+      <el-tooltip :content="crud.props.searchToggle ? '隐藏搜索' : '显示搜索'" placement="top">
+        <el-button
+          size="small"
+          circle
+          icon="el-icon-search"
+          @click="toggleSearch()"
+        />
+      </el-tooltip>
+      <el-tooltip content="刷新" placement="top">
+        <el-button
+          size="small"
+          circle
+          icon="el-icon-refresh"
+          @click="crud.refresh()"
+        />
+      </el-tooltip>
       <el-popover
         placement="bottom-end"
-        width="150"
+        width="170"
         trigger="click"
+        popper-class="crud-columns-popover"
       >
-        <el-button
-          slot="reference"
-          size="mini"
-          icon="el-icon-s-grid"
-        >
-          <i
-            class="fa fa-caret-down"
-            aria-hidden="true"
+        <el-tooltip slot="reference" content="显隐列" placement="top">
+          <el-button
+            size="small"
+            circle
+            icon="el-icon-menu"
           />
-        </el-button>
-        <el-checkbox
-          v-model="allColumnsSelected"
-          :indeterminate="allColumnsSelectedIndeterminate"
-          @change="handleCheckAllChange"
-        >
-          全选
-        </el-checkbox>
-        <el-checkbox
-          v-for="item in tableColumns"
-          :key="item.property"
-          v-model="item.visible"
-          @change="handleCheckedTableColumnsChange(item)"
-        >
-          {{ item.label }}
-        </el-checkbox>
+        </el-tooltip>
+        <div class="crud-columns-header">
+          <el-checkbox
+            v-model="allColumnsSelected"
+            :indeterminate="allColumnsSelectedIndeterminate"
+            @change="handleCheckAllChange"
+          >
+            全选
+          </el-checkbox>
+        </div>
+        <div class="crud-columns-list">
+          <el-checkbox
+            v-for="item in tableColumns"
+            :key="item.property"
+            v-model="item.visible"
+            class="crud-column-item"
+            @change="handleCheckedTableColumnsChange(item)"
+          >
+            {{ item.label }}
+          </el-checkbox>
+        </div>
       </el-popover>
-    </el-button-group>
+    </div>
   </div>
 </template>
 <script>
@@ -254,15 +265,50 @@ export default {
 
 <style>
   .crud-opts {
-    padding: 4px 0;
-    display: -webkit-flex;
+    padding: 4px 0 6px;
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .crud-opts .crud-opts-left {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .crud-opts .crud-opts-left .filter-item {
+    margin-bottom: 0;
   }
   .crud-opts .crud-opts-right {
     margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
   }
-  .crud-opts .crud-opts-right span {
-    float: left;
+  .crud-opts .crud-opts-right .el-button {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #4b5563;
+    border-color: #e5e7eb;
+  }
+  .crud-columns-header {
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid #f0f2f5;
+  }
+  .crud-columns-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 260px;
+    overflow-y: auto;
+  }
+  .crud-column-item {
+    margin-right: 0 !important;
   }
 </style>

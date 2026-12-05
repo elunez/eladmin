@@ -1,7 +1,5 @@
 <template>
   <div class="app-container" style="padding: 8px;">
-    <!--表单组件-->
-    <eForm ref="form" />
     <!-- 工具栏 -->
     <div class="head-container">
       <div v-if="crud.props.searchToggle">
@@ -13,7 +11,7 @@
       <crudOperation :permission="permission">
         <template slot="left">
           <!-- 上传 -->
-          <el-button v-permission="['admin', 'storage:add']" class="filter-item" size="mini" type="primary" icon="el-icon-upload" @click="dialog = true">上传</el-button>
+          <el-button v-permission="['admin', 'storage:add']" class="filter-item" size="small" type="primary" plain icon="el-icon-upload2" @click="dialog = true">上传</el-button>
         </template>
       </crudOperation>
       <!-- 文件上传 -->

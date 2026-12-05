@@ -149,12 +149,15 @@ export default {
 
 <style lang="scss" scoped>
 .header-search {
+  display: inline-flex;
+  align-items: center;
   font-size: 0 !important;
 
   .search-icon {
     cursor: pointer;
-    font-size: 18px;
-    vertical-align: middle;
+    display: block;
+    font-size: 16px;
+    vertical-align: 0;
   }
 
   .header-search-select {

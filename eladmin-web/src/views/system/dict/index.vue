@@ -16,9 +16,9 @@
       </div>
     </el-dialog>
     <!-- 字典列表 -->
-    <el-row :gutter="10">
-      <el-col :xs="24" :sm="24" :md="10" :lg="11" :xl="11" style="margin-bottom: 10px">
-        <el-card class="box-card">
+    <el-row :gutter="16">
+      <el-col :xs="24" :sm="24" :md="11" :lg="11" :xl="11" style="margin-bottom: 12px">
+        <el-card class="box-card dict-card" shadow="never">
           <!--工具栏-->
           <div class="head-container">
             <div v-if="crud.props.searchToggle">
@@ -47,16 +47,17 @@
         </el-card>
       </el-col>
       <!-- 字典详情列表 -->
-      <el-col :xs="24" :sm="24" :md="14" :lg="13" :xl="13">
-        <el-card class="box-card">
+      <el-col :xs="24" :sm="24" :md="13" :lg="13" :xl="13">
+        <el-card class="box-card dict-card" shadow="never">
           <div slot="header" class="clearfix">
             <span>字典详情</span>
             <el-button
               v-if="checkPer(['admin','dict:add']) && this.$refs.dictDetail && this.$refs.dictDetail.query.dictName"
               class="filter-item"
               size="mini"
-              style="float: right;padding: 4px 10px"
+              style="float: right; padding: 5px 10px; margin-top: -3px;"
               type="primary"
+              plain
               icon="el-icon-plus"
               @click="$refs.dictDetail && $refs.dictDetail.crud.toAdd()"
             >新增</el-button>

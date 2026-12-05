@@ -1,25 +1,32 @@
 // base color
-$blue:#324157;
-$light-blue:#3A71A8;
-$red:#C03639;
-$pink: #E65D6E;
-$green: #30B08F;
-$tiffany: #4AB7BD;
-$yellow:#FEC171;
-$panGreen: #30B08F;
+$blue: #1677ff;
+$light-blue: #4096ff;
+$red: #f53f3f;
+$pink: #eb2f96;
+$green: #18a058;
+$tiffany: #13c2c2;
+$yellow: #f0a020;
+$panGreen: #18a058;
 
-// sidebar
-$menuText:#bfcbd9;
-$menuActiveText:#409EFF;
-$subMenuActiveText:#f4f4f5; // https://github.com/ElemeFE/element/issues/12951
+// sidebar (dark theme - obsidian slate)
+$menuText: #b8c2d4;
+$menuActiveText: #ffffff;
+$subMenuActiveText: #ffffff; // https://github.com/ElemeFE/element/issues/12951
 
-$menuBg:#304156;
-$menuHover:#263445;
+$menuBg: #161b26;
+$menuHover: #202737;
 
-$subMenuBg:#1f2d3d;
-$subMenuHover:#001528;
+$subMenuBg: #11151f;
+$subMenuHover: #1b2231;
 
-$sideBarWidth: 205px;
+// sidebar (light theme)
+$lightMenuText: #334155;
+$lightMenuActiveText: #1677ff;
+$lightMenuBg: #ffffff;
+$lightMenuHover: #f3f6fa;
+$lightMenuActiveBg: #e8f3ff;
+
+$sideBarWidth: 210px;
 
 // the :export directive is the magic sauce for webpack
 // https://www.bluematador.com/blog/how-to-share-variables-between-js-and-sass
@@ -31,5 +38,10 @@ $sideBarWidth: 205px;
   menuHover: $menuHover;
   subMenuBg: $subMenuBg;
   subMenuHover: $subMenuHover;
+  lightMenuText: $lightMenuText;
+  lightMenuActiveText: $lightMenuActiveText;
+  lightMenuBg: $lightMenuBg;
+  lightMenuHover: $lightMenuHover;
+  lightMenuActiveBg: $lightMenuActiveBg;
   sideBarWidth: $sideBarWidth;
 }

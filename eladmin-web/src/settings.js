@@ -28,7 +28,15 @@ module.exports = {
    */
   timeout: 1200000,
   /**
-   * @description 是否显示logo
+   * 侧边栏主题：theme-dark / theme-light
+   */
+  sideTheme: 'theme-dark',
+  /**
+   * 页签栏是否显示图标
+   */
+  tagsIcon: true,
+  /**
+   * 是否显示logo
    */
   sidebarLogo: true,
   /**
@@ -38,7 +46,7 @@ module.exports = {
   /**
    * 底部文字，支持html语法
    */
-  footerTxt: '© 2018-2022 Zheng Jie <a href="http://www.apache.org/licenses/LICENSE-2.0" target="_blank">Apache License 2.0</a>',
+  footerTxt: '© 2018-2026 Zheng Jie <a href="http://www.apache.org/licenses/LICENSE-2.0" target="_blank">Apache License 2.0</a>',
   /**
    * 备案号
    */

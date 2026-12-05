@@ -1,5 +1,5 @@
 <template>
-  <el-row :gutter="40" class="panel-group">
+  <el-row :gutter="20" class="panel-group">
     <el-col :xs="12" :sm="12" :lg="6" class="card-panel-col">
       <div class="card-panel" @click="handleSetLineChartData('newVisitis')">
         <div class="card-panel-icon-wrapper icon-people">
@@ -72,24 +72,28 @@ export default {
 
 <style lang="scss" scoped>
 .panel-group {
-  margin-top: 18px;
+  margin-top: 0;
 
   .card-panel-col {
-    margin-bottom: 32px;
+    margin-bottom: 20px;
   }
 
   .card-panel {
-    height: 108px;
+    height: 104px;
     cursor: pointer;
     font-size: 12px;
     position: relative;
     overflow: hidden;
-    color: #666;
-    background: #fff;
-    box-shadow: 4px 4px 40px rgba(0, 0, 0, .05);
-    border-color: rgba(0, 0, 0, .05);
+    color: #4b5563;
+    background: #ffffff;
+    border-radius: 8px;
+    border: 1px solid #ebeef5;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
 
     &:hover {
+      border-color: #dbe3ee;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+
       .card-panel-icon-wrapper {
         color: #fff;
       }
@@ -107,7 +111,7 @@ export default {
       }
 
       .icon-shopping {
-        background: #34bfa3
+        background: #34bfa3;
       }
     }
 
@@ -124,37 +128,40 @@ export default {
     }
 
     .icon-shopping {
-      color: #34bfa3
+      color: #34bfa3;
     }
 
     .card-panel-icon-wrapper {
       float: left;
-      margin: 14px 0 0 14px;
-      padding: 16px;
-      transition: all 0.38s ease-out;
-      border-radius: 6px;
+      margin: 14px 0 0 16px;
+      padding: 14px;
+      transition: all 0.3s ease-out;
+      border-radius: 8px;
     }
 
     .card-panel-icon {
       float: left;
-      font-size: 48px;
+      font-size: 44px;
     }
 
     .card-panel-description {
       float: right;
-      font-weight: bold;
-      margin: 26px;
-      margin-left: 0px;
+      font-weight: 600;
+      margin: 24px 24px 24px 0;
+      text-align: right;
 
       .card-panel-text {
         line-height: 18px;
-        color: rgba(0, 0, 0, 0.45);
-        font-size: 16px;
-        margin-bottom: 12px;
+        color: #6b7280;
+        font-size: 14px;
+        font-weight: 500;
+        margin-bottom: 10px;
       }
 
       .card-panel-num {
-        font-size: 20px;
+        font-size: 22px;
+        color: #1f2937;
+        font-variant-numeric: tabular-nums;
       }
     }
   }

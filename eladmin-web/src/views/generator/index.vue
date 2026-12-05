@@ -11,8 +11,9 @@
           <el-tooltip class="item" effect="dark" content="同步当前页选中表的字段" placement="top-start">
             <el-button
               class="filter-item"
-              size="mini"
+              size="small"
               type="success"
+              plain
               icon="el-icon-refresh"
               :loading="syncLoading"
               :disabled="!selectedTablesOnPage.length"
@@ -21,39 +22,42 @@
           </el-tooltip>
           <el-button
             class="filter-item"
-            size="mini"
+            size="small"
             type="warning"
+            plain
             icon="el-icon-download"
             :loading="batchDownloadLoading"
             :disabled="!crud.selections.length"
             @click="toDownloadBatch"
           >批量下载<span v-if="crud.selections.length">（{{ crud.selections.length }}）</span></el-button>
-          <el-button v-if="crud.selections.length" type="text" size="mini" @click="$refs.table.clearSelection()">清空选择</el-button>
+          <el-button v-if="crud.selections.length" type="text" size="small" @click="$refs.table.clearSelection()">清空选择</el-button>
         </template>
       </crudOperation>
     </div>
     <!--表格渲染-->
     <el-table ref="table" v-loading="crud.loading" :data="crud.data" row-key="tableName" style="width: 100%;" @selection-change="crud.selectionChangeHandler">
-      <el-table-column type="selection" width="55" reserve-selection />
-      <el-table-column :show-overflow-tooltip="true" prop="tableName" label="表名" />
-      <el-table-column :show-overflow-tooltip="true" prop="engine" label="数据库引擎" />
-      <el-table-column :show-overflow-tooltip="true" prop="coding" label="字符编码集" />
-      <el-table-column :show-overflow-tooltip="true" prop="remark" label="备注" />
-      <el-table-column prop="createTime" label="创建日期" />
-      <el-table-column label="操作" width="160px" align="center" fixed="right">
+      <el-table-column type="selection" width="48" reserve-selection />
+      <el-table-column :show-overflow-tooltip="true" prop="tableName" min-width="150" label="表名" />
+      <el-table-column :show-overflow-tooltip="true" prop="engine" width="110" label="数据库引擎" />
+      <el-table-column :show-overflow-tooltip="true" prop="coding" width="145" label="字符编码集" />
+      <el-table-column :show-overflow-tooltip="true" prop="remark" min-width="130" label="备注" />
+      <el-table-column :show-overflow-tooltip="true" prop="createTime" width="160" label="创建日期" />
+      <el-table-column label="操作" width="195" align="center" fixed="right">
         <template slot-scope="scope">
-          <el-button size="mini" style="margin-right: 2px" type="text">
-            <router-link :to="'/sys-tools/generator/preview/' + encodeURIComponent(scope.row.tableName)">
-              预览
-            </router-link>
-          </el-button>
-          <el-button size="mini" style="margin-left: -1px;margin-right: 2px" type="text" @click="toDownload(scope.row.tableName)">下载</el-button>
-          <el-button size="mini" style="margin-left: -1px;margin-right: 2px" type="text">
-            <router-link :to="'/sys-tools/generator/config/' + encodeURIComponent(scope.row.tableName)">
-              配置
-            </router-link>
-          </el-button>
-          <el-button type="text" style="margin-left: -1px" size="mini" @click="toGen(scope.row.tableName)">生成</el-button>
+          <div style="display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;">
+            <el-button size="mini" type="text">
+              <router-link :to="'/sys-tools/generator/preview/' + encodeURIComponent(scope.row.tableName)">
+                预览
+              </router-link>
+            </el-button>
+            <el-button size="mini" type="text" @click="toDownload(scope.row.tableName)">下载</el-button>
+            <el-button size="mini" type="text">
+              <router-link :to="'/sys-tools/generator/config/' + encodeURIComponent(scope.row.tableName)">
+                配置
+              </router-link>
+            </el-button>
+            <el-button type="text" size="mini" @click="toGen(scope.row.tableName)">生成</el-button>
+          </div>
         </template>
       </el-table-column>
     </el-table>

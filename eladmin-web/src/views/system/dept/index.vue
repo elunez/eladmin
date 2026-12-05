@@ -73,8 +73,7 @@
           <el-switch
             v-model="scope.row.enabled"
             :disabled="scope.row.id === 1"
-            active-color="#409EFF"
-            inactive-color="#F56C6C"
+            inactive-color="#dcdfe6"
             @change="changeEnabled(scope.row, scope.row.enabled,)"
           />
         </template>

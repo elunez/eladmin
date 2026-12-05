@@ -1,14 +1,16 @@
 <template>
-  <section class="app-main">
-    <transition name="fade-transform" mode="out-in">
-      <keep-alive :include="cachedViews">
-        <router-view :key="key" />
-      </keep-alive>
-    </transition>
-    <el-backtop :bottom="50" :right="40"><i class="el-icon-caret-top" /></el-backtop>
+  <section class="app-main" :class="{ 'has-footer': $store.state.settings.showFooter }">
+    <div class="app-main-content">
+      <transition name="fade-transform" mode="out-in">
+        <keep-alive :include="cachedViews">
+          <router-view :key="key" />
+        </keep-alive>
+      </transition>
+    </div>
+    <el-backtop target=".app-main-content" :bottom="48" :right="32"><i class="el-icon-caret-top" /></el-backtop>
     <div v-if="$store.state.settings.showFooter" id="el-main-footer">
       <span v-html="$store.state.settings.footerTxt" />
-      <span v-if="$store.state.settings.caseNumber"> ⋅ </span>
+      <span v-if="$store.state.settings.caseNumber"> · </span>
       <a href="https://beian.miit.gov.cn/#/Integrated/index" target="_blank">{{ $store.state.settings.caseNumber }}</a>
     </div>
   </section>
@@ -35,20 +37,38 @@ export default {
   width: 100%;
   position: relative;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
 
-.fixed-header+.app-main {
+.app-main-content {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.fixed-header + .app-main {
   padding-top: 50px;
+  height: 100vh;
+  overflow: hidden;
+
+  .app-main-content {
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
 }
 
 .hasTagsView {
   .app-main {
-    /* 84 = navbar + tags-view = 50 + 34 */
-    min-height: calc(100vh - 84px);
+    /* 88 = navbar + tags-view = 50 + 38 */
+    min-height: calc(100vh - 88px);
   }
 
-  .fixed-header+.app-main {
-    padding-top: 84px;
+  .fixed-header + .app-main {
+    padding-top: 88px;
+    height: 100vh;
   }
 }
 </style>

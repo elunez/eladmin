@@ -1,14 +1,12 @@
 <template>
   <div class="dashboard-container">
     <div class="dashboard-editor-container">
-      <github-corner class="github-corner" />
-
       <panel-group @handleSetLineChartData="handleSetLineChartData" />
 
-      <el-row style="background:#fff;padding:16px 16px 0;margin-bottom:32px;">
+      <el-row class="main-chart-card">
         <line-chart :chart-data="lineChartData" />
       </el-row>
-      <el-row :gutter="32">
+      <el-row :gutter="20">
         <el-col :xs="24" :sm="24" :lg="8">
           <div class="chart-wrapper">
             <radar-chart />
@@ -30,7 +28,6 @@
 </template>
 
 <script>
-import GithubCorner from '@/components/GithubCorner'
 import PanelGroup from './dashboard/PanelGroup'
 import LineChart from './dashboard/LineChart'
 import RadarChart from '@/components/Echarts/RadarChart'
@@ -59,7 +56,6 @@ const lineChartData = {
 export default {
   name: 'Dashboard',
   components: {
-    GithubCorner,
     PanelGroup,
     LineChart,
     RadarChart,
@@ -81,27 +77,23 @@ export default {
 
 <style rel="stylesheet/scss" lang="scss" scoped>
   .dashboard-editor-container {
-    padding: 32px;
-    background-color: rgb(240, 242, 245);
+    padding: 20px 24px 48px;
+    background-color: #f5f7fa;
     position: relative;
 
-    .github-corner {
-      position: absolute;
-      top: 0;
-      border: 0;
-      right: 0;
-    }
-
+    .main-chart-card,
     .chart-wrapper {
-      background: #fff;
-      padding: 16px 16px 0;
-      margin-bottom: 32px;
+      background: #ffffff;
+      padding: 18px 18px 4px;
+      margin-bottom: 20px;
+      border-radius: 8px;
+      border: 1px solid #ebeef5;
     }
   }
 
   @media (max-width:1024px) {
     .chart-wrapper {
-      padding: 8px;
+      padding: 12px;
     }
   }
 </style>

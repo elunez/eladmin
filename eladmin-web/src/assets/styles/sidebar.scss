@@ -8,7 +8,7 @@
   }
 
   .sidebar-container {
-    transition: width 0.28s;
+    transition: width 0.28s, background-color 0.25s;
     width: $sideBarWidth !important;
     background-color: $menuBg;
     height: 100%;
@@ -19,6 +19,7 @@
     left: 0;
     z-index: 1001;
     overflow: hidden;
+    box-shadow: 2px 0 8px rgba(15, 23, 42, 0.08);
 
     // reset element-ui css
     .horizontal-collapse-transition {
@@ -47,52 +48,217 @@
       display: none;
     }
 
-    a {
-      display: inline-block;
+    .el-menu a {
+      display: block;
       width: 100%;
       overflow: hidden;
     }
 
     .svg-icon {
-      margin-right: 16px;
+      display: block;
+      width: 16px;
+      height: 16px;
+      margin-right: 12px;
+      font-size: 16px;
+      vertical-align: 0;
+      flex-shrink: 0;
     }
 
     .el-menu {
       border: none;
       height: 100%;
       width: 100% !important;
+      padding: 8px 0;
     }
 
-    // menu hover
-    .submenu-title-noDropdown,
+    // ELADMIN 专属：圆角微磨砂渐变胶囊 + 左侧短光条 + 主题色图标配纯白字
+    .el-menu-item,
     .el-submenu__title {
-      &:hover {
-        background-color: $menuHover !important;
+      position: relative;
+      display: flex;
+      align-items: center;
+      height: 42px;
+      line-height: 42px;
+      margin: 3px 10px;
+      border-radius: 8px;
+      font-size: 13.5px;
+      transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+
+      > span {
+        line-height: 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .el-submenu__icon-arrow {
+        right: 14px;
+        margin-top: -6px;
+        color: #7c8aa5;
+        transition: transform 0.25s ease, color 0.2s ease;
       }
     }
 
-    .is-active>.el-submenu__title {
-      color: $subMenuActiveText !important;
+    // menu hover (dark default)
+    .submenu-title-noDropdown,
+    .el-submenu__title {
+      &:hover {
+        background-color: rgba(255, 255, 255, 0.06) !important;
+        color: #f8fafc !important;
+      }
     }
 
-    & .nest-menu .el-submenu>.el-submenu__title,
+    .el-menu-item {
+      &:hover {
+        background-color: rgba(255, 255, 255, 0.06) !important;
+        color: #f8fafc !important;
+      }
+
+      &.is-active {
+        background: linear-gradient(
+          135deg,
+          var(--theme-color-dark-bg, rgba(22, 119, 255, 0.24)) 0%,
+          rgba(255, 255, 255, 0.05) 100%
+        ) !important;
+        color: #ffffff !important;
+        font-weight: 500;
+        box-shadow: inset 0 0 0 1px var(--theme-color-dark-border, rgba(22, 119, 255, 0.34));
+
+        .svg-icon {
+          color: var(--theme-color-dark-text, #58a6ff);
+        }
+      }
+    }
+
+    .is-active > .el-submenu__title {
+      color: #ffffff !important;
+      font-weight: 500;
+
+      .svg-icon {
+        color: var(--theme-color-dark-text, #58a6ff);
+      }
+
+      .el-submenu__icon-arrow {
+        color: #cbd5e1;
+      }
+    }
+
+    & .nest-menu .el-submenu > .el-submenu__title,
     & .el-submenu .el-menu-item {
-      min-width: $sideBarWidth !important;
-      background-color: $subMenuBg !important;
+      min-width: 0 !important;
+      padding-left: 34px !important;
+      padding-right: 12px !important;
+      background-color: transparent !important;
 
       &:hover {
-        background-color: $subMenuHover !important;
+        background-color: rgba(255, 255, 255, 0.06) !important;
+        color: #f8fafc !important;
+      }
+
+      &.is-active {
+        background: linear-gradient(
+          135deg,
+          var(--theme-color-dark-bg, rgba(22, 119, 255, 0.24)) 0%,
+          rgba(255, 255, 255, 0.05) 100%
+        ) !important;
+        color: #ffffff !important;
+        font-weight: 500;
+        box-shadow: inset 0 0 0 1px var(--theme-color-dark-border, rgba(22, 119, 255, 0.34));
+
+        .svg-icon {
+          color: var(--theme-color-dark-text, #58a6ff);
+        }
+      }
+    }
+
+    // 三级及以上菜单收敛缩进，避免文字截断
+    & .el-submenu .el-menu .el-submenu .el-menu-item,
+    & .el-submenu .el-menu .el-submenu .el-submenu__title {
+      padding-left: 46px !important;
+      padding-right: 12px !important;
+    }
+
+    .el-submenu .el-menu {
+      background-color: $subMenuBg !important;
+      padding: 4px 0;
+    }
+
+    // 浅色侧边栏主题
+    &.theme-light {
+      background-color: $lightMenuBg;
+      border-right: 1px solid #ebeef5;
+      box-shadow: none;
+
+      .submenu-title-noDropdown,
+      .el-submenu__title {
+        &:hover {
+          background-color: $lightMenuHover !important;
+          color: #111827 !important;
+        }
+      }
+
+      .el-menu-item {
+        &:hover {
+          background-color: $lightMenuHover !important;
+          color: #111827 !important;
+        }
+
+        &.is-active {
+          background: var(--theme-color-light, $lightMenuActiveBg) !important;
+          color: var(--theme-color, $lightMenuActiveText) !important;
+          box-shadow: inset 0 0 0 1px var(--theme-color-border, #cfe2ff);
+
+          .svg-icon {
+            color: var(--theme-color, $lightMenuActiveText);
+          }
+        }
+      }
+
+      .is-active > .el-submenu__title {
+        color: #111827 !important;
+
+        .svg-icon {
+          color: var(--theme-color, $lightMenuActiveText);
+        }
+      }
+
+      .el-submenu .el-menu {
+        background-color: #fafbfc !important;
+      }
+
+      & .nest-menu .el-submenu > .el-submenu__title,
+      & .el-submenu .el-menu-item {
+        &:hover {
+          background-color: $lightMenuHover !important;
+          color: #111827 !important;
+        }
+
+        &.is-active {
+          background: var(--theme-color-light, $lightMenuActiveBg) !important;
+          color: var(--theme-color, $lightMenuActiveText) !important;
+          box-shadow: inset 0 0 0 1px var(--theme-color-border, #cfe2ff);
+
+          .svg-icon {
+            color: var(--theme-color, $lightMenuActiveText);
+          }
+        }
       }
     }
   }
 
   .hideSidebar {
     .sidebar-container {
-      width: 54px !important;
+      width: 56px !important;
+
+      .el-menu-item,
+      .el-submenu__title {
+        margin: 4px 8px;
+        border-radius: 8px;
+      }
     }
 
     .main-container {
-      margin-left: 54px;
+      margin-left: 56px;
     }
 
     .submenu-title-noDropdown {
@@ -101,9 +267,12 @@
 
       .el-tooltip {
         padding: 0 !important;
+        display: flex !important;
+        align-items: center;
+        justify-content: center;
 
         .svg-icon {
-          margin-left: 20px;
+          margin: 0;
         }
       }
     }
@@ -111,11 +280,14 @@
     .el-submenu {
       overflow: hidden;
 
-      &>.el-submenu__title {
+      & > .el-submenu__title {
         padding: 0 !important;
+        display: flex;
+        align-items: center;
+        justify-content: center;
 
         .svg-icon {
-          margin-left: 20px;
+          margin: 0;
         }
 
         .el-submenu__icon-arrow {
@@ -126,8 +298,8 @@
 
     .el-menu--collapse {
       .el-submenu {
-        &>.el-submenu__title {
-          &>span {
+        & > .el-submenu__title {
+          & > span {
             height: 0;
             width: 0;
             overflow: hidden;
@@ -174,27 +346,41 @@
 
 // when menu collapsed
 .el-menu--vertical {
-  &>.el-menu {
+  & > .el-menu {
     .svg-icon {
-      margin-right: 16px;
+      display: block;
+      width: 15px;
+      height: 15px;
+      margin-right: 10px;
+      vertical-align: 0;
+      flex-shrink: 0;
     }
   }
 
-  .nest-menu .el-submenu>.el-submenu__title,
+  .nest-menu .el-submenu > .el-submenu__title,
   .el-menu-item {
-    &:hover {
-      // you can use $subMenuHover
-      background-color: $menuHover !important;
-    }
+    display: flex;
+    align-items: center;
+    height: 38px;
+    line-height: 38px;
+    margin: 2px 0;
+    border-radius: 6px;
+    padding: 0 14px !important;
+    font-size: 13.5px;
+    transition: background-color 0.18s ease, color 0.18s ease;
   }
 
   // the scroll bar appears when the subMenu is too long
-  >.el-menu--popup {
+  > .el-menu--popup {
+    min-width: 176px;
     max-height: 100vh;
     overflow-y: auto;
+    border-radius: 8px;
+    padding: 6px;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.18);
 
     &::-webkit-scrollbar-track-piece {
-      background: #d3dce6;
+      background: transparent;
     }
 
     &::-webkit-scrollbar {
@@ -202,8 +388,67 @@
     }
 
     &::-webkit-scrollbar-thumb {
-      background: #99a9bf;
+      background: rgba(148, 163, 184, 0.4);
       border-radius: 20px;
+    }
+  }
+
+  // 深色侧栏折叠浮层
+  &.sidebar-popper-theme-dark {
+    > .el-menu--popup {
+      background-color: $menuBg !important;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .nest-menu .el-submenu > .el-submenu__title,
+    .el-menu-item {
+      background-color: transparent !important;
+      color: $menuText !important;
+
+      &:hover {
+        background-color: rgba(255, 255, 255, 0.08) !important;
+        color: #ffffff !important;
+      }
+
+      &.is-active {
+        background: var(--theme-color-dark-bg, rgba(22, 119, 255, 0.22)) !important;
+        color: #ffffff !important;
+        font-weight: 500;
+
+        .svg-icon {
+          color: var(--theme-color-dark-text, #58a6ff);
+        }
+      }
+    }
+  }
+
+  // 浅色侧栏折叠浮层
+  &.sidebar-popper-theme-light {
+    > .el-menu--popup {
+      background-color: #ffffff !important;
+      border: 1px solid #e5e7eb;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+    }
+
+    .nest-menu .el-submenu > .el-submenu__title,
+    .el-menu-item {
+      background-color: transparent !important;
+      color: $lightMenuText !important;
+
+      &:hover {
+        background-color: $lightMenuHover !important;
+        color: #111827 !important;
+      }
+
+      &.is-active {
+        background-color: var(--theme-color-light, $lightMenuActiveBg) !important;
+        color: var(--theme-color, $lightMenuActiveText) !important;
+        font-weight: 500;
+
+        .svg-icon {
+          color: var(--theme-color, $lightMenuActiveText);
+        }
+      }
     }
   }
 }

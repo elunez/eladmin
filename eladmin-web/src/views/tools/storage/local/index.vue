@@ -14,9 +14,10 @@
           slot="left"
           v-permission="['admin','storage:add']"
           class="filter-item"
-          size="mini"
+          size="small"
           type="primary"
-          icon="el-icon-upload"
+          plain
+          icon="el-icon-upload2"
           @click="crud.toAdd"
         >上传
         </el-button>

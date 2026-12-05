@@ -14,9 +14,10 @@
           v-permission="['admin','database:execute']"
           :disabled="!selectIndex"
           class="filter-item"
-          size="mini"
+          size="small"
           type="warning"
-          icon="el-icon-upload"
+          plain
+          icon="el-icon-caret-right"
           @click="execute"
         >执行脚本
         </el-button>

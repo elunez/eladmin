@@ -7,14 +7,15 @@
       <el-select v-model="query.isSuccess" placeholder="日志状态" clearable size="small" class="filter-item" style="width: 110px" @change="toQuery">
         <el-option v-for="item in enabledTypeOptions" :key="item.key" :label="item.display_name" :value="item.key" />
       </el-select>
-      <el-button class="filter-item" size="mini" type="success" icon="el-icon-search" @click="toQuery">搜索</el-button>
+      <el-button class="filter-item" size="small" type="primary" icon="el-icon-search" @click="toQuery">搜索</el-button>
       <!-- 导出 -->
       <div style="display: inline-block;">
         <el-button
           :loading="downloadLoading"
-          size="mini"
+          size="small"
           class="filter-item"
           type="warning"
+          plain
           icon="el-icon-download"
           @click="downloadMethod"
         >导出</el-button>
@@ -26,7 +27,7 @@
       <el-table-column :show-overflow-tooltip="true" prop="beanName" label="Bean名称" />
       <el-table-column :show-overflow-tooltip="true" prop="methodName" label="执行方法" />
       <el-table-column :show-overflow-tooltip="true" prop="params" width="120px" label="参数" />
-      <el-table-column :show-overflow-tooltip="true" prop="cronExpression" label="cron表达式" />
+      <el-table-column :show-overflow-tooltip="true" prop="cronExpression" min-width="115px" label="Cron表达式" />
       <el-table-column prop="createTime" label="异常详情" width="110px">
         <template slot-scope="scope">
           <el-button v-show="scope.row.exceptionDetail" size="mini" type="text" @click="info(scope.row.exceptionDetail)">查看详情</el-button>
@@ -38,21 +39,23 @@
           <el-tag :type="scope.row.isSuccess ? 'success' : 'danger'">{{ scope.row.isSuccess ? '成功' : '失败' }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column :show-overflow-tooltip="true" prop="createTime" label="创建日期" />
+      <el-table-column :show-overflow-tooltip="true" prop="createTime" width="155px" label="创建日期" />
     </el-table>
     <el-dialog :visible.sync="errorDialog" append-to-body title="异常详情" width="85%">
       <pre>{{ errorInfo }}</pre>
     </el-dialog>
     <!--分页组件-->
-    <el-pagination
-      :total="total"
-      :current-page="page + 1"
-      :page-size="6"
-      style="margin-top:8px;"
-      layout="total, prev, pager, next"
-      @size-change="sizeChange"
-      @current-change="pageChange"
-    />
+    <div style="display: flex; justify-content: flex-end; margin-top: 12px;">
+      <el-pagination
+        background
+        :total="total"
+        :current-page="page + 1"
+        :page-size="6"
+        layout="total, prev, pager, next"
+        @size-change="sizeChange"
+        @current-change="pageChange"
+      />
+    </div>
   </el-dialog>
 </template>
 

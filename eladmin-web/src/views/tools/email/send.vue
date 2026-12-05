@@ -2,13 +2,13 @@
   <div>
     <el-form ref="form" :model="form" :rules="rules" style="margin-top: 6px;" size="small" label-width="100px">
       <el-form-item label="邮件标题" prop="subject">
-        <el-input v-model="form.subject" style="width: 646px" placeholder="请输入邮件标题，标题不能为空" />
+        <el-input v-model="form.subject" style="width: 560px; max-width: 100%;" placeholder="请输入邮件标题，标题不能为空" />
       </el-form-item>
       <el-form-item label="收件地址" prop="tos">
-        <el-input v-model="form.tos" style="width: 646px" placeholder="请输入收件地址，多个地址英文逗号,隔开" />
+        <el-input v-model="form.tos" style="width: 560px; max-width: 100%;" placeholder="请输入收件地址，多个地址英文逗号,隔开" />
       </el-form-item>
       <div ref="editor" class="editor" />
-      <el-button :loading="loading" style="margin-left:1.6%;margin-bottom: 30px" size="medium" type="primary" @click="doSubmit">发送邮件</el-button>
+      <el-button :loading="loading" style="margin-left: 16px; margin-bottom: 16px;" size="small" type="primary" @click="doSubmit">发送邮件</el-button>
     </el-form>
   </div>
 </template>

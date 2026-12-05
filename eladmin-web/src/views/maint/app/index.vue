@@ -14,9 +14,10 @@
           v-permission="['admin','app:add']"
           :disabled="!currentRow"
           class="filter-item"
-          size="mini"
+          size="small"
           type="primary"
-          icon="el-icon-plus"
+          plain
+          icon="el-icon-document-copy"
           @click="copy"
         >复制</el-button>
       </crudOperation>

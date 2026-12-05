@@ -1,61 +1,106 @@
 <template>
-  <div class="app-container">
-    <el-row :gutter="20">
-      <!--侧边部门数据-->
-      <el-col :xs="9" :sm="6" :md="5" :lg="4" :xl="4">
-        <div class="head-container">
+  <div class="app-container user-page-container">
+    <div class="user-split-layout" :class="{ 'is-dept-collapsed': deptCollapsed }">
+      <!-- 左侧组织机构面板 -->
+      <div class="dept-panel">
+        <div class="dept-panel-header">
+          <span class="dept-panel-title">
+            <i class="el-icon-office-building" />
+            <span>组织机构</span>
+          </span>
+          <div class="dept-panel-actions">
+            <el-tooltip content="刷新组织机构" placement="top">
+              <i class="el-icon-refresh dept-action-icon" @click="refreshDepts" />
+            </el-tooltip>
+          </div>
+        </div>
+        <div class="dept-search-box">
           <el-input
             v-model="deptName"
             clearable
             size="small"
-            placeholder="输入部门名称搜索"
+            placeholder="请输入部门名称"
             prefix-icon="el-icon-search"
-            class="filter-item"
             @input="getDeptDatas"
           />
         </div>
-        <el-tree
-          :data="deptDatas"
-          :load="getDeptDatas"
-          :props="defaultProps"
-          :expand-on-click-node="false"
-          lazy
-          @node-click="handleNodeClick"
-        />
-      </el-col>
-      <!--用户数据-->
-      <el-col :xs="15" :sm="18" :md="19" :lg="20" :xl="20">
+        <div class="dept-tree-wrap">
+          <el-tree
+            :key="deptTreeKey"
+            :data="deptDatas"
+            :load="getDeptDatas"
+            :props="defaultProps"
+            :expand-on-click-node="false"
+            highlight-current
+            lazy
+            @node-click="handleNodeClick"
+          >
+            <span slot-scope="{ node, data }" class="dept-tree-node">
+              <i
+                :class="data.leaf ? 'el-icon-document dept-node-leaf' : (node.expanded ? 'el-icon-folder-opened dept-node-folder' : 'el-icon-folder dept-node-folder')"
+              />
+              <span class="dept-node-label" :title="node.label">{{ node.label }}</span>
+            </span>
+          </el-tree>
+        </div>
+      </div>
+
+      <!-- 折叠分割把手 -->
+      <div class="dept-divider">
+        <el-tooltip :content="deptCollapsed ? '展开组织机构' : '收起组织机构'" placement="right">
+          <button
+            type="button"
+            class="dept-toggle-btn"
+            @click="toggleDeptPanel"
+          >
+            <i :class="deptCollapsed ? 'el-icon-d-arrow-right' : 'el-icon-d-arrow-left'" />
+          </button>
+        </el-tooltip>
+      </div>
+
+      <!-- 右侧用户数据区 -->
+      <div class="user-main-panel">
         <!--工具栏-->
         <div class="head-container">
-          <div v-if="crud.props.searchToggle">
-            <!-- 搜索 -->
-            <el-input
-              v-model="query.blurry"
-              clearable
-              size="small"
-              placeholder="输入名称或者邮箱搜索"
-              style="width: 200px;"
-              class="filter-item"
-              @keyup.enter.native="crud.toQuery"
-            />
-            <date-range-picker v-model="query.createTime" class="date-item" />
-            <el-select
-              v-model="query.enabled"
-              clearable
-              size="small"
-              placeholder="状态"
-              class="filter-item"
-              style="width: 90px"
-              @change="crud.toQuery"
-            >
-              <el-option
-                v-for="item in enabledTypeOptions"
-                :key="item.key"
-                :label="item.display_name"
-                :value="item.key"
+          <div v-if="crud.props.searchToggle" class="search-bar">
+            <div class="search-field">
+              <span class="el-form-item-label">用户搜索</span>
+              <el-input
+                v-model="query.blurry"
+                clearable
+                size="small"
+                placeholder="输入名称或邮箱搜索"
+                style="width: 200px;"
+                class="filter-item"
+                @keyup.enter.native="crud.toQuery"
               />
-            </el-select>
-            <rrOperation />
+            </div>
+            <div class="search-field">
+              <span class="el-form-item-label">状态</span>
+              <el-select
+                v-model="query.enabled"
+                clearable
+                size="small"
+                placeholder="用户状态"
+                class="filter-item"
+                style="width: 115px"
+                @change="crud.toQuery"
+              >
+                <el-option
+                  v-for="item in enabledTypeOptions"
+                  :key="item.key"
+                  :label="item.display_name"
+                  :value="item.key"
+                />
+              </el-select>
+            </div>
+            <div class="search-field">
+              <span class="el-form-item-label">创建时间</span>
+              <date-range-picker v-model="query.createTime" range-separator="-" class="date-item" />
+            </div>
+            <div class="search-field">
+              <rrOperation />
+            </div>
           </div>
           <crudOperation show="" :permission="permission">
             <el-button
@@ -64,8 +109,9 @@
               :disabled="crud.selections.length === 0 || showResetPasswords"
               :loading="resetPwdLoading"
               class="filter-item"
-              size="mini"
-              type="primary"
+              size="small"
+              type="info"
+              plain
               icon="el-icon-refresh-left"
               @click="resetPwd(crud.selections)"
             >重置密码
@@ -155,33 +201,32 @@
         </el-dialog>
         <!--表格渲染-->
         <el-table ref="table" v-loading="crud.loading" :data="crud.data" style="width: 100%;" @selection-change="crud.selectionChangeHandler">
-          <el-table-column :selectable="checkboxT" type="selection" width="55" />
-          <el-table-column :show-overflow-tooltip="true" prop="username" label="用户名" />
-          <el-table-column :show-overflow-tooltip="true" prop="nickName" label="昵称" />
-          <el-table-column prop="gender" label="性别" />
-          <el-table-column :show-overflow-tooltip="true" prop="phone" width="100" label="电话" />
-          <el-table-column :show-overflow-tooltip="true" width="135" prop="email" label="邮箱" />
-          <el-table-column :show-overflow-tooltip="true" prop="dept" label="部门">
+          <el-table-column :selectable="checkboxT" type="selection" width="48" />
+          <el-table-column :show-overflow-tooltip="true" prop="username" min-width="90" label="用户名" />
+          <el-table-column :show-overflow-tooltip="true" prop="nickName" min-width="90" label="昵称" />
+          <el-table-column prop="gender" width="60" align="center" label="性别" />
+          <el-table-column :show-overflow-tooltip="true" prop="phone" width="118" label="电话" />
+          <el-table-column :show-overflow-tooltip="true" min-width="150" prop="email" label="邮箱" />
+          <el-table-column :show-overflow-tooltip="true" prop="dept" min-width="90" label="部门">
             <template slot-scope="scope">
               <div>{{ scope.row.dept.name }}</div>
             </template>
           </el-table-column>
-          <el-table-column label="状态" align="center" prop="enabled">
+          <el-table-column label="状态" align="center" width="76" prop="enabled">
             <template slot-scope="scope">
               <el-switch
                 v-model="scope.row.enabled"
                 :disabled="user.id === scope.row.id"
-                active-color="#409EFF"
-                inactive-color="#F56C6C"
+                inactive-color="#dcdfe6"
                 @change="changeEnabled(scope.row, scope.row.enabled)"
               />
             </template>
           </el-table-column>
-          <el-table-column :show-overflow-tooltip="true" prop="createTime" width="135" label="创建日期" />
+          <el-table-column :show-overflow-tooltip="true" prop="createTime" width="162" label="创建日期" />
           <el-table-column
             v-if="checkPer(['admin','user:edit','user:del'])"
             label="操作"
-            width="115"
+            width="140"
             align="center"
             fixed="right"
           >
@@ -210,8 +255,8 @@
             <el-table-column prop="password" label="新密码" />
           </el-table>
         </el-dialog>
-      </el-col>
-    </el-row>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -255,6 +300,8 @@ export default {
       }
     }
     return {
+      deptCollapsed: false,
+      deptTreeKey: 0,
       resetPwdLoading: false,
       showResetPasswords: false,
       resetPasswords: [],
@@ -407,6 +454,25 @@ export default {
       crud.form.jobs = userJobs
       return true
     },
+    // 折叠/展开组织机构面板并重算表格固定列布局
+    toggleDeptPanel() {
+      this.deptCollapsed = !this.deptCollapsed
+      this.$nextTick(() => {
+        setTimeout(() => {
+          if (this.$refs.table) {
+            this.$refs.table.doLayout()
+          }
+        }, 250)
+      })
+    },
+    // 刷新左侧部门树
+    refreshDepts() {
+      this.deptName = ''
+      this.query.deptId = null
+      this.deptDatas = []
+      this.deptTreeKey += 1
+      this.crud.toQuery()
+    },
     // 获取左侧部门数据
     getDeptDatas(node, resolve) {
       const sort = 'id,desc'
@@ -543,8 +609,204 @@ export default {
 </script>
 
 <style rel="stylesheet/scss" lang="scss" scoped>
-  ::v-deep .vue-treeselect__control,::v-deep .vue-treeselect__placeholder,::v-deep .vue-treeselect__single-value {
-    height: 30px;
-    line-height: 30px;
+.user-page-container {
+  padding: 0 20px 0 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.user-split-layout {
+  flex: 1;
+  display: flex;
+  align-items: stretch;
+
+  &.is-dept-collapsed {
+    .dept-panel {
+      width: 0;
+      padding: 0;
+      overflow: hidden;
+      opacity: 0;
+      border-right-color: transparent;
+    }
+
+    .user-main-panel {
+      padding-left: 20px;
+    }
   }
+}
+
+.dept-panel {
+  width: 220px;
+  flex-shrink: 0;
+  padding: 16px 14px 16px 18px;
+  border-right: 1px solid #ebeef5;
+  background: #ffffff;
+  transition: width 0.22s ease, padding 0.22s ease, opacity 0.18s ease;
+  display: flex;
+  flex-direction: column;
+}
+
+.dept-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+
+  .dept-panel-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #1f2937;
+
+    i {
+      color: var(--theme-color, #1677ff);
+      font-size: 15px;
+    }
+  }
+
+  .dept-panel-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .dept-action-icon {
+    width: 26px;
+    height: 26px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    color: #6b7280;
+    cursor: pointer;
+    font-size: 14px;
+    transition: background-color 0.2s ease, color 0.2s ease;
+
+    &:hover {
+      background-color: #f3f6fa;
+      color: var(--theme-color, #1677ff);
+    }
+  }
+}
+
+.dept-search-box {
+  margin-bottom: 12px;
+}
+
+.dept-tree-wrap {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.dept-tree-node {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+
+  .dept-node-folder {
+    color: #f59e0b;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+
+  .dept-node-leaf {
+    color: #94a3b8;
+    font-size: 13px;
+    flex-shrink: 0;
+  }
+
+  .dept-node-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.dept-divider {
+  position: relative;
+  width: 0;
+  flex-shrink: 0;
+
+  .dept-toggle-btn {
+    position: absolute;
+    top: 210px;
+    left: -12px;
+    z-index: 3;
+    width: 24px;
+    height: 36px;
+    padding: 0;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #9ca3af;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+    transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+
+    &:hover {
+      color: var(--theme-color, #1677ff);
+      border-color: var(--theme-color-border, #b3d4ff);
+      background-color: var(--theme-color-light, #f0f7ff);
+    }
+  }
+}
+
+.user-main-panel {
+  flex: 1;
+  min-width: 0;
+  padding: 16px 0 20px 20px;
+}
+
+.search-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 4px;
+
+  .search-field {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+  }
+}
+
+::v-deep .vue-treeselect__control,
+::v-deep .vue-treeselect__placeholder,
+::v-deep .vue-treeselect__single-value {
+  height: 32px;
+  line-height: 32px;
+}
+
+@media (max-width: 768px) {
+  .user-page-container {
+    padding: 16px;
+  }
+
+  .user-split-layout {
+    flex-direction: column;
+  }
+
+  .dept-panel {
+    width: 100%;
+    padding: 0 0 14px;
+    border-right: none;
+    border-bottom: 1px solid #ebeef5;
+  }
+
+  .dept-divider {
+    display: none;
+  }
+
+  .user-main-panel {
+    padding: 14px 0 0;
+  }
+}
 </style>

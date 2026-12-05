@@ -18,8 +18,7 @@
         <template slot-scope="scope">
           <el-switch
             v-model="scope.row.enabled"
-            active-color="#409EFF"
-            inactive-color="#F56C6C"
+            inactive-color="#dcdfe6"
             @change="changeEnabled(scope.row, scope.row.enabled)"
           />
         </template>

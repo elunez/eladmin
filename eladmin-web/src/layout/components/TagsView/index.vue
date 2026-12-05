@@ -1,24 +1,48 @@
 <template>
   <div id="tags-view-container" class="tags-view-container">
+    <div class="tags-scroll-btn tags-scroll-left" title="向左滚动" @click="scrollTags(-220)">
+      <i class="el-icon-arrow-left" />
+    </div>
     <scroll-pane ref="scrollPane" class="tags-view-wrapper">
       <router-link
         v-for="tag in visitedViews"
         ref="tag"
         :key="tag.path"
-        :class="isActive(tag)?'active':''"
+        :class="isActive(tag) ? 'active' : ''"
         :to="{ path: tag.path, query: tag.query, fullPath: tag.fullPath }"
         tag="span"
         class="tags-view-item"
         @click.middle.native="closeSelectedTag(tag)"
-        @contextmenu.prevent.native="openMenu(tag,$event)"
+        @contextmenu.prevent.native="openMenu(tag, $event)"
       >
-        {{ tag.title }}
+        <svg-icon v-if="showTagsIcon && tag.meta && tag.meta.icon" :icon-class="tag.meta.icon" class="tag-icon" />
+        <span class="tag-title">{{ tag.title }}</span>
         <span v-if="!tag.meta.affix" class="el-icon-close" @click.prevent.stop="closeSelectedTag(tag)" />
       </router-link>
     </scroll-pane>
-    <ul v-show="visible" :style="{left:left+'px',top:top+'px'}" class="contextmenu">
-      <li @click="refreshSelectedTag(selectedTag)">刷新</li>
-      <li v-if="!(selectedTag.meta&&selectedTag.meta.affix)" @click="closeSelectedTag(selectedTag)">关闭</li>
+    <div class="tags-actions">
+      <div class="tags-action-btn" title="向右滚动" @click="scrollTags(220)">
+        <i class="el-icon-arrow-right" />
+      </div>
+      <el-dropdown trigger="click" @command="handleActionCommand">
+        <div class="tags-action-btn" title="页签操作">
+          <i class="el-icon-arrow-down" />
+        </div>
+        <el-dropdown-menu slot="dropdown">
+          <el-dropdown-item command="refresh" icon="el-icon-refresh-right">刷新当前</el-dropdown-item>
+          <el-dropdown-item command="closeCurrent" :disabled="isCurrentAffix" icon="el-icon-close">关闭当前</el-dropdown-item>
+          <el-dropdown-item command="closeOthers" icon="el-icon-circle-close">关闭其他</el-dropdown-item>
+          <el-dropdown-item command="closeAll" icon="el-icon-folder-delete">关闭全部</el-dropdown-item>
+        </el-dropdown-menu>
+      </el-dropdown>
+      <div class="tags-action-btn tags-refresh-btn" title="刷新当前页" @click="refreshCurrentTag">
+        <i class="el-icon-refresh-right" />
+        <span>刷新</span>
+      </div>
+    </div>
+    <ul v-show="visible" :style="{left: left + 'px', top: top + 'px'}" class="contextmenu">
+      <li @click="refreshSelectedTag(selectedTag)">刷新页面</li>
+      <li v-if="!(selectedTag.meta && selectedTag.meta.affix)" @click="closeSelectedTag(selectedTag)">关闭当前</li>
       <li @click="closeOthersTags">关闭其他</li>
       <li @click="closeAllTags(selectedTag)">关闭全部</li>
     </ul>
@@ -46,6 +70,15 @@ export default {
     },
     routes() {
       return this.$store.state.permission.routers
+    },
+    showTagsIcon() {
+      return this.$store.state.settings.tagsIcon
+    },
+    currentTag() {
+      return this.visitedViews.find(v => v.path === this.$route.path) || this.$route
+    },
+    isCurrentAffix() {
+      return Boolean(this.currentTag && this.currentTag.meta && this.currentTag.meta.affix)
     }
   },
   watch: {
@@ -186,6 +219,30 @@ export default {
     },
     closeMenu() {
       this.visible = false
+    },
+    scrollTags(delta) {
+      if (this.$refs.scrollPane) {
+        this.$refs.scrollPane.scrollBy(delta)
+      }
+    },
+    refreshCurrentTag() {
+      this.refreshSelectedTag(this.currentTag)
+    },
+    handleActionCommand(command) {
+      const target = this.currentTag
+      if (!target) return
+      if (command === 'refresh') {
+        this.refreshSelectedTag(target)
+      } else if (command === 'closeCurrent') {
+        if (!this.isCurrentAffix) {
+          this.closeSelectedTag(target)
+        }
+      } else if (command === 'closeOthers') {
+        this.selectedTag = target
+        this.closeOthersTags()
+      } else if (command === 'closeAll') {
+        this.closeAllTags(target)
+      }
     }
   }
 }
@@ -193,66 +250,151 @@ export default {
 
 <style lang="scss" scoped>
 .tags-view-container {
-  height: 34px;
+  height: 38px;
   width: 100%;
-  background: #fff;
-  border-bottom: 1px solid #d8dce5;
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, .12), 0 0 3px 0 rgba(0, 0, 0, .04);
+  background: #f8fafc;
+  border-bottom: 1px solid #ebeef5;
+  display: flex;
+  align-items: center;
+  position: relative;
+  user-select: none;
+
+  .tags-scroll-btn,
+  .tags-action-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 38px;
+    min-width: 32px;
+    padding: 0 8px;
+    color: #64748b;
+    font-size: 13px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 0.2s ease, color 0.2s ease;
+
+    &:hover {
+      background-color: #eef2f6;
+      color: #1f2937;
+    }
+  }
+
+  .tags-scroll-left {
+    border-right: 1px solid #ebeef5;
+  }
+
+  .tags-actions {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    height: 100%;
+
+    .tags-action-btn {
+      border-left: 1px solid #ebeef5;
+    }
+
+    .tags-refresh-btn {
+      gap: 4px;
+      padding: 0 12px;
+      font-size: 12.5px;
+      color: #475569;
+    }
+  }
+
   .tags-view-wrapper {
+    flex: 1;
+    min-width: 0;
+
     .tags-view-item {
-      display: inline-block;
+      display: inline-flex;
+      align-items: center;
       position: relative;
       cursor: pointer;
-      height: 26px;
-      line-height: 26px;
-      border: 1px solid #d8dce5;
-      color: #495060;
-      background: #fff;
-      padding: 0 8px;
-      font-size: 12px;
-      margin-left: 5px;
-      margin-top: 4px;
+      height: 28px;
+      line-height: 28px;
+      color: #64748b;
+      background: transparent;
+      border: 1px solid transparent;
+      padding: 0 11px;
+      font-size: 12.5px;
+      margin: 0 3px;
+      border-radius: 7px;
+      transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+
       &:first-of-type {
-        margin-left: 15px;
+        margin-left: 8px;
       }
+
       &:last-of-type {
-        margin-right: 15px;
+        margin-right: 8px;
       }
+
+      .tag-icon {
+        display: block;
+        width: 14px;
+        height: 14px;
+        margin-right: 6px;
+        font-size: 14px;
+        vertical-align: 0;
+        flex-shrink: 0;
+      }
+
+      .tag-title {
+        line-height: 1;
+      }
+
+      &:hover:not(.active) {
+        background-color: #eef2f6;
+        color: #1f2937;
+      }
+
+      // ELADMIN 专属：纯白轻悬浮卡片页签 + 主题色图标
       &.active {
-        background-color: #42b983;
-        color: #fff;
-        border-color: #42b983;
-        &::before {
-          content: '';
-          background: #fff;
-          display: inline-block;
-          width: 8px;
-          height: 8px;
-          border-radius: 50%;
-          position: relative;
-          margin-right: 2px;
+        background-color: #ffffff;
+        color: #111827;
+        font-weight: 500;
+        border-color: #e2e8f0;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+
+        .tag-icon {
+          color: var(--theme-color, #1677ff);
+        }
+
+        .el-icon-close {
+          color: #94a3b8;
+
+          &:hover {
+            background-color: #e2e8f0;
+            color: #1f2937;
+          }
         }
       }
     }
   }
+
   .contextmenu {
     margin: 0;
-    background: #fff;
+    background: #ffffff;
     z-index: 3000;
     position: absolute;
     list-style-type: none;
-    padding: 5px 0;
-    border-radius: 4px;
-    font-size: 12px;
+    padding: 6px 0;
+    border-radius: 8px;
+    border: 1px solid #ebeef5;
+    font-size: 12.5px;
     font-weight: 400;
-    color: #333;
-    box-shadow: 2px 2px 3px 0 rgba(0, 0, 0, .3);
+    color: #374151;
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.1);
+
     li {
       margin: 0;
       padding: 7px 16px;
       cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease;
+
       &:hover {
-        background: #eee;
+        background: #f3f6fa;
+        color: var(--theme-color, #1677ff);
       }
     }
   }
@@ -260,25 +402,26 @@ export default {
 </style>
 
 <style lang="scss">
-//reset element css of el-icon-close
 .tags-view-wrapper {
   .tags-view-item {
     .el-icon-close {
-      width: 16px;
-      height: 16px;
-      vertical-align: 2px;
+      width: 15px;
+      height: 15px;
+      line-height: 15px;
+      margin-left: 6px;
       border-radius: 50%;
       text-align: center;
-      transition: all .3s cubic-bezier(.645, .045, .355, 1);
-      transform-origin: 100% 50%;
+      color: #9ca3af;
+      transition: all 0.2s ease;
+
       &:before {
-        transform: scale(.6);
+        transform: scale(0.75);
         display: inline-block;
-        vertical-align: -3px;
       }
+
       &:hover {
-        background-color: #b4bccc;
-        color: #fff;
+        background-color: #d1d5db;
+        color: #ffffff;
       }
     }
   }

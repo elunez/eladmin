@@ -6,16 +6,40 @@
 @import 'btn';
 @import 'eladmin';
 
+:root {
+  --theme-color: #1677ff;
+  --theme-color-light: #e8f3ff;
+  --theme-color-border: #b3d4ff;
+}
+
 body {
   height: 100%;
+  color: #1f2937;
+  background-color: #ffffff;
   -moz-osx-font-smoothing: grayscale;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
-  font-family: Helvetica Neue, Helvetica, PingFang SC, Hiragino Sans GB, Microsoft YaHei, Arial, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
 label {
-  font-weight: 700;
+  font-weight: 500;
+}
+
+/* 细滚动条 */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 3px;
+  &:hover {
+    background: rgba(100, 116, 139, 0.55);
+  }
 }
 
 html {
@@ -120,9 +144,10 @@ aside {
   }
 }
 
-//main-container全局样式
+// main-container全局样式
 .app-container {
-  padding: 20px 20px 45px 20px;
+  padding: 16px 20px 20px 20px;
+  background-color: #ffffff;
 }
 
 .components-container {

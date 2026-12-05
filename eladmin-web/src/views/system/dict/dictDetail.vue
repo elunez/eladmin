@@ -1,7 +1,8 @@
 <template>
   <div>
-    <div v-if="query.dictName === ''">
-      <div class="my-code">点击字典查看详情</div>
+    <div v-if="query.dictName === ''" class="dict-empty-state">
+      <i class="el-icon-document dict-empty-icon" />
+      <p class="dict-empty-text">点击左侧字典查看详情</p>
     </div>
     <div v-else>
       <!--工具栏-->
@@ -111,5 +112,24 @@ export default {
 <style rel="stylesheet/scss" lang="scss" scoped>
  ::v-deep .el-input-number .el-input__inner {
     text-align: left;
+  }
+  .dict-empty-state {
+    min-height: 280px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #94a3b8;
+    gap: 10px;
+
+    .dict-empty-icon {
+      font-size: 36px;
+      color: #cbd5e1;
+    }
+
+    .dict-empty-text {
+      margin: 0;
+      font-size: 13.5px;
+    }
   }
 </style>

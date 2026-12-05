@@ -10,8 +10,9 @@
           slot="left"
           class="filter-item"
           type="danger"
-          icon="el-icon-delete"
-          size="mini"
+          plain
+          icon="el-icon-switch-button"
+          size="small"
           :loading="delLoading"
           :disabled="crud.selections.length === 0"
           @click="doDelete(crud.selections)"
@@ -30,8 +31,8 @@
       <el-table-column prop="ip" label="登录IP" />
       <el-table-column :show-overflow-tooltip="true" prop="address" label="登录地点" />
       <el-table-column prop="browser" label="浏览器" />
-      <el-table-column prop="loginTime" label="登录时间" />
-      <el-table-column label="操作" width="70px" fixed="right">
+      <el-table-column prop="loginTime" width="160px" label="登录时间" />
+      <el-table-column label="操作" width="90px" align="center" fixed="right">
         <template slot-scope="scope">
           <el-popover
             :ref="scope.$index"
@@ -44,7 +45,7 @@
               <el-button size="mini" type="text" @click="$refs[scope.$index].doClose()">取消</el-button>
               <el-button :loading="delLoading" type="primary" size="mini" @click="delMethod(scope.row.sessionId, scope.$index)">确定</el-button>
             </div>
-            <el-button slot="reference" size="mini" type="text">强退</el-button>
+            <el-button slot="reference" size="mini" type="text" icon="el-icon-switch-button" style="color: #f53f3f;">强退</el-button>
           </el-popover>
         </template>
       </el-table-column>

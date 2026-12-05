@@ -3,7 +3,7 @@
     <!--工具栏-->
     <div class="head-container">
       <date-range-picker v-model="query.createTime" class="date-item" />
-      <el-button class="filter-item" size="mini" type="success" icon="el-icon-search" @click="toQuery">搜索</el-button>
+      <el-button class="filter-item" size="small" type="primary" icon="el-icon-search" @click="toQuery">搜索</el-button>
     </div>
     <el-form size="small" label-width="80px">
       <!--表格渲染-->
@@ -24,14 +24,16 @@
       <el-button v-permission="['admin','deploy:add']" :loading="submitLoading" type="primary" @click="doSubmit">确认</el-button>
     </div>
     <!--分页组件-->
-    <el-pagination
-      :total="total"
-      :current-page="page + 1"
-      style="margin-top: 8px"
-      layout="total, prev, pager, next, sizes"
-      @size-change="sizeChange"
-      @current-change="pageChange"
-    />
+    <div style="display: flex; justify-content: flex-end; margin-top: 12px;">
+      <el-pagination
+        background
+        :total="total"
+        :current-page="page + 1"
+        layout="total, sizes, prev, pager, next"
+        @size-change="sizeChange"
+        @current-change="pageChange"
+      />
+    </div>
   </el-dialog>
 </template>
 

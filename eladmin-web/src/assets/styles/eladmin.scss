@@ -1,42 +1,43 @@
 .head-container {
-  padding-bottom: 10px;
+  padding-bottom: 12px;
   .filter-item {
     display: inline-block;
     vertical-align: middle;
-    margin: 0 3px 10px 0;
+    margin: 0 8px 10px 0;
     input {
-      height: 30.5px;
-      line-height: 30.5px;
+      height: 32px;
+      line-height: 32px;
     }
   }
   .el-form-item-label {
-    margin: 0 3px 9px 0;
+    margin: 0 6px 10px 0;
     display: inline-block;
     text-align: right;
     vertical-align: middle;
-    font-size: 14px;
-    color: #606266;
-    line-height: 30.5px;
-    padding: 0 7px 0 7px;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: #374151;
+    line-height: 32px;
+    padding: 0 4px;
   }
-  .el-button+.el-button {
+  .el-button + .el-button {
     margin-left: 0 !important;
   }
-  .el-select__caret.el-input__icon.el-icon-arrow-up{
-    line-height: 30.5px;
+  .el-select__caret.el-input__icon.el-icon-arrow-up {
+    line-height: 32px;
   }
   .date-item {
     display: inline-block;
     vertical-align: middle;
-    margin-bottom: 10px;
-    height: 30.5px !important;
-    width: 230px !important;
+    margin: 0 8px 10px 0;
+    height: 32px !important;
+    width: 240px !important;
   }
 }
 .el-avatar {
   display: inline-block;
   text-align: center;
-  background: #ccc;
+  background: #e2e8f0;
   color: #fff;
   white-space: nowrap;
   position: relative;
@@ -48,14 +49,13 @@
   border-radius: 16px;
 }
 
-.logo-con{
+.logo-con {
   height: 60px;
   padding: 13px 0 0;
-  img{
+  img {
     height: 32px;
     width: 135px;
     display: block;
-    //margin: 0 auto;
   }
 }
 
@@ -66,52 +66,52 @@
   bottom: 0;
   width: 100%;
   text-align: center;
-  color: #fff;
-  font-family: Arial, serif;
+  color: #94a3b8;
   font-size: 12px;
-  letter-spacing: 1px;
+  letter-spacing: 0.5px;
 }
 
 #el-main-footer {
-  background: none repeat scroll 0 0 white;
-  border-top: 1px solid #e7eaec;
+  background: #ffffff;
+  border-top: 1px solid #ebeef5;
   overflow: hidden;
-  padding: 10px 6px 0 6px;
-  height: 33px;
-  font-size: 0.7rem !important;
-  color: #7a8b9a;
-  letter-spacing: 0.8px;
-  font-family: Arial, sans-serif !important;
-  position: fixed;
-  bottom: 0;
-  z-index: 99;
+  padding: 0 20px;
+  height: 32px;
+  line-height: 32px;
+  font-size: 12px !important;
+  color: #94a3b8;
+  letter-spacing: 0.3px;
   width: 100%;
+  flex-shrink: 0;
+  z-index: 10;
 }
 .eladmin-upload {
-  border: 1px dashed #c0ccda;
-  border-radius: 5px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 6px;
   height: 45px;
   line-height: 45px;
   width: 368px;
 }
-.my-blockquote{
-  margin: 0 0 10px;
-  padding: 15px;
+.my-blockquote {
+  margin: 0 0 12px;
+  padding: 14px 16px;
   line-height: 22px;
-  border-left: 5px solid #00437B;
-  border-radius: 0 2px 2px 0;
-  background-color: #f2f2f2;
+  border-left: 4px solid var(--theme-color, #1677ff);
+  border-radius: 0 6px 6px 0;
+  background-color: #f8fafc;
 }
-.my-code{
+.my-code {
   position: relative;
   padding: 15px;
   line-height: 20px;
-  border-left: 5px solid #ddd;
-  color: #333;
-  font-family: Courier New, serif;
-  font-size: 12px
+  border-left: 4px solid #e2e8f0;
+  border-radius: 0 6px 6px 0;
+  color: #334155;
+  background-color: #f8fafc;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12.5px;
 }
 
-.el-tabs{
-  margin-bottom: 25px;
+.el-tabs {
+  margin-bottom: 20px;
 }

@@ -58,8 +58,9 @@ export default {
           }
         },
         radar: {
-          radius: '66%',
-          center: ['50%', '42%'],
+          radius: '52%',
+          center: ['50%', '40%'],
+          nameGap: 6,
           splitNumber: 8,
           splitArea: {
             areaStyle: {
@@ -73,10 +74,10 @@ export default {
           },
           indicator: [
             { name: 'Sales', max: 10000 },
-            { name: 'Administration', max: 20000 },
-            { name: 'Information Techology', max: 20000 },
-            { name: 'Customer Support', max: 20000 },
-            { name: 'Development', max: 20000 },
+            { name: 'Admin', max: 20000 },
+            { name: 'IT Tech', max: 20000 },
+            { name: 'Support', max: 20000 },
+            { name: 'Dev', max: 20000 },
             { name: 'Marketing', max: 20000 }
           ]
         },

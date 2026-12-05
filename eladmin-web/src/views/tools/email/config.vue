@@ -1,27 +1,27 @@
 <template>
   <el-form ref="form" :model="form" :rules="rules" style="margin-top: 6px;" size="small" label-width="100px">
     <el-form-item label="发件人邮箱" prop="fromUser">
-      <el-input v-model="form.fromUser" style="width: 40%" />
-      <span style="color: #C0C0C0;margin-left: 10px;">Sender mailbox</span>
+      <el-input v-model="form.fromUser" placeholder="例如：example@qq.com" style="width: 420px; max-width: 100%;" />
+      <span style="color: #9ca3af; margin-left: 10px;">用于发送邮件的发件人邮箱地址</span>
     </el-form-item>
     <el-form-item label="发件用户名" prop="user">
-      <el-input v-model="form.user" style="width: 40%;" />
-      <span style="color: #C0C0C0;margin-left: 10px;">Sender usernamex</span>
+      <el-input v-model="form.user" placeholder="请输入发件人显示名称" style="width: 420px; max-width: 100%;" />
+      <span style="color: #9ca3af; margin-left: 10px;">收件人看到的发件人名称</span>
     </el-form-item>
     <el-form-item label="SMTP 密码" prop="pass">
-      <el-input v-model="form.pass" type="password" autocomplete="new-password" placeholder="请输入 SMTP 密码或授权码" style="width: 40%;" />
-      <span style="color: #C0C0C0;margin-left: 10px;">首次配置或升级后请填写，留空保留已保存的密码</span>
+      <el-input v-model="form.pass" type="password" autocomplete="new-password" placeholder="请输入 SMTP 密码或授权码" style="width: 420px; max-width: 100%;" />
+      <span style="color: #9ca3af; margin-left: 10px;">首次配置或修改时填写，留空则沿用已保存密码</span>
     </el-form-item>
-    <el-form-item label="SMTP地址" prop="host">
-      <el-input v-model="form.host" style="width: 40%;" />
-      <span style="color: #C0C0C0;margin-left: 10px;">SMTP address</span>
+    <el-form-item label="SMTP 地址" prop="host">
+      <el-input v-model="form.host" placeholder="例如：smtp.qq.com" style="width: 420px; max-width: 100%;" />
+      <span style="color: #9ca3af; margin-left: 10px;">邮件服务器 SMTP 主机地址</span>
     </el-form-item>
-    <el-form-item label="SMTP端口" prop="port">
-      <el-input v-model="form.port" style="width: 40%;" />
-      <span style="color: #C0C0C0;margin-left: 10px;">SMTP port</span>
+    <el-form-item label="SMTP 端口" prop="port">
+      <el-input v-model="form.port" placeholder="例如：465" style="width: 420px; max-width: 100%;" />
+      <span style="color: #9ca3af; margin-left: 10px;">SMTP 服务端口（SSL 通常为 465）</span>
     </el-form-item>
     <el-form-item label="">
-      <el-button :loading="loading" size="medium" type="primary" @click="doSubmit">保存配置</el-button>
+      <el-button :loading="loading" size="small" type="primary" @click="doSubmit">保存配置</el-button>
     </el-form-item>
   </el-form>
 </template>

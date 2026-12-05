@@ -1,12 +1,13 @@
 <template>
   <div class="navbar">
-    <hamburger id="hamburger-container" :is-active="sidebar.opened" class="hamburger-container" @toggleClick="toggleSideBar" />
-
-    <breadcrumb id="breadcrumb-container" class="breadcrumb-container" />
+    <div class="navbar-left">
+      <hamburger id="hamburger-container" :is-active="sidebar.opened" class="hamburger-container" @toggleClick="toggleSideBar" />
+      <breadcrumb id="breadcrumb-container" class="breadcrumb-container" />
+    </div>
 
     <div class="right-menu">
-      <template v-if="device!=='mobile'">
-        <search id="header-search" class="right-menu-item" />
+      <template v-if="device !== 'mobile'">
+        <search id="header-search" class="right-menu-item header-search-item" />
 
         <el-tooltip content="项目文档" effect="dark" placement="bottom">
           <Doc class="right-menu-item hover-effect" />
@@ -16,30 +17,36 @@
           <screenfull id="screenfull" class="right-menu-item hover-effect" />
         </el-tooltip>
 
-        <el-tooltip content="布局设置" effect="dark" placement="bottom">
+        <el-tooltip content="组件尺寸" effect="dark" placement="bottom">
           <size-select id="size-select" class="right-menu-item hover-effect" />
         </el-tooltip>
 
+        <el-tooltip content="界面设置" effect="dark" placement="bottom">
+          <div class="right-menu-item hover-effect" @click.stop="show = true">
+            <i class="el-icon-setting nav-icon" />
+          </div>
+        </el-tooltip>
       </template>
 
-      <el-dropdown class="avatar-container right-menu-item hover-effect" trigger="click">
+      <el-dropdown class="avatar-container hover-effect" trigger="click">
         <div class="avatar-wrapper">
           <img :src="user.avatarName ? baseApi + '/avatar/' + user.avatarName : Avatar" class="user-avatar">
-          <i class="el-icon-caret-bottom" />
+          <span v-if="device !== 'mobile'" class="user-name">{{ user.nickName || user.username || '管理员' }}</span>
+          <i class="el-icon-arrow-down avatar-arrow" />
         </div>
         <el-dropdown-menu slot="dropdown">
           <span style="display:block;" @click="show = true">
-            <el-dropdown-item>
+            <el-dropdown-item icon="el-icon-setting">
               布局设置
             </el-dropdown-item>
           </span>
           <router-link to="/user/center">
-            <el-dropdown-item>
+            <el-dropdown-item icon="el-icon-user">
               个人中心
             </el-dropdown-item>
           </router-link>
           <span style="display:block;" @click="open">
-            <el-dropdown-item divided>
+            <el-dropdown-item divided icon="el-icon-switch-button">
               退出登录
             </el-dropdown-item>
           </span>
@@ -118,80 +125,136 @@ export default {
 <style lang="scss" scoped>
 .navbar {
   height: 50px;
-  overflow: hidden;
+  padding: 0 14px 0 4px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   position: relative;
-  background: #fff;
-  box-shadow: 0 1px 4px rgba(0,21,41,.08);
+  background: #ffffff;
+  border-bottom: 1px solid #ebeef5;
+
+  .navbar-left {
+    display: flex;
+    align-items: center;
+    height: 100%;
+    min-width: 0;
+  }
 
   .hamburger-container {
-    line-height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     height: 100%;
-    float: left;
     cursor: pointer;
-    transition: background .3s;
-    -webkit-tap-highlight-color:transparent;
+    transition: background 0.2s ease;
+    -webkit-tap-highlight-color: transparent;
 
     &:hover {
-      background: rgba(0, 0, 0, .025)
+      background: #f5f7fa;
     }
   }
 
   .breadcrumb-container {
-    float: left;
-  }
-
-  .errLog-container {
-    display: inline-block;
-    vertical-align: top;
+    margin-left: 4px;
   }
 
   .right-menu {
-    float: right;
+    display: flex;
+    align-items: center;
+    gap: 4px;
     height: 100%;
-    line-height: 50px;
 
     &:focus {
       outline: none;
     }
 
     .right-menu-item {
-      display: inline-block;
-      padding: 0 8px;
-      height: 100%;
-      font-size: 18px;
-      color: #5a5e66;
-      vertical-align: text-bottom;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 34px;
+      height: 34px;
+      padding: 0 6px;
+      border-radius: 6px;
+      font-size: 16px;
+      color: #525c6e;
+      line-height: 1;
+
+      ::v-deep > div,
+      ::v-deep .el-dropdown-selfdefine {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        line-height: 1;
+      }
+
+      ::v-deep .svg-icon {
+        display: block;
+        width: 16px;
+        height: 16px;
+        font-size: 16px;
+        vertical-align: 0;
+      }
+
+      &.header-search-item {
+        width: auto;
+        padding: 0 6px;
+      }
 
       &.hover-effect {
         cursor: pointer;
-        transition: background .3s;
+        transition: background 0.2s ease, color 0.2s ease;
 
         &:hover {
-          background: rgba(0, 0, 0, .025)
+          background: #f3f6fa;
+          color: #1f2937;
         }
       }
     }
 
+    .nav-icon {
+      display: block;
+      font-size: 16px;
+      line-height: 1;
+    }
+
     .avatar-container {
-      margin-right: 30px;
+      margin-left: 4px;
+      padding: 4px 8px;
+      border-radius: 20px;
+      cursor: pointer;
+      transition: background 0.2s ease;
+
+      &:hover {
+        background: #f3f6fa;
+      }
 
       .avatar-wrapper {
-        margin-top: 5px;
-        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 8px;
 
         .user-avatar {
-          cursor: pointer;
-          width: 40px;
-          height: 40px;
-          border-radius: 10px;
+          width: 28px;
+          height: 28px;
+          border-radius: 50%;
+          object-fit: cover;
+          border: 1px solid #e5e7eb;
         }
 
-        .el-icon-caret-bottom {
-          cursor: pointer;
-          position: absolute;
-          right: -20px;
-          top: 25px;
+        .user-name {
+          font-size: 13.5px;
+          font-weight: 500;
+          color: #374151;
+          max-width: 110px;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+        .avatar-arrow {
           font-size: 12px;
+          color: #9ca3af;
         }
       }
     }

@@ -13,8 +13,9 @@
         <el-button
           slot="right"
           class="filter-item"
-          size="mini"
+          size="small"
           type="info"
+          plain
           icon="el-icon-tickets"
           @click="doLog"
         >日志</el-button>
@@ -71,40 +72,42 @@
     </el-dialog>
     <!--表格渲染-->
     <el-table ref="table" v-loading="crud.loading" :data="crud.data" style="width: 100%;" @selection-change="crud.selectionChangeHandler">
-      <el-table-column :selectable="checkboxT" type="selection" width="55" />
-      <el-table-column :show-overflow-tooltip="true" prop="id" label="任务ID" />
-      <el-table-column :show-overflow-tooltip="true" prop="jobName" label="任务名称" />
-      <el-table-column :show-overflow-tooltip="true" prop="beanName" label="Bean名称" />
-      <el-table-column :show-overflow-tooltip="true" prop="methodName" label="执行方法" />
-      <el-table-column :show-overflow-tooltip="true" prop="params" label="参数" />
-      <el-table-column :show-overflow-tooltip="true" prop="cronExpression" label="cron表达式" />
-      <el-table-column :show-overflow-tooltip="true" prop="isPause" width="90px" label="状态">
+      <el-table-column :selectable="checkboxT" type="selection" width="48" />
+      <el-table-column :show-overflow-tooltip="true" prop="id" width="72" label="任务ID" />
+      <el-table-column :show-overflow-tooltip="true" prop="jobName" min-width="110" label="任务名称" />
+      <el-table-column :show-overflow-tooltip="true" prop="beanName" min-width="100" label="Bean名称" />
+      <el-table-column :show-overflow-tooltip="true" prop="methodName" min-width="95" label="执行方法" />
+      <el-table-column :show-overflow-tooltip="true" prop="params" min-width="80" label="参数" />
+      <el-table-column :show-overflow-tooltip="true" prop="cronExpression" min-width="118" label="Cron表达式" />
+      <el-table-column :show-overflow-tooltip="true" prop="isPause" width="84" align="center" label="状态">
         <template slot-scope="scope">
           <el-tag :type="scope.row.isPause ? 'warning' : 'success'">{{ scope.row.isPause ? '已暂停' : '运行中' }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column :show-overflow-tooltip="true" prop="description" width="150px" label="描述" />
-      <el-table-column :show-overflow-tooltip="true" prop="createTime" width="136px" label="创建日期" />
-      <el-table-column v-if="checkPer(['admin','timing:edit','timing:del'])" label="操作" width="170px" align="center" fixed="right">
+      <el-table-column :show-overflow-tooltip="true" prop="description" min-width="120" label="描述" />
+      <el-table-column :show-overflow-tooltip="true" prop="createTime" width="155" label="创建日期" />
+      <el-table-column v-if="checkPer(['admin','timing:edit','timing:del'])" label="操作" width="200" align="center" fixed="right">
         <template slot-scope="scope">
-          <el-button v-permission="['admin','timing:edit']" size="mini" style="margin-right: 3px;" type="text" @click="crud.toEdit(scope.row)">编辑</el-button>
-          <el-button v-permission="['admin','timing:edit']" style="margin-left: -2px" type="text" size="mini" @click="execute(scope.row.id)">执行</el-button>
-          <el-button v-permission="['admin','timing:edit']" style="margin-left: 3px" type="text" size="mini" @click="updateStatus(scope.row.id,scope.row.isPause ? '恢复' : '暂停')">
-            {{ scope.row.isPause ? '恢复' : '暂停' }}
-          </el-button>
-          <el-popover
-            :ref="scope.row.id"
-            v-permission="['admin','timing:del']"
-            placement="top"
-            width="200"
-          >
-            <p>确定停止并删除该任务吗？</p>
-            <div style="text-align: right; margin: 0">
-              <el-button size="mini" type="text" @click="$refs[scope.row.id].doClose()">取消</el-button>
-              <el-button :loading="delLoading" type="primary" size="mini" @click="delMethod(scope.row.id)">确定</el-button>
-            </div>
-            <el-button slot="reference" type="text" size="mini">删除</el-button>
-          </el-popover>
+          <div style="display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;">
+            <el-button v-permission="['admin','timing:edit']" size="mini" type="text" @click="crud.toEdit(scope.row)">编辑</el-button>
+            <el-button v-permission="['admin','timing:edit']" type="text" size="mini" @click="execute(scope.row.id)">执行</el-button>
+            <el-button v-permission="['admin','timing:edit']" type="text" size="mini" @click="updateStatus(scope.row.id, scope.row.isPause ? '恢复' : '暂停')">
+              {{ scope.row.isPause ? '恢复' : '暂停' }}
+            </el-button>
+            <el-popover
+              :ref="scope.row.id"
+              v-permission="['admin','timing:del']"
+              placement="top"
+              width="200"
+            >
+              <p>确定停止并删除该任务吗？</p>
+              <div style="text-align: right; margin: 0">
+                <el-button size="mini" type="text" @click="$refs[scope.row.id].doClose()">取消</el-button>
+                <el-button :loading="delLoading" type="primary" size="mini" @click="delMethod(scope.row.id)">确定</el-button>
+              </div>
+              <el-button slot="reference" type="text" size="mini" style="color: #f53f3f;">删除</el-button>
+            </el-popover>
+          </div>
         </template>
       </el-table-column>
     </el-table>

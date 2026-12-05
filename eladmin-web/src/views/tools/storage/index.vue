@@ -42,6 +42,6 @@ export default {
 /* 自定义问号图标样式 */
 .el-icon-question {
   font-size: 16px;
-  color: #409EFF;
+  color: var(--theme-color, #1677ff);
 }
 </style>

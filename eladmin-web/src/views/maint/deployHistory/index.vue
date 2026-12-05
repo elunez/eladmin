@@ -30,7 +30,7 @@
               <el-button size="mini" type="text" @click="$refs[scope.row.id].doClose()">取消</el-button>
               <el-button :loading="delLoading" type="primary" size="mini" @click="delMethod(scope.row.id)">确定</el-button>
             </div>
-            <el-button slot="reference" type="danger" icon="el-icon-delete" size="mini" />
+            <el-button slot="reference" type="text" icon="el-icon-delete" size="mini" style="color: #f53f3f;">删除</el-button>
           </el-popover>
         </template>
       </el-table-column>

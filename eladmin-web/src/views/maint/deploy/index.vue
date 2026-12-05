@@ -14,9 +14,10 @@
             v-permission="['admin','deploy:add']"
             :disabled="!selectIndex"
             class="filter-item"
-            size="mini"
+            size="small"
             type="primary"
-            icon="el-icon-upload"
+            plain
+            icon="el-icon-refresh-left"
             @click="sysRestore"
           >系统还原
           </el-button>
@@ -24,9 +25,10 @@
             v-permission="['admin','deploy:add']"
             :disabled="!selectIndex"
             class="filter-item"
-            size="mini"
-            type="primary"
-            icon="el-icon-upload"
+            size="small"
+            type="info"
+            plain
+            icon="el-icon-monitor"
             @click="serverStatus"
           >状态查询
           </el-button>
@@ -34,9 +36,10 @@
             v-permission="permission.edit"
             :disabled="!selectIndex"
             class="filter-item"
-            size="mini"
+            size="small"
             type="success"
-            icon="el-icon-upload"
+            plain
+            icon="el-icon-video-play"
             @click="startServer"
           >启动
           </el-button>
@@ -44,9 +47,10 @@
             v-permission="['admin','deploy:add']"
             :disabled="!selectIndex"
             class="filter-item"
-            size="mini"
+            size="small"
             type="danger"
-            icon="el-icon-upload"
+            plain
+            icon="el-icon-video-pause"
             @click="stopServer"
           >停止
           </el-button>
@@ -54,9 +58,10 @@
             v-permission="['admin','deploy:add']"
             :disabled="!selectIndex"
             class="filter-item"
-            size="mini"
+            size="small"
             type="warning"
-            icon="el-icon-upload"
+            plain
+            icon="el-icon-upload2"
             @click="deploy"
           >一键部署
           </el-button>

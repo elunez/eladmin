@@ -1,23 +1,33 @@
 /**
-* I think element-ui's default theme color is too light for long-term use.
-* So I modified the default color and you can modify it to your liking.
+* 现代中后台主题配色与圆角规范
 **/
 
 /* theme color */
-$--color-primary: #1890ff;
-$--color-success: #13ce66;
-$--color-warning: #FFBA00;
-$--color-danger: #ff4949;
-// $--color-info: #1E1E1E;
+$--color-primary: #1677ff;
+$--color-success: #18a058;
+$--color-warning: #f0a020;
+$--color-danger: #f53f3f;
+$--color-info: #64748b;
+
+$--color-text-primary: #1f2937;
+$--color-text-regular: #374151;
+$--color-text-secondary: #6b7280;
+$--color-text-placeholder: #9ca3af;
 
 $--button-font-weight: 400;
 
-// $--color-text-regular: #1f2d3d;
+$--border-color-base: #dcdfe6;
+$--border-color-light: #e5e7eb;
+$--border-color-lighter: #ebeef5;
+$--border-color-extra-light: #f3f4f6;
 
-$--border-color-light: #dfe4ed;
-$--border-color-lighter: #e6ebf5;
+$--border-radius-base: 6px;
+$--border-radius-small: 4px;
 
-$--table-border:1px solid#dfe6ec;
+$--table-border: 1px solid #ebeef5;
+$--table-header-background-color: #f7f8fa;
+$--table-header-font-color: #374151;
+$--table-row-hover-background-color: #f5f9ff;
 
 /* icon font path, required */
 $--font-path: '~element-ui/lib/theme-chalk/fonts';

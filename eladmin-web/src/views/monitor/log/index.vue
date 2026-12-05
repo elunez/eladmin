@@ -7,8 +7,9 @@
           slot="left"
           class="filter-item"
           type="danger"
+          plain
           icon="el-icon-delete"
-          size="mini"
+          size="small"
           :loading="crud.delAllLoading"
           @click="confirmDelAll()"
         >
@@ -30,19 +31,19 @@
           </el-form>
         </template>
       </el-table-column>
-      <el-table-column prop="username" label="用户名" />
-      <el-table-column prop="requestIp" label="IP" />
-      <el-table-column :show-overflow-tooltip="true" prop="address" label="IP来源" />
-      <el-table-column prop="description" label="描述" />
-      <el-table-column prop="browser" label="浏览器" />
-      <el-table-column prop="time" label="请求耗时" align="center">
+      <el-table-column :show-overflow-tooltip="true" prop="username" min-width="90" label="用户名" />
+      <el-table-column :show-overflow-tooltip="true" prop="requestIp" width="125" label="IP" />
+      <el-table-column :show-overflow-tooltip="true" prop="address" min-width="110" label="IP来源" />
+      <el-table-column :show-overflow-tooltip="true" prop="description" min-width="140" label="描述" />
+      <el-table-column :show-overflow-tooltip="true" prop="browser" min-width="135" label="浏览器" />
+      <el-table-column prop="time" width="100" label="请求耗时" align="center">
         <template slot-scope="scope">
           <el-tag v-if="scope.row.time <= 300">{{ scope.row.time }}ms</el-tag>
           <el-tag v-else-if="scope.row.time <= 1000" type="warning">{{ scope.row.time }}ms</el-tag>
           <el-tag v-else type="danger">{{ scope.row.time }}ms</el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="createTime" label="创建日期" width="180px" />
+      <el-table-column :show-overflow-tooltip="true" prop="createTime" label="创建日期" width="160px" />
     </el-table>
     <!--分页组件-->
     <pagination />
