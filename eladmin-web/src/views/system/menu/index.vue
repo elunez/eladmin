@@ -11,7 +11,7 @@
       <crudOperation :permission="permission" />
     </div>
     <!--表单渲染-->
-    <el-dialog append-to-body :close-on-click-modal="false" :before-close="crud.cancelCU" :visible.sync="crud.status.cu > 0" :title="crud.status.title" width="580px">
+    <el-dialog append-to-body :close-on-click-modal="false" :before-close="crud.cancelCU" :visible.sync="crud.status.cu > 0" :title="crud.status.title" width="600px">
       <el-form ref="form" :inline="true" :model="form" :rules="rules" size="small" label-width="80px">
         <el-form-item label="菜单类型" prop="type">
           <el-radio-group v-model="form.type" size="mini" style="width: 178px">
@@ -102,39 +102,39 @@
       @selection-change="crud.selectionChangeHandler"
     >
       <el-table-column type="selection" width="48" />
-      <el-table-column :show-overflow-tooltip="true" label="菜单标题" width="125px" prop="title" />
-      <el-table-column prop="icon" label="图标" align="center" width="56px">
+      <el-table-column :show-overflow-tooltip="true" label="菜单标题" width="150" prop="title" />
+      <el-table-column prop="icon" label="图标" align="center" width="70">
         <template slot-scope="scope">
           <svg-icon :icon-class="scope.row.icon ? scope.row.icon : ''" />
         </template>
       </el-table-column>
-      <el-table-column prop="menuSort" width="60px" align="center" label="排序">
+      <el-table-column prop="menuSort" width="70" align="center" label="排序">
         <template slot-scope="scope">
           {{ scope.row.menuSort }}
         </template>
       </el-table-column>
-      <el-table-column :show-overflow-tooltip="true" prop="permission" min-width="100px" label="权限标识" />
-      <el-table-column :show-overflow-tooltip="true" prop="component" min-width="110px" label="组件路径" />
-      <el-table-column prop="iFrame" align="center" label="外链" width="60px">
+      <el-table-column :show-overflow-tooltip="true" prop="permission" min-width="120" label="权限标识" />
+      <el-table-column :show-overflow-tooltip="true" prop="component" min-width="150" label="组件路径" />
+      <el-table-column prop="iFrame" align="center" label="外链" width="82">
         <template slot-scope="scope">
           <span v-if="scope.row.iFrame">是</span>
           <span v-else>否</span>
         </template>
       </el-table-column>
-      <el-table-column prop="cache" align="center" label="缓存" width="60px">
+      <el-table-column prop="cache" align="center" label="缓存" width="82">
         <template slot-scope="scope">
           <span v-if="scope.row.cache">是</span>
           <span v-else>否</span>
         </template>
       </el-table-column>
-      <el-table-column prop="hidden" align="center" label="可见" width="60px">
+      <el-table-column prop="hidden" align="center" label="可见" width="82">
         <template slot-scope="scope">
           <span v-if="scope.row.hidden">否</span>
           <span v-else>是</span>
         </template>
       </el-table-column>
-      <el-table-column :show-overflow-tooltip="true" prop="createTime" label="创建日期" width="155px" />
-      <el-table-column v-if="checkPer(['admin','menu:edit','menu:del'])" label="操作" width="132px" align="center" fixed="right">
+      <el-table-column :show-overflow-tooltip="true" prop="createTime" label="创建日期" width="165" />
+      <el-table-column v-if="checkPer(['admin','menu:edit','menu:del'])" label="操作" width="134" align="center" fixed="right">
         <template slot-scope="scope">
           <udOperation
             :data="scope.row"

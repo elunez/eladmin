@@ -81,11 +81,11 @@
       <el-table-column :show-overflow-tooltip="true" prop="cronExpression" min-width="118" label="Cron表达式" />
       <el-table-column :show-overflow-tooltip="true" prop="isPause" width="84" align="center" label="状态">
         <template slot-scope="scope">
-          <el-tag :type="scope.row.isPause ? 'warning' : 'success'">{{ scope.row.isPause ? '已暂停' : '运行中' }}</el-tag>
+          <el-tag size="small" :type="scope.row.isPause ? 'warning' : 'success'">{{ scope.row.isPause ? '已暂停' : '运行中' }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column :show-overflow-tooltip="true" prop="description" min-width="120" label="描述" />
-      <el-table-column :show-overflow-tooltip="true" prop="createTime" width="155" label="创建日期" />
+      <el-table-column :show-overflow-tooltip="true" prop="description" min-width="105" label="描述" />
+      <el-table-column :show-overflow-tooltip="true" prop="createTime" width="165" label="创建日期" />
       <el-table-column v-if="checkPer(['admin','timing:edit','timing:del'])" label="操作" width="200" align="center" fixed="right">
         <template slot-scope="scope">
           <div style="display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;">

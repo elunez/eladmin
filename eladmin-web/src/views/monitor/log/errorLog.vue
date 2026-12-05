@@ -19,9 +19,9 @@
     </div>
     <!--表格渲染-->
     <el-table ref="table" v-loading="crud.loading" :data="crud.data" style="width: 100%;" @selection-change="crud.selectionChangeHandler">
-      <el-table-column type="expand">
+      <el-table-column type="expand" width="48">
         <template slot-scope="props">
-          <el-form label-position="left" inline class="demo-table-expand">
+          <el-form label-position="left" class="demo-table-expand">
             <el-form-item label="请求方法">
               <span>{{ props.row.method }}</span>
             </el-form-item>
@@ -31,20 +31,22 @@
           </el-form>
         </template>
       </el-table-column>
-      <el-table-column :show-overflow-tooltip="true" prop="username" min-width="90" label="用户名" />
-      <el-table-column :show-overflow-tooltip="true" prop="requestIp" width="125" label="IP" />
-      <el-table-column :show-overflow-tooltip="true" prop="address" min-width="110" label="IP来源" />
-      <el-table-column :show-overflow-tooltip="true" prop="description" min-width="140" label="描述" />
-      <el-table-column :show-overflow-tooltip="true" prop="browser" min-width="180" label="浏览器" />
+      <el-table-column :show-overflow-tooltip="true" prop="username" min-width="100" label="用户名" />
+      <el-table-column :show-overflow-tooltip="true" prop="requestIp" min-width="125" label="IP" />
+      <el-table-column :show-overflow-tooltip="true" prop="address" min-width="120" label="IP来源" />
+      <el-table-column :show-overflow-tooltip="true" prop="description" min-width="180" label="描述" />
+      <el-table-column :show-overflow-tooltip="true" prop="browser" min-width="175" label="浏览器" />
       <el-table-column :show-overflow-tooltip="true" prop="createTime" width="165" label="创建日期" />
-      <el-table-column label="异常详情" width="100" align="center" fixed="right">
+      <el-table-column label="异常详情" width="105" align="center" fixed="right">
         <template slot-scope="scope">
-          <el-button size="mini" type="text" @click="info(scope.row.id)">查看详情</el-button>
+          <el-button size="mini" type="text" icon="el-icon-view" @click="info(scope.row.id)">查看详情</el-button>
         </template>
       </el-table-column>
     </el-table>
-    <el-dialog :visible.sync="dialog" title="异常详情" append-to-body top="30px" width="85%">
-      <pre>{{ errorInfo }}</pre>
+    <el-dialog :visible.sync="dialog" title="异常详情" append-to-body top="5vh" width="82%">
+      <div v-loading="detailLoading" class="error-stack-wrap">
+        <pre class="error-stack">{{ errorInfo || '暂无异常堆栈信息' }}</pre>
+      </div>
     </el-dialog>
     <!--分页组件-->
     <pagination />
@@ -67,7 +69,7 @@ export default {
   mixins: [presenter()],
   data() {
     return {
-      errorInfo: '', dialog: false
+      errorInfo: '', dialog: false, detailLoading: false
     }
   },
   created() {
@@ -75,15 +77,20 @@ export default {
       add: false,
       edit: false,
       del: false,
-      download: true
+      download: true,
+      reset: true
     }
   },
   methods: {
     // 获取异常详情
     info(id) {
       this.dialog = true
+      this.errorInfo = ''
+      this.detailLoading = true
       getErrDetail(id).then(res => {
         this.errorInfo = res.exception
+      }).finally(() => {
+        this.detailLoading = false
       })
     },
     confirmDelAll() {
@@ -109,28 +116,63 @@ export default {
 }
 </script>
 
-<style scoped>
+<style lang="scss" scoped>
 .demo-table-expand {
-  font-size: 0;
+  padding: 10px 18px;
+  background: #f8fafc;
+  border-radius: 6px;
+  border: 1px solid #eef2f6;
+
+  ::v-deep .el-form-item {
+    display: flex;
+    align-items: flex-start;
+    margin-right: 0;
+    margin-bottom: 6px;
+    width: 100%;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  ::v-deep .el-form-item__label {
+    width: 78px;
+    flex-shrink: 0;
+    line-height: 22px;
+    font-size: 12.5px;
+    color: #64748b;
+    font-weight: 500;
+    padding-right: 12px;
+  }
+
+  ::v-deep .el-form-item__content {
+    flex: 1;
+    min-width: 0;
+    line-height: 22px;
+    font-size: 12.5px;
+    color: #334155;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    word-break: break-all;
+  }
 }
-.demo-table-expand label {
-  width: 70px;
-  color: #99a9bf;
+
+.error-stack-wrap {
+  min-height: 160px;
 }
-.demo-table-expand .el-form-item {
-  margin-right: 0;
-  margin-bottom: 0;
-  width: 100%;
-}
-.demo-table-expand .el-form-item__content {
-  font-size: 12px;
-}
-/deep/ .el-dialog__body {
-  padding: 0 20px 10px 20px !important;
-}
-.java.hljs {
-  color: #444;
-  background: #ffffff !important;
-  height: 630px !important;
+
+.error-stack {
+  margin: 0;
+  padding: 14px 16px;
+  max-height: 68vh;
+  overflow: auto;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  color: #1e293b;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12.5px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 </style>

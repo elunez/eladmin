@@ -65,10 +65,15 @@
       @select-all="crud.selectAllChange"
       @selection-change="crud.selectionChangeHandler"
     >
-      <el-table-column :selectable="checkboxT" type="selection" width="55" />
-      <el-table-column label="名称" prop="name" />
-      <el-table-column label="排序" prop="deptSort" />
-      <el-table-column label="状态" align="center" prop="enabled">
+      <el-table-column :selectable="checkboxT" type="selection" width="48" />
+      <el-table-column :show-overflow-tooltip="true" label="名称" min-width="180" prop="name" />
+      <el-table-column label="子部门数" min-width="90" align="center" prop="subCount">
+        <template slot-scope="scope">
+          {{ scope.row.subCount != null ? scope.row.subCount : 0 }}
+        </template>
+      </el-table-column>
+      <el-table-column label="排序" min-width="80" align="center" prop="deptSort" />
+      <el-table-column label="状态" min-width="95" align="center" prop="enabled">
         <template slot-scope="scope">
           <el-switch
             v-model="scope.row.enabled"
@@ -78,8 +83,8 @@
           />
         </template>
       </el-table-column>
-      <el-table-column prop="createTime" label="创建日期" />
-      <el-table-column v-if="checkPer(['admin','dept:edit','dept:del'])" label="操作" width="130px" align="center" fixed="right">
+      <el-table-column :show-overflow-tooltip="true" prop="createTime" min-width="165" label="创建日期" />
+      <el-table-column v-if="checkPer(['admin','dept:edit','dept:del'])" label="操作" width="134" align="center" fixed="right">
         <template slot-scope="scope">
           <udOperation
             :data="scope.row"

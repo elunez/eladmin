@@ -33,13 +33,13 @@
       </el-dialog>
       <!--表格渲染-->
       <el-table ref="table" v-loading="crud.loading" :data="crud.data" highlight-current-row style="width: 100%;" @selection-change="crud.selectionChangeHandler">
-        <el-table-column label="所属字典">
+        <el-table-column :show-overflow-tooltip="true" min-width="110" label="所属字典">
           {{ query.dictName }}
         </el-table-column>
-        <el-table-column prop="label" label="字典标签" />
-        <el-table-column prop="value" label="字典值" />
-        <el-table-column prop="dictSort" label="排序" />
-        <el-table-column v-if="checkPer(['admin','dict:edit','dict:del'])" label="操作" width="130px" align="center" fixed="right">
+        <el-table-column :show-overflow-tooltip="true" prop="label" min-width="100" label="字典标签" />
+        <el-table-column :show-overflow-tooltip="true" prop="value" min-width="85" label="字典值" />
+        <el-table-column prop="dictSort" width="70" align="center" label="排序" />
+        <el-table-column v-if="checkPer(['admin','dict:edit','dict:del'])" label="操作" width="132" align="center" fixed="right">
           <template slot-scope="scope">
             <udOperation
               :data="scope.row"

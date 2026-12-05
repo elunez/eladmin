@@ -201,18 +201,18 @@
         </el-dialog>
         <!--表格渲染-->
         <el-table ref="table" v-loading="crud.loading" :data="crud.data" style="width: 100%;" @selection-change="crud.selectionChangeHandler">
-          <el-table-column :selectable="checkboxT" type="selection" width="48" />
-          <el-table-column :show-overflow-tooltip="true" prop="username" min-width="90" label="用户名" />
-          <el-table-column :show-overflow-tooltip="true" prop="nickName" min-width="90" label="昵称" />
-          <el-table-column prop="gender" width="60" align="center" label="性别" />
-          <el-table-column :show-overflow-tooltip="true" prop="phone" width="118" label="电话" />
-          <el-table-column :show-overflow-tooltip="true" min-width="150" prop="email" label="邮箱" />
-          <el-table-column :show-overflow-tooltip="true" prop="dept" min-width="90" label="部门">
+          <el-table-column :selectable="checkboxT" type="selection" width="44" />
+          <el-table-column :show-overflow-tooltip="true" prop="username" min-width="70" label="用户名" />
+          <el-table-column :show-overflow-tooltip="true" prop="nickName" min-width="70" label="昵称" />
+          <el-table-column prop="gender" width="52" align="center" label="性别" />
+          <el-table-column :show-overflow-tooltip="true" prop="phone" width="112" label="电话" />
+          <el-table-column :show-overflow-tooltip="true" min-width="156" prop="email" label="邮箱" />
+          <el-table-column :show-overflow-tooltip="true" prop="dept" min-width="72" label="部门">
             <template slot-scope="scope">
               <div>{{ scope.row.dept.name }}</div>
             </template>
           </el-table-column>
-          <el-table-column label="状态" align="center" width="76" prop="enabled">
+          <el-table-column label="状态" align="center" width="68" prop="enabled">
             <template slot-scope="scope">
               <el-switch
                 v-model="scope.row.enabled"
@@ -226,7 +226,7 @@
           <el-table-column
             v-if="checkPer(['admin','user:edit','user:del'])"
             label="操作"
-            width="140"
+            width="134"
             align="center"
             fixed="right"
           >

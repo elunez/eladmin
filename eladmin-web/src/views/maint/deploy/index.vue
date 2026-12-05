@@ -92,11 +92,11 @@
     <dForm ref="deploy" />
     <!--表格渲染-->
     <el-table ref="table" v-loading="crud.loading" :data="crud.data" highlight-current-row stripe style="width: 100%" @selection-change="handleCurrentChange">
-      <el-table-column type="selection" width="55" />
-      <el-table-column prop="app.name" label="应用名称" />
-      <el-table-column prop="servers" label="服务器列表" />
-      <el-table-column prop="createTime" label="部署日期" />
-      <el-table-column v-if="checkPer(['admin','deploy:edit','deploy:del'])" label="操作" width="150px" align="center">
+      <el-table-column type="selection" width="48" />
+      <el-table-column :show-overflow-tooltip="true" prop="app.name" min-width="160" label="应用名称" />
+      <el-table-column :show-overflow-tooltip="true" prop="servers" min-width="220" label="服务器列表" />
+      <el-table-column :show-overflow-tooltip="true" prop="createTime" min-width="165" label="部署日期" />
+      <el-table-column v-if="checkPer(['admin','deploy:edit','deploy:del'])" label="操作" width="134" align="center" fixed="right">
         <template slot-scope="scope">
           <udOperation
             :data="scope.row"

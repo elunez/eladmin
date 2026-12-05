@@ -23,16 +23,16 @@
     </div>
     <!--表格渲染-->
     <el-table ref="table" v-loading="crud.loading" :data="crud.data" style="width: 100%;" @selection-change="crud.selectionChangeHandler">
-      <el-table-column type="selection" width="50" />
-      <el-table-column :show-overflow-tooltip="true" prop="sessionId" min-width="140" label="会话编号" />
-      <el-table-column :show-overflow-tooltip="true" prop="userName" min-width="85" label="用户名" />
-      <el-table-column :show-overflow-tooltip="true" prop="nickName" min-width="90" label="用户昵称" />
-      <el-table-column :show-overflow-tooltip="true" prop="dept" min-width="90" label="部门" />
-      <el-table-column :show-overflow-tooltip="true" prop="ip" min-width="105" label="登录IP" />
-      <el-table-column :show-overflow-tooltip="true" prop="address" min-width="85" label="登录地点" />
-      <el-table-column :show-overflow-tooltip="true" prop="browser" min-width="185" label="浏览器" />
+      <el-table-column type="selection" width="48" />
+      <el-table-column :show-overflow-tooltip="true" prop="sessionId" min-width="180" label="会话编号" />
+      <el-table-column :show-overflow-tooltip="true" prop="userName" width="90" label="用户名" />
+      <el-table-column :show-overflow-tooltip="true" prop="nickName" width="90" label="用户昵称" />
+      <el-table-column :show-overflow-tooltip="true" prop="dept" min-width="80" label="部门" />
+      <el-table-column :show-overflow-tooltip="true" prop="ip" width="120" label="登录IP" />
+      <el-table-column :show-overflow-tooltip="true" prop="address" min-width="80" label="登录地点" />
+      <el-table-column :show-overflow-tooltip="true" prop="browser" width="185" label="浏览器" />
       <el-table-column :show-overflow-tooltip="true" prop="loginTime" width="165" label="登录时间" />
-      <el-table-column label="操作" width="85" align="center" fixed="right">
+      <el-table-column label="操作" width="80" align="center" fixed="right">
         <template slot-scope="scope">
           <el-popover
             :ref="scope.$index"
@@ -81,7 +81,8 @@ export default {
       add: false,
       edit: false,
       del: false,
-      download: true
+      download: true,
+      reset: true
     }
   },
   methods: {

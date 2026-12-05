@@ -35,16 +35,16 @@
       </el-dialog>
       <!--表格渲染-->
       <el-table ref="table" v-loading="crud.loading" :data="crud.data" style="width: 100%;" @selection-change="crud.selectionChangeHandler">
-        <el-table-column type="selection" width="55" />
-        <el-table-column prop="fileName" :show-overflow-tooltip="true" label="文件名">
+        <el-table-column type="selection" width="48" />
+        <el-table-column prop="fileName" :show-overflow-tooltip="true" min-width="180" label="文件名">
           <template slot-scope="scope">
             <a href="JavaScript:" class="el-link el-link--primary" target="_blank" type="primary" @click="download(scope.row.id)">{{ scope.row.fileName }}</a>
           </template>
         </el-table-column>
-        <el-table-column prop="fileRealName" width="350" label="真实文件名称" />
-        <el-table-column :show-overflow-tooltip="true" prop="fileType" label="文件类型" @selection-change="crud.selectionChangeHandler" />
-        <el-table-column prop="fileSize" label="文件大小" />
-        <el-table-column prop="updateTime" label="创建日期" />
+        <el-table-column :show-overflow-tooltip="true" prop="fileRealName" min-width="240" label="真实文件名称" />
+        <el-table-column :show-overflow-tooltip="true" prop="fileType" width="110" label="文件类型" />
+        <el-table-column :show-overflow-tooltip="true" prop="fileSize" width="110" label="文件大小" />
+        <el-table-column :show-overflow-tooltip="true" prop="updateTime" width="165" label="创建日期" />
       </el-table>
       <!--分页组件-->
       <pagination />

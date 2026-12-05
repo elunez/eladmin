@@ -60,16 +60,16 @@
           </div>
           <el-table ref="table" v-loading="crud.loading" highlight-current-row style="width: 100%;" :data="crud.data" @selection-change="crud.selectionChangeHandler" @current-change="handleCurrentChange">
             <el-table-column :selectable="checkboxT" type="selection" width="42" />
-            <el-table-column :show-overflow-tooltip="true" prop="name" min-width="80" label="名称" />
-            <el-table-column :show-overflow-tooltip="true" prop="dataScope" width="78" label="数据权限" />
-            <el-table-column prop="level" width="72" align="center" label="角色级别" />
-            <el-table-column :show-overflow-tooltip="true" prop="description" min-width="70" label="描述">
+            <el-table-column :show-overflow-tooltip="true" prop="name" min-width="85" label="名称" />
+            <el-table-column :show-overflow-tooltip="true" prop="dataScope" width="86" label="数据权限" />
+            <el-table-column prop="level" width="80" align="center" label="角色级别" />
+            <el-table-column :show-overflow-tooltip="true" prop="description" min-width="80" label="描述">
               <template slot-scope="scope">
                 {{ scope.row.description == null ? '-' : scope.row.description }}
               </template>
             </el-table-column>
-            <el-table-column :show-overflow-tooltip="true" width="136" prop="createTime" label="创建日期" />
-            <el-table-column v-if="checkPer(['admin','roles:edit','roles:del'])" label="操作" width="134" align="center" fixed="right">
+            <el-table-column :show-overflow-tooltip="true" width="162" prop="createTime" label="创建日期" />
+            <el-table-column v-if="checkPer(['admin','roles:edit','roles:del'])" label="操作" width="130" align="center" fixed="right">
               <template slot-scope="scope">
                 <udOperation
                   v-if="scope.row.level >= level"

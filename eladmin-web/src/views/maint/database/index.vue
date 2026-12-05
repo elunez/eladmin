@@ -48,12 +48,12 @@
     </el-dialog>
     <!--表格渲染-->
     <el-table ref="table" v-loading="crud.loading" :data="crud.data" highlight-current-row stripe style="width: 100%" @selection-change="handleCurrentChange">
-      <el-table-column type="selection" width="55" />
-      <el-table-column prop="name" width="130px" label="数据库名称" />
-      <el-table-column prop="jdbcUrl" label="连接地址" />
-      <el-table-column prop="userName" width="200px" label="用户名" />
-      <el-table-column prop="createTime" width="200px" label="创建日期" />
-      <el-table-column v-if="checkPer(['admin','database:edit','database:del'])" label="操作" width="150px" align="center">
+      <el-table-column type="selection" width="48" />
+      <el-table-column :show-overflow-tooltip="true" prop="name" min-width="130" label="数据库名称" />
+      <el-table-column :show-overflow-tooltip="true" prop="jdbcUrl" min-width="260" label="连接地址" />
+      <el-table-column :show-overflow-tooltip="true" prop="userName" min-width="120" label="用户名" />
+      <el-table-column :show-overflow-tooltip="true" prop="createTime" min-width="165" label="创建日期" />
+      <el-table-column v-if="checkPer(['admin','database:edit','database:del'])" label="操作" width="134" align="center" fixed="right">
         <template slot-scope="scope">
           <udOperation
             :data="scope.row"

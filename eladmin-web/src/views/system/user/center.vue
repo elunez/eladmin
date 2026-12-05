@@ -78,15 +78,15 @@
             <!--    操作日志    -->
             <el-tab-pane label="操作日志" name="second">
               <el-table v-loading="loading" :data="data" style="width: 100%;">
-                <el-table-column :show-overflow-tooltip="true" prop="description" label="行为" />
-                <el-table-column :show-overflow-tooltip="true" prop="requestIp" width="120" label="IP" />
-                <el-table-column :show-overflow-tooltip="true" prop="address" label="IP来源" />
-                <el-table-column :show-overflow-tooltip="true" prop="browser" label="浏览器" />
-                <el-table-column prop="time" width="95" label="请求耗时" align="center">
+                <el-table-column :show-overflow-tooltip="true" prop="description" min-width="110" label="行为" />
+                <el-table-column :show-overflow-tooltip="true" prop="requestIp" width="115" label="IP" />
+                <el-table-column :show-overflow-tooltip="true" prop="address" min-width="85" label="IP来源" />
+                <el-table-column :show-overflow-tooltip="true" prop="browser" min-width="175" label="浏览器" />
+                <el-table-column prop="time" width="90" label="请求耗时" align="center">
                   <template slot-scope="scope">
-                    <el-tag v-if="scope.row.time <= 300">{{ scope.row.time }}ms</el-tag>
-                    <el-tag v-else-if="scope.row.time <= 1000" type="warning">{{ scope.row.time }}ms</el-tag>
-                    <el-tag v-else type="danger">{{ scope.row.time }}ms</el-tag>
+                    <el-tag v-if="scope.row.time <= 300" size="small">{{ scope.row.time }}ms</el-tag>
+                    <el-tag v-else-if="scope.row.time <= 1000" size="small" type="warning">{{ scope.row.time }}ms</el-tag>
+                    <el-tag v-else size="small" type="danger">{{ scope.row.time }}ms</el-tag>
                   </template>
                 </el-table-column>
                 <el-table-column

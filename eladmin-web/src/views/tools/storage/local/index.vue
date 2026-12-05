@@ -54,8 +54,8 @@
     </el-dialog>
     <!--表格渲染-->
     <el-table ref="table" v-loading="crud.loading" :data="crud.data" style="width: 100%;" @selection-change="crud.selectionChangeHandler">
-      <el-table-column type="selection" width="55" />
-      <el-table-column prop="name" label="文件名">
+      <el-table-column type="selection" width="48" />
+      <el-table-column prop="name" min-width="180" label="文件名">
         <template slot-scope="scope">
           <el-popover
             :content="'file/' + scope.row.type + '/' + scope.row.realName"
@@ -68,7 +68,7 @@
               slot="reference"
               :href="baseApi + '/file/' + scope.row.type + '/' + scope.row.realName"
               class="el-link--primary"
-              style="word-break:keep-all;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color: #1890ff;font-size: 13px;"
+              style="display: block; word-break: keep-all; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--theme-color, #1677ff); font-size: 13px;"
               target="_blank"
             >
               {{ scope.row.name }}
@@ -76,7 +76,7 @@
           </el-popover>
         </template>
       </el-table-column>
-      <el-table-column prop="path" label="预览图">
+      <el-table-column prop="path" width="90" align="center" label="预览图">
         <template slot-scope="{row}">
           <el-image
             :src=" baseApi + '/file/' + row.type + '/' + row.realName"
@@ -91,11 +91,11 @@
           </el-image>
         </template>
       </el-table-column>
-      <el-table-column prop="suffix" label="文件类型" />
-      <el-table-column prop="type" label="类别" />
-      <el-table-column prop="size" label="大小" />
-      <el-table-column prop="operate" label="操作人" />
-      <el-table-column prop="createTime" label="创建日期" />
+      <el-table-column :show-overflow-tooltip="true" prop="suffix" width="100" label="文件类型" />
+      <el-table-column :show-overflow-tooltip="true" prop="type" width="100" label="类别" />
+      <el-table-column :show-overflow-tooltip="true" prop="size" width="100" label="大小" />
+      <el-table-column :show-overflow-tooltip="true" prop="operate" min-width="100" label="操作人" />
+      <el-table-column :show-overflow-tooltip="true" prop="createTime" width="165" label="创建日期" />
     </el-table>
     <!--分页组件-->
     <pagination />

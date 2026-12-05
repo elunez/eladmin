@@ -23,26 +23,26 @@
     </div>
     <!--表格渲染-->
     <el-table v-loading="loading" :data="data" style="width: 100%;margin-top: -10px;">
-      <el-table-column :show-overflow-tooltip="true" prop="jobName" label="任务名称" />
-      <el-table-column :show-overflow-tooltip="true" prop="beanName" label="Bean名称" />
-      <el-table-column :show-overflow-tooltip="true" prop="methodName" label="执行方法" />
-      <el-table-column :show-overflow-tooltip="true" prop="params" width="120px" label="参数" />
-      <el-table-column :show-overflow-tooltip="true" prop="cronExpression" min-width="115px" label="Cron表达式" />
-      <el-table-column prop="createTime" label="异常详情" width="110px">
+      <el-table-column :show-overflow-tooltip="true" prop="jobName" min-width="110" label="任务名称" />
+      <el-table-column :show-overflow-tooltip="true" prop="beanName" min-width="100" label="Bean名称" />
+      <el-table-column :show-overflow-tooltip="true" prop="methodName" min-width="95" label="执行方法" />
+      <el-table-column :show-overflow-tooltip="true" prop="params" width="110" label="参数" />
+      <el-table-column :show-overflow-tooltip="true" prop="cronExpression" min-width="115" label="Cron表达式" />
+      <el-table-column label="异常详情" width="105" align="center">
         <template slot-scope="scope">
-          <el-button v-show="scope.row.exceptionDetail" size="mini" type="text" @click="info(scope.row.exceptionDetail)">查看详情</el-button>
+          <el-button v-show="scope.row.exceptionDetail" size="mini" type="text" icon="el-icon-view" @click="info(scope.row.exceptionDetail)">查看详情</el-button>
         </template>
       </el-table-column>
-      <el-table-column :show-overflow-tooltip="true" align="center" prop="time" width="100px" label="耗时(毫秒)" />
-      <el-table-column align="center" prop="isSuccess" width="80px" label="状态">
+      <el-table-column :show-overflow-tooltip="true" align="center" prop="time" width="95" label="耗时(毫秒)" />
+      <el-table-column align="center" prop="isSuccess" width="80" label="状态">
         <template slot-scope="scope">
-          <el-tag :type="scope.row.isSuccess ? 'success' : 'danger'">{{ scope.row.isSuccess ? '成功' : '失败' }}</el-tag>
+          <el-tag size="small" :type="scope.row.isSuccess ? 'success' : 'danger'">{{ scope.row.isSuccess ? '成功' : '失败' }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column :show-overflow-tooltip="true" prop="createTime" width="155px" label="创建日期" />
+      <el-table-column :show-overflow-tooltip="true" prop="createTime" width="165" label="创建日期" />
     </el-table>
-    <el-dialog :visible.sync="errorDialog" append-to-body title="异常详情" width="85%">
-      <pre>{{ errorInfo }}</pre>
+    <el-dialog :visible.sync="errorDialog" append-to-body title="异常详情" top="5vh" width="82%">
+      <pre class="error-stack">{{ errorInfo }}</pre>
     </el-dialog>
     <!--分页组件-->
     <div style="display: flex; justify-content: flex-end; margin-top: 12px;">
@@ -96,12 +96,20 @@ export default {
 }
 </script>
 
-<style scoped>
-  .java.hljs{
-    color: #444;
-    background: #ffffff !important;
-  }
- ::v-deep .el-dialog__body{
-    padding: 0 20px 10px 20px !important;
-  }
+<style lang="scss" scoped>
+.error-stack {
+  margin: 0;
+  padding: 14px 16px;
+  max-height: 68vh;
+  overflow: auto;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  color: #1e293b;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12.5px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
 </style>

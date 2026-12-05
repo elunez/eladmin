@@ -8,15 +8,15 @@
     <el-form size="small" label-width="80px">
       <!--表格渲染-->
       <el-table v-loading="loading" :data="data" style="width: 100%" @row-click="showRow">
-        <el-table-column width="30px">
+        <el-table-column width="42" align="center">
           <template slot-scope="scope">
             <el-radio v-model="radio" :label="scope.$index" />
           </template>
         </el-table-column>
-        <el-table-column prop="appName" label="应用名称" />
-        <el-table-column prop="ip" label="部署IP" />
-        <el-table-column prop="deployDate" label="部署时间" />
-        <el-table-column prop="deployUser" label="部署人员" />
+        <el-table-column :show-overflow-tooltip="true" prop="appName" min-width="150" label="应用名称" />
+        <el-table-column :show-overflow-tooltip="true" prop="ip" min-width="130" label="部署IP" />
+        <el-table-column :show-overflow-tooltip="true" prop="deployDate" width="165" label="部署时间" />
+        <el-table-column :show-overflow-tooltip="true" prop="deployUser" min-width="100" label="部署人员" />
       </el-table>
     </el-form>
     <div slot="footer" class="dialog-footer">

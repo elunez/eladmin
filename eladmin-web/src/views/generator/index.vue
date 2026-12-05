@@ -39,9 +39,9 @@
       <el-table-column type="selection" width="48" reserve-selection />
       <el-table-column :show-overflow-tooltip="true" prop="tableName" min-width="150" label="表名" />
       <el-table-column :show-overflow-tooltip="true" prop="engine" width="110" label="数据库引擎" />
-      <el-table-column :show-overflow-tooltip="true" prop="coding" width="145" label="字符编码集" />
+      <el-table-column :show-overflow-tooltip="true" prop="coding" width="155" label="字符编码集" />
       <el-table-column :show-overflow-tooltip="true" prop="remark" min-width="130" label="备注" />
-      <el-table-column :show-overflow-tooltip="true" prop="createTime" width="160" label="创建日期" />
+      <el-table-column :show-overflow-tooltip="true" prop="createTime" width="165" label="创建日期" />
       <el-table-column label="操作" width="195" align="center" fixed="right">
         <template slot-scope="scope">
           <div style="display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;">
