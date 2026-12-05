@@ -101,12 +101,12 @@ public class GeneratorController {
         }
         switch (type){
             // 生成代码
-            case 0: generatorService.generator(genConfigService.find(tableName), generatorService.getColumns(tableName));
+            case 0: generatorService.generator(genConfigService.find(tableName));
                     break;
             // 预览
-            case 1: return generatorService.preview(genConfigService.find(tableName), generatorService.getColumns(tableName));
+            case 1: return generatorService.preview(genConfigService.find(tableName));
             // 打包
-            case 2: generatorService.download(genConfigService.find(tableName), generatorService.getColumns(tableName), request, response);
+            case 2: generatorService.download(genConfigService.find(tableName), request, response);
                     break;
             default: throw new BadRequestException("没有这个选项");
         }

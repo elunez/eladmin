@@ -37,7 +37,7 @@ public class ColUtil {
     static String cloToJava(String type) {
         Configuration config = getConfig();
         assert config != null;
-        return config.getString(type, "unknowType");
+        return type == null ? null : config.getString(type);
     }
 
     /**

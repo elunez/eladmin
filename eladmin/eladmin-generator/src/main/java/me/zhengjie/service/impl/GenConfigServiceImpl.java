@@ -17,9 +17,12 @@ package me.zhengjie.service.impl;
 
 import lombok.RequiredArgsConstructor;
 import me.zhengjie.domain.GenConfig;
+import me.zhengjie.exception.BadRequestException;
 import me.zhengjie.repository.GenConfigRepository;
 import me.zhengjie.service.GenConfigService;
 import me.zhengjie.utils.GeneratorPaths;
+import me.zhengjie.utils.StringUtils;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 /**
@@ -33,13 +36,26 @@ public class GenConfigServiceImpl implements GenConfigService {
 
     private final GenConfigRepository genConfigRepository;
 
+    @Value("${generator.default-author:ELADMIN}")
+    private String defaultAuthor;
+
     @Override
     public GenConfig find(String tableName) {
         GeneratorPaths.validateTableName(tableName);
+        String comment = genConfigRepository.findTableComment(tableName)
+                .orElseThrow(() -> new BadRequestException("表 " + tableName + " 不存在"));
         GenConfig genConfig = genConfigRepository.findByTableName(tableName);
-        if(genConfig == null){
-            return new GenConfig(tableName);
+        if (genConfig != null) {
+            return genConfig;
         }
+        genConfig = new GenConfig(tableName);
+        genConfig.setApiAlias(StringUtils.defaultIfBlank(comment, tableName));
+        genConfig.setModuleName("eladmin-system");
+        genConfig.setPack("me.zhengjie.modules.generated");
+        genConfig.setPath("generated/" + tableName);
+        genConfig.setApiPath(GeneratorPaths.FRONTEND_API_PATH);
+        genConfig.setAuthor(defaultAuthor);
+        genConfig.setPrefix("");
         return genConfig;
     }
 

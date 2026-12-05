@@ -15,6 +15,8 @@
 
 前端路径填写相对于 `eladmin-web/src/views` 的目录，例如 `system/report`。旧配置中的绝对路径只用于提取 `src/views` 下的相对目录。页面生成到该目录的 `index.vue`，API 文件生成到 `eladmin-web/src/api`。ZIP 下载沿用相同的前后端目录结构。
 
+未配置的表可以直接预览和下载 ZIP。生成器默认使用表注释作为接口名称，注释为空时使用表名。后端模块为 `eladmin-system`，Java 包为 `me.zhengjie.modules.generated`，前端视图目录为 `generated/<表名>`。作者默认为 `ELADMIN`，可通过 `generator.default-author` 配置。生成到项目目录前需先保存生成配置。
+
 在线生成默认使用当前工作目录附近的 `eladmin` 后端项目和同级的 `eladmin-web`。项目位于其他位置时，可在服务端配置 `generator.backend-root` 和 `generator.frontend-root`。
 
 ## 工具管理权限

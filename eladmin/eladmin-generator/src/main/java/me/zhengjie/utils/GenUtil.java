@@ -150,6 +150,9 @@ public class GenUtil {
     // 获取模版数据
     private static Map<String, Object> getGenMap(List<ColumnInfo> columnInfos, GenConfig genConfig) {
         GeneratorPaths.validateConfig(genConfig);
+        if (columnInfos.stream().filter(column -> PK.equals(column.getKeyType())).count() != 1) {
+            throw new BadRequestException("表 " + genConfig.getTableName() + " 必须有且仅有一个主键字段");
+        }
         // 存储模版字段数据
         Map<String, Object> genMap = new HashMap<>(16);
         // 接口别名
@@ -218,6 +221,9 @@ public class GenUtil {
             listMap.put("columnKey", column.getKeyType());
             // 主键类型
             String colType = ColUtil.cloToJava(column.getColumnType());
+            if (colType == null) {
+                throw new BadRequestException("字段 " + columnName + " 的数据库类型不受支持：" + column.getColumnType());
+            }
             // 小写开头的字段名
             String changeColumnName = StringUtils.toCamelCase(columnName);
             // 大写开头的字段名

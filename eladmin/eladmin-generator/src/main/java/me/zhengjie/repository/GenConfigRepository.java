@@ -17,6 +17,10 @@ package me.zhengjie.repository;
 
 import me.zhengjie.domain.GenConfig;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.util.Optional;
 
 /**
  * @author Zheng Jie
@@ -30,4 +34,8 @@ public interface GenConfigRepository extends JpaRepository<GenConfig,Long> {
      * @return /
      */
     GenConfig findByTableName(String tableName);
+
+    @Query(value = "select coalesce(table_comment, '') from information_schema.tables " +
+            "where table_schema = database() and table_name = :tableName", nativeQuery = true)
+    Optional<String> findTableComment(@Param("tableName") String tableName);
 }

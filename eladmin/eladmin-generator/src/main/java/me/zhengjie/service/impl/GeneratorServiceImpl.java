@@ -68,7 +68,6 @@ public class GeneratorServiceImpl implements GeneratorService {
     @Value("${generator.frontend-root:}")
     private String frontendRoot;
 
-    private final String CONFIG_MESSAGE = "请先配置生成器";
     @Override
     public Object getTables() {
         // 使用预编译防止sql注入
@@ -106,12 +105,12 @@ public class GeneratorServiceImpl implements GeneratorService {
     @Override
     public List<ColumnInfo> getColumns(String tableName) {
         List<ColumnInfo> columnInfos = columnInfoRepository.findByTableNameOrderByIdAsc(tableName);
-        if (CollectionUtil.isNotEmpty(columnInfos)) {
-            return columnInfos;
-        } else {
-            columnInfos = query(tableName);
-            return columnInfoRepository.saveAll(columnInfos);
-        }
+        return CollectionUtil.isNotEmpty(columnInfos) ? columnInfos : columnInfoRepository.saveAll(query(tableName));
+    }
+
+    private List<ColumnInfo> getColumnsForRender(String tableName) {
+        List<ColumnInfo> columnInfos = columnInfoRepository.findByTableNameOrderByIdAsc(tableName);
+        return CollectionUtil.isNotEmpty(columnInfos) ? columnInfos : query(tableName);
     }
 
     @Override
@@ -177,12 +176,12 @@ public class GeneratorServiceImpl implements GeneratorService {
     }
 
     @Override
-    public void generator(GenConfig genConfig, List<ColumnInfo> columns) {
+    public void generator(GenConfig genConfig) {
         if (genConfig.getId() == null) {
-            throw new BadRequestException(CONFIG_MESSAGE);
+            throw new BadRequestException("请先保存生成配置");
         }
         try {
-            GenUtil.generatorCode(columns, genConfig, backendRoot, frontendRoot);
+            GenUtil.generatorCode(getColumnsForRender(genConfig.getTableName()), genConfig, backendRoot, frontendRoot);
         } catch (IOException | TemplateException e) {
             log.error(e.getMessage(), e);
             throw new BadRequestException("生成失败，请手动处理已生成的文件");
@@ -190,24 +189,18 @@ public class GeneratorServiceImpl implements GeneratorService {
     }
 
     @Override
-    public ResponseEntity<Object> preview(GenConfig genConfig, List<ColumnInfo> columns) {
-        if (genConfig.getId() == null) {
-            throw new BadRequestException(CONFIG_MESSAGE);
-        }
-        List<Map<String, Object>> genList = GenUtil.preview(columns, genConfig);
+    public ResponseEntity<Object> preview(GenConfig genConfig) {
+        List<Map<String, Object>> genList = GenUtil.preview(getColumnsForRender(genConfig.getTableName()), genConfig);
         return new ResponseEntity<>(genList, HttpStatus.OK);
     }
 
     @Override
-    public void download(GenConfig genConfig, List<ColumnInfo> columns, HttpServletRequest request, HttpServletResponse response) {
-        if (genConfig.getId() == null) {
-            throw new BadRequestException(CONFIG_MESSAGE);
-        }
+    public void download(GenConfig genConfig, HttpServletRequest request, HttpServletResponse response) {
         Path workspace = null;
         try {
             workspace = Files.createTempDirectory("eladmin-gen-");
             Path sources = Files.createDirectory(workspace.resolve("sources"));
-            GenUtil.download(columns, genConfig, sources);
+            GenUtil.download(getColumnsForRender(genConfig.getTableName()), genConfig, sources);
             Path archive = workspace.resolve("eladmin.zip");
             ZipUtil.zip(sources.toString(), archive.toString(), false);
             FileUtil.downloadFile(request, response, archive.toFile(), false);
