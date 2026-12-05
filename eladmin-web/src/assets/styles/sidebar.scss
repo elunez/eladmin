@@ -81,11 +81,11 @@
       line-height: 42px;
       margin: 3px 10px;
       border-radius: 8px;
-      font-size: 13.5px;
+      font-size: 14px;
       transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 
       > span {
-        line-height: 1;
+        line-height: 1.5;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -366,7 +366,7 @@
     margin: 2px 0;
     border-radius: 6px;
     padding: 0 14px !important;
-    font-size: 13.5px;
+    font-size: 14px;
     transition: background-color 0.18s ease, color 0.18s ease;
   }
 
