@@ -18,11 +18,17 @@ package vip.eladmin.modules.system.rest;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
-import vip.eladmin.modules.system.service.MonitorService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import vip.eladmin.annotation.Limit;
+import vip.eladmin.aspect.LimitType;
+import vip.eladmin.modules.system.domain.vo.RedisMonitorVo;
+import vip.eladmin.modules.system.domain.vo.ServerMonitorVo;
+import vip.eladmin.modules.system.service.MonitorService;
 
 /**
  * @author Zheng Jie
@@ -39,7 +45,16 @@ public class MonitorController {
     @GetMapping
     @ApiOperation("查询服务监控")
     @PreAuthorize("@el.check('monitor:list')")
-    public ResponseEntity<Object> queryMonitor(){
-        return new ResponseEntity<>(serverService.getServers(),HttpStatus.OK);
+    @Limit(key = "monitor", period = 60, count = 60, name = "查询服务监控", prefix = "limit", limitType = LimitType.IP)
+    public ResponseEntity<ServerMonitorVo> queryMonitor() {
+        return new ResponseEntity<>(serverService.getServers(), HttpStatus.OK);
+    }
+
+    @GetMapping("/redis")
+    @ApiOperation("查询缓存监控")
+    @PreAuthorize("@el.check('cache:list')")
+    @Limit(key = "monitor_redis", period = 60, count = 60, name = "查询缓存监控", prefix = "limit", limitType = LimitType.IP)
+    public ResponseEntity<RedisMonitorVo> queryRedisMonitor() {
+        return new ResponseEntity<>(serverService.getRedisInfo(), HttpStatus.OK);
     }
 }

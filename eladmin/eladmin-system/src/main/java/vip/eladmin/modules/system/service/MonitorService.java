@@ -15,7 +15,8 @@
  */
 package vip.eladmin.modules.system.service;
 
-import java.util.Map;
+import vip.eladmin.modules.system.domain.vo.RedisMonitorVo;
+import vip.eladmin.modules.system.domain.vo.ServerMonitorVo;
 
 /**
  * @author Zheng Jie
@@ -24,8 +25,16 @@ import java.util.Map;
 public interface MonitorService {
 
     /**
-    * 查询数据分页
-    * @return Map<String,Object>
-    */
-    Map<String,Object> getServers();
+     * 查询宿主机与 JVM 服务监控信息（复用短时快照缓存，避免高并发重复采样）
+     *
+     * @return ServerMonitorVo
+     */
+    ServerMonitorVo getServers();
+
+    /**
+     * 查询 Redis 缓存监控信息（复用短时快照缓存）
+     *
+     * @return RedisMonitorVo
+     */
+    RedisMonitorVo getRedisInfo();
 }
