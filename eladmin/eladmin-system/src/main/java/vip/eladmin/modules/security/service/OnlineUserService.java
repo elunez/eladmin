@@ -1,0 +1,165 @@
+/*
+ *  Copyright 2019-2025 Zheng Jie
+ *
+ *  Licensed under the Apache License, Version 2.0 (the "License");
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *  http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+package vip.eladmin.modules.security.service;
+
+import cn.hutool.crypto.digest.DigestUtil;
+import lombok.AllArgsConstructor;
+import vip.eladmin.exception.BadRequestException;
+import vip.eladmin.modules.security.config.SecurityProperties;
+import vip.eladmin.modules.security.security.TokenProvider;
+import vip.eladmin.modules.security.service.dto.JwtUserDto;
+import vip.eladmin.modules.security.service.dto.OnlineSession;
+import vip.eladmin.modules.security.service.dto.OnlineUserDto;
+import vip.eladmin.utils.FileUtil;
+import vip.eladmin.utils.PageResult;
+import vip.eladmin.utils.PageUtil;
+import vip.eladmin.utils.RedisUtils;
+import vip.eladmin.utils.StringUtils;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.*;
+import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
+
+/**
+ * @author Zheng Jie
+ * @date 2019年10月26日21:56:27
+ */
+@Service
+@AllArgsConstructor
+public class OnlineUserService {
+
+    private final SecurityProperties properties;
+    private final TokenProvider tokenProvider;
+    private final RedisUtils redisUtils;
+
+    /**
+     * 保存在线用户信息
+     * @param jwtUserDto /
+     * @param token /
+     * @param request /
+     */
+    public void save(JwtUserDto jwtUserDto, String token, HttpServletRequest request){
+        String dept = jwtUserDto.getUser().getDept() == null ? "" : jwtUserDto.getUser().getDept().getName();
+        String ip = StringUtils.getIp(request);
+        String sessionId = tokenProvider.getSessionId(token);
+        String browser = StringUtils.getBrowser(request);
+        String address = StringUtils.getCityInfo(ip);
+        OnlineUserDto user = new OnlineUserDto(sessionId, jwtUserDto.getUsername(), jwtUserDto.getUser().getNickName(),
+                dept, browser, ip, address, new Date());
+        OnlineSession session = new OnlineSession(user, DigestUtil.sha256Hex(token));
+        if (!redisUtils.set(tokenProvider.sessionKey(sessionId), session, properties.getTokenValidityInSeconds(), TimeUnit.MILLISECONDS)) {
+            throw new BadRequestException(HttpStatus.SERVICE_UNAVAILABLE, "无法保存在线会话，请稍后重试");
+        }
+    }
+
+    /**
+     * 查询全部数据
+     * @param username /
+     * @param pageable /
+     * @return /
+     */
+    public PageResult<OnlineUserDto> getAll(String username, Pageable pageable){
+        List<OnlineUserDto> onlineUserDtos = getAll(username);
+        return PageUtil.toPage(
+                PageUtil.paging(pageable.getPageNumber(),pageable.getPageSize(), onlineUserDtos),
+                onlineUserDtos.size()
+        );
+    }
+
+    /**
+     * 查询全部数据，不分页
+     * @param username /
+     * @return /
+     */
+    public List<OnlineUserDto> getAll(String username){
+        String prefix = tokenProvider.sessionKeyPrefix();
+        List<OnlineUserDto> users = new ArrayList<>();
+        for (String key : redisUtils.scan(prefix + "*")) {
+            if (!key.startsWith(prefix)) {
+                continue;
+            }
+            OnlineSession session = redisUtils.get(key, OnlineSession.class);
+            if (session == null || session.getUser() == null) {
+                continue;
+            }
+            OnlineUserDto user = session.getUser();
+            if (StringUtils.isBlank(username) || user.getUserName().contains(username)) {
+                users.add(user);
+            }
+        }
+        users.sort(Comparator.comparing(OnlineUserDto::getLoginTime).reversed());
+        return users;
+    }
+
+    public void logout(String token) {
+        String loginKey = tokenProvider.loginKey(token);
+        if (loginKey != null && matchesToken(loginKey, token)) {
+            redisUtils.del(loginKey);
+        }
+    }
+
+    public boolean matchesToken(String loginKey, String token) {
+        OnlineSession session = redisUtils.get(loginKey, OnlineSession.class);
+        String savedHash = session == null ? null : session.getTokenHash();
+        return savedHash != null && MessageDigest.isEqual(savedHash.getBytes(StandardCharsets.US_ASCII),
+                DigestUtil.sha256Hex(token).getBytes(StandardCharsets.US_ASCII));
+    }
+
+    public void kickOutSessions(Set<String> sessionIds) {
+        List<String> keys = sessionIds.stream().map(tokenProvider::sessionKey).collect(Collectors.toList());
+        keys.forEach(redisUtils::del);
+    }
+
+    /**
+     * 导出
+     * @param all /
+     * @param response /
+     * @throws IOException /
+     */
+    public void download(List<OnlineUserDto> all, HttpServletResponse response) throws IOException {
+        List<Map<String, Object>> list = new ArrayList<>();
+        for (OnlineUserDto user : all) {
+            Map<String,Object> map = new LinkedHashMap<>();
+            map.put("用户名", user.getUserName());
+            map.put("部门", user.getDept());
+            map.put("登录IP", user.getIp());
+            map.put("登录地点", user.getAddress());
+            map.put("浏览器", user.getBrowser());
+            map.put("登录日期", user.getLoginTime());
+            list.add(map);
+        }
+        FileUtil.downloadExcel(list, response);
+    }
+
+    public void kickOutForUsername(String username) {
+        if (StringUtils.isBlank(username)) {
+            return;
+        }
+        String prefix = tokenProvider.sessionKeyPrefix(username);
+        for (String key : redisUtils.scan(prefix + "*")) {
+            if (key.startsWith(prefix)) {
+                redisUtils.del(key);
+            }
+        }
+    }
+}

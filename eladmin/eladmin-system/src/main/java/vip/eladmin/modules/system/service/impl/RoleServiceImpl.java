@@ -1,0 +1,533 @@
+/*
+ *  Copyright 2019-2025 Zheng Jie
+ *
+ *  Licensed under the Apache License, Version 2.0 (the "License");
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *  http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+package vip.eladmin.modules.system.service.impl;
+
+import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.collection.CollectionUtil;
+import lombok.RequiredArgsConstructor;
+import vip.eladmin.exception.BadRequestException;
+import vip.eladmin.exception.EntityExistException;
+import vip.eladmin.modules.security.service.UserCacheManager;
+import vip.eladmin.modules.security.service.dto.AuthorityDto;
+import vip.eladmin.modules.system.domain.Dept;
+import vip.eladmin.modules.system.domain.Menu;
+import vip.eladmin.modules.system.domain.Role;
+import vip.eladmin.modules.system.domain.User;
+import vip.eladmin.modules.system.repository.DeptRepository;
+import vip.eladmin.modules.system.repository.MenuRepository;
+import vip.eladmin.modules.system.repository.RoleRepository;
+import vip.eladmin.modules.system.repository.UserRepository;
+import vip.eladmin.modules.system.service.RoleService;
+import vip.eladmin.modules.system.service.dto.MenuDto;
+import vip.eladmin.modules.system.service.dto.RoleDto;
+import vip.eladmin.modules.system.service.dto.RoleQueryCriteria;
+import vip.eladmin.modules.system.service.dto.RoleSmallDto;
+import vip.eladmin.modules.system.service.dto.UserDto;
+import vip.eladmin.modules.system.service.mapstruct.RoleMapper;
+import vip.eladmin.modules.system.service.mapstruct.RoleSmallMapper;
+import vip.eladmin.utils.*;
+import vip.eladmin.utils.enums.DataScopeEnum;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import javax.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.util.*;
+import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
+
+/**
+ * 角色业务服务实现
+ *
+ * @author Zheng Jie
+ * @date 2018-12-03
+ */
+@Service
+@RequiredArgsConstructor
+public class RoleServiceImpl implements RoleService {
+
+    private final RoleRepository roleRepository;
+    private final DeptRepository deptRepository;
+    private final MenuRepository menuRepository;
+    private final RoleMapper roleMapper;
+    private final RoleSmallMapper roleSmallMapper;
+    private final RedisUtils redisUtils;
+    private final UserRepository userRepository;
+    private final UserCacheManager userCacheManager;
+
+    /**
+     * 查询系统内全部角色（按 ID 升序）
+     *
+     * @return 全部角色 DTO 列表
+     */
+    @Override
+    public List<RoleDto> queryAll() {
+        Sort sort = Sort.by(Sort.Direction.ASC, "id");
+        List<Role> roles = roleRepository.findAll(sort);
+        List<RoleDto> dtos = roleMapper.toDto(roles);
+        enrichRoleDetails(roles, dtos);
+        return dtos;
+    }
+
+    /**
+     * 按条件查询全部角色并回填菜单、自定义部门及可分配角色详情
+     *
+     * @param criteria 查询条件
+     * @return 角色 DTO 列表
+     */
+    @Override
+    public List<RoleDto> queryAll(RoleQueryCriteria criteria) {
+        List<Role> roles = roleRepository.findAll((root, criteriaQuery, criteriaBuilder) -> QueryHelp.getPredicate(root, criteria, criteriaBuilder));
+        List<RoleDto> dtos = roleMapper.toDto(roles);
+        enrichRoleDetails(roles, dtos);
+        return dtos;
+    }
+
+    /**
+     * 按条件分页查询角色并回填角色明细
+     *
+     * @param criteria 查询条件
+     * @param pageable 分页与排序参数
+     * @return 分页结果
+     */
+    @Override
+    public PageResult<RoleDto> queryAll(RoleQueryCriteria criteria, Pageable pageable) {
+        Page<Role> page = roleRepository.findAll((root, criteriaQuery, criteriaBuilder) -> QueryHelp.getPredicate(root, criteria, criteriaBuilder), pageable);
+        List<Role> entities = page.getContent();
+        List<RoleDto> dtos = roleMapper.toDto(entities);
+        enrichRoleDetails(entities, dtos);
+        return PageUtil.toPage(dtos, page.getTotalElements());
+    }
+
+    /**
+     * 按角色 ID 查询详情（优先走 Redis 缓存）
+     *
+     * @param id 角色 ID
+     * @return 角色详情 DTO
+     */
+    @Override
+    public RoleDto findById(long id) {
+        String key = CacheKey.ROLE_ID + id;
+        RoleDto dto = redisUtils.get(key, RoleDto.class);
+        if (dto == null) {
+            Role role = roleRepository.findById(id).orElseGet(Role::new);
+            ValidationUtil.isNull(role.getId(), "Role", "id", id);
+            dto = roleMapper.toDto(role);
+            enrichRoleDetails(Collections.singletonList(role), Collections.singletonList(dto));
+            redisUtils.set(key, dto, 1, TimeUnit.DAYS);
+        }
+        return dto;
+    }
+
+    /**
+     * 一站式新增角色，校验名称唯一性、数据范围、自定义部门、可分配角色白名单及菜单权限并落库
+     *
+     * @param resources 待创建的角色信息
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void create(Role resources) {
+        if (roleRepository.findByName(resources.getName()) != null) {
+            throw new EntityExistException(Role.class, "name", resources.getName());
+        }
+        DataScopeEnum scopeEnum = DataScopeEnum.require(resources.getDataScope());
+        Set<Dept> customDepts = validateCustomDepts(scopeEnum, resources.getDeptIds());
+        Set<Long> assignableRoleIds = validateAssignableRoleIds(resources.getAssignableRoleIds());
+        Set<Menu> menus = resolveMenus(resources);
+
+        resources.setDataScope(scopeEnum.getCode());
+        resources.setAssignableRoleIdsRaw(Role.joinIdList(assignableRoleIds));
+        resources.setDepts(customDepts);
+        resources.setMenus(menus == null ? new LinkedHashSet<>() : menus);
+        roleRepository.save(resources);
+    }
+
+    /**
+     * 一站式更新角色基础信息、数据范围、自定义部门、可分配角色白名单及菜单权限，并清理相关缓存
+     *
+     * @param resources 待更新的角色信息
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void update(Role resources) {
+        Role role = roleRepository.findById(resources.getId()).orElse(null);
+        if (role == null) {
+            throw new BadRequestException("角色不存在");
+        }
+        Role role1 = roleRepository.findByName(resources.getName());
+        if (role1 != null && !role1.getId().equals(role.getId())) {
+            throw new EntityExistException(Role.class, "name", resources.getName());
+        }
+        DataScopeEnum scopeEnum = DataScopeEnum.require(resources.getDataScope());
+        Set<Dept> customDepts = validateCustomDepts(scopeEnum, resources.getDeptIds());
+        Set<Long> assignableRoleIds = validateAssignableRoleIds(resources.getAssignableRoleIds());
+        Set<Menu> menus = resolveMenus(resources);
+
+        role.setName(resources.getName());
+        role.setDataScope(scopeEnum.getCode());
+        role.setDescription(resources.getDescription());
+        if (resources.getAssignableRoleIds() != null) {
+            role.setAssignableRoleIdsRaw(Role.joinIdList(assignableRoleIds));
+        }
+        role.setDepts(customDepts);
+        if (menus != null) {
+            role.setMenus(menus);
+        }
+        roleRepository.save(role);
+        delCaches(role.getId(), null);
+    }
+
+    /**
+     * 解绑指定菜单与所有角色的关联记录
+     *
+     * @param menuId 菜单 ID
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void untiedMenu(Long menuId) {
+        roleRepository.untiedMenu(menuId);
+    }
+
+    /**
+     * 批量删除角色及其部门、菜单关联，并清理其他角色可分配白名单中的残留引用
+     *
+     * @param ids 待删除的角色 ID 集合
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void delete(Set<Long> ids) {
+        for (Long id : ids) {
+            delCaches(id, null);
+        }
+        List<Role> toDelete = roleRepository.findAllById(ids);
+        if (CollUtil.isNotEmpty(toDelete)) {
+            roleRepository.deleteAll(toDelete);
+            roleRepository.flush();
+        }
+        // 清理其他角色 assignable_role_ids 中指向被删角色的残留 ID
+        cleanDeletedRoleReferences(ids);
+    }
+
+    /**
+     * 扫描剩余角色的可分配白名单，移除指向已删除角色的残留 ID 并刷新缓存
+     *
+     * @param deletedIds 本次已删除的角色 ID 集合
+     */
+    private void cleanDeletedRoleReferences(Set<Long> deletedIds) {
+        List<Role> remainingRoles = roleRepository.findAll();
+        if (CollUtil.isEmpty(remainingRoles)) {
+            return;
+        }
+        for (Role other : remainingRoles) {
+            if (other == null || StringUtils.isBlank(other.getAssignableRoleIdsRaw())) {
+                continue;
+            }
+            Set<Long> existing = Role.parseIdList(other.getAssignableRoleIdsRaw());
+            if (existing.removeAll(deletedIds)) {
+                other.setAssignableRoleIdsRaw(Role.joinIdList(existing));
+                roleRepository.save(other);
+                delCaches(other.getId(), null);
+            }
+        }
+    }
+
+    /**
+     * 按用户 ID 查询其持有的角色摘要列表（带 Redis 缓存）
+     *
+     * @param userId 用户 ID
+     * @return 角色摘要列表
+     */
+    @Override
+    public List<RoleSmallDto> findByUsersId(Long userId) {
+        String key = CacheKey.ROLE_USER + userId;
+        List<RoleSmallDto> roles = redisUtils.getList(key, RoleSmallDto.class);
+        if (CollUtil.isEmpty(roles)) {
+            roles = roleSmallMapper.toDto(new ArrayList<>(roleRepository.findByUserId(userId)));
+            redisUtils.set(key, roles, 1, TimeUnit.DAYS);
+        }
+        return roles;
+    }
+
+    /**
+     * 汇总用户全部角色对应的菜单权限标识，用于 Spring Security 鉴权（超管返回 {@code admin}）
+     *
+     * @param user 目标用户 DTO
+     * @return 权限标识列表
+     */
+    @Override
+    public List<AuthorityDto> buildPermissions(UserDto user) {
+        String key = CacheKey.ROLE_AUTH + user.getId();
+        List<AuthorityDto> authorityDtos = redisUtils.getList(key, AuthorityDto.class);
+        if (CollUtil.isEmpty(authorityDtos)) {
+            Set<String> permissions = new HashSet<>();
+            if (Boolean.TRUE.equals(user.getIsAdmin())) {
+                permissions.add("admin");
+                return permissions.stream().map(AuthorityDto::new)
+                        .collect(Collectors.toList());
+            }
+            Set<Role> roles = roleRepository.findByUserId(user.getId());
+            permissions = roles.stream()
+                    .filter(role -> role.getMenus() != null)
+                    .flatMap(role -> role.getMenus().stream())
+                    .map(Menu::getPermission)
+                    .filter(StringUtils::isNotBlank)
+                    .collect(Collectors.toSet());
+            authorityDtos = permissions.stream().map(AuthorityDto::new)
+                    .collect(Collectors.toList());
+            redisUtils.set(key, authorityDtos, 1, TimeUnit.HOURS);
+        }
+        return authorityDtos;
+    }
+
+    /**
+     * 将角色列表导出为 Excel
+     *
+     * @param roles    待导出的角色 DTO 列表
+     * @param response HTTP 响应对象
+     * @throws IOException 写入响应流失败时抛出
+     */
+    @Override
+    public void download(List<RoleDto> roles, HttpServletResponse response) throws IOException {
+        List<Map<String, Object>> list = new ArrayList<>();
+        for (RoleDto role : roles) {
+            DataScopeEnum scopeEnum = DataScopeEnum.find(role.getDataScope());
+            Map<String, Object> map = new LinkedHashMap<>();
+            map.put("角色名称", role.getName());
+            map.put("数据权限", scopeEnum == null ? role.getDataScope() : scopeEnum.getLabel());
+            map.put("可分配角色", role.getAssignableRoleNames() == null ? "" : String.join("、", role.getAssignableRoleNames()));
+            map.put("描述", role.getDescription());
+            map.put("创建日期", role.getCreateTime());
+            list.add(map);
+        }
+        FileUtil.downloadExcel(list, response);
+    }
+
+    /**
+     * 删除角色前校验所选角色是否仍被用户绑定
+     *
+     * @param ids 待删除的角色 ID 集合
+     */
+    @Override
+    public void verification(Set<Long> ids) {
+        if (userRepository.countByRoles(ids) > 0) {
+            throw new BadRequestException("所选角色存在用户关联，请解除关联再试！");
+        }
+    }
+
+    /**
+     * 根据菜单 ID 列表查询关联角色
+     *
+     * @param menuIds 菜单 ID 列表
+     * @return 关联角色列表
+     */
+    @Override
+    public List<Role> findInMenuId(List<Long> menuIds) {
+        return roleRepository.findInMenuId(menuIds);
+    }
+
+    /**
+     * 批量回填角色 DTO 的 menuIds、deptIds、assignableRoleIds 及 assignableRoleNames。
+     * 每条角色分配独立的集合实例，避免 Fastjson2 ReferenceDetection 产生 $ref。
+     *
+     * @param entities 对应的 JPA 角色实体列表
+     * @param dtos     待回填的角色 DTO 列表
+     */
+    private void enrichRoleDetails(List<Role> entities, List<RoleDto> dtos) {
+        if (CollUtil.isEmpty(dtos)) {
+            return;
+        }
+        Map<Long, Role> entityById = new HashMap<>();
+        if (entities != null) {
+            for (Role entity : entities) {
+                if (entity != null && entity.getId() != null) {
+                    entityById.put(entity.getId(), entity);
+                }
+            }
+        }
+        Set<Long> roleIds = dtos.stream()
+                .map(RoleDto::getId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+        if (roleIds.isEmpty()) {
+            return;
+        }
+
+        Map<Long, Set<Long>> deptMap = new HashMap<>();
+        List<Object[]> deptPairs = roleRepository.findRoleDeptPairsByRoleIds(roleIds);
+        if (deptPairs != null) {
+            for (Object[] pair : deptPairs) {
+                if (pair != null && pair.length >= 2) {
+                    Long roleId = toLong(pair[0]);
+                    Long deptId = toLong(pair[1]);
+                    if (roleId != null && deptId != null) {
+                        deptMap.computeIfAbsent(roleId, k -> new LinkedHashSet<>()).add(deptId);
+                    }
+                }
+            }
+        }
+
+        Map<Long, String> roleNameMap = new HashMap<>();
+        List<Role> allRoles = roleRepository.findAll(Sort.by(Sort.Direction.ASC, "id"));
+        if (allRoles != null) {
+            for (Role item : allRoles) {
+                if (item != null && item.getId() != null) {
+                    roleNameMap.put(item.getId(), item.getName());
+                }
+            }
+        }
+
+        for (RoleDto dto : dtos) {
+            Set<Long> menuIds = new LinkedHashSet<>();
+            if (dto.getMenus() != null) {
+                dto.getMenus().stream()
+                        .filter(Objects::nonNull)
+                        .map(MenuDto::getId)
+                        .filter(Objects::nonNull)
+                        .forEach(menuIds::add);
+            }
+            dto.setMenuIds(menuIds);
+            dto.setDeptIds(new LinkedHashSet<>(deptMap.getOrDefault(dto.getId(), Collections.emptySet())));
+
+            Role entity = entityById.get(dto.getId());
+            Set<Long> targetRoleIds = entity == null
+                    ? new LinkedHashSet<>()
+                    : Role.parseIdList(entity.getAssignableRoleIdsRaw());
+            dto.setAssignableRoleIds(targetRoleIds);
+            List<String> targetRoleNames = new ArrayList<>();
+            for (Long targetId : targetRoleIds) {
+                String name = roleNameMap.get(targetId);
+                if (StringUtils.isNotBlank(name)) {
+                    targetRoleNames.add(name);
+                }
+            }
+            dto.setAssignableRoleNames(targetRoleNames);
+        }
+    }
+
+    /**
+     * 校验自定义数据范围下的部门 ID 集合并加载托管部门实体；非 {@link DataScopeEnum#CUSTOM} 时返回空集合
+     *
+     * @param scopeEnum 角色数据范围枚举
+     * @param deptIds   提交的自定义部门 ID 集合
+     * @return 校验通过的部门实体集合
+     */
+    private Set<Dept> validateCustomDepts(DataScopeEnum scopeEnum, Set<Long> deptIds) {
+        if (scopeEnum != DataScopeEnum.CUSTOM) {
+            return new LinkedHashSet<>();
+        }
+        if (deptIds == null || deptIds.isEmpty() || deptIds.stream().anyMatch(Objects::isNull)) {
+            throw new BadRequestException("自定义数据权限必须至少选择一个有效部门");
+        }
+        Set<Long> cleanDeptIds = new LinkedHashSet<>(deptIds);
+        List<Dept> existingDepts = deptRepository.findAllById(cleanDeptIds);
+        if (existingDepts == null || existingDepts.size() != cleanDeptIds.size()) {
+            throw new BadRequestException("自定义数据权限包含不存在的部门");
+        }
+        return new LinkedHashSet<>(existingDepts);
+    }
+
+    /**
+     * 校验可分配角色白名单 ID 集合无空值且均存在于数据库
+     *
+     * @param assignableRoleIds 提交的可分配角色 ID 集合
+     * @return 去重校验后的角色 ID 集合
+     */
+    private Set<Long> validateAssignableRoleIds(Set<Long> assignableRoleIds) {
+        if (assignableRoleIds == null || assignableRoleIds.isEmpty()) {
+            return Collections.emptySet();
+        }
+        if (assignableRoleIds.stream().anyMatch(Objects::isNull)) {
+            throw new BadRequestException("可分配角色白名单包含无效的角色ID");
+        }
+        Set<Long> cleanIds = new LinkedHashSet<>(assignableRoleIds);
+        List<Role> existingRoles = roleRepository.findAllById(cleanIds);
+        if (existingRoles == null || existingRoles.size() != cleanIds.size()) {
+            throw new BadRequestException("可分配角色白名单包含不存在的角色");
+        }
+        return cleanIds;
+    }
+
+    /**
+     * 解析并校验角色提交的菜单集合：优先使用 {@code menuIds}，未传时回退读取 {@code menus}
+     *
+     * @param resources 角色请求体
+     * @return 校验通过的托管菜单实体集合；若两字段均未传则返回 {@code null}（更新时表示不修改菜单）
+     */
+    private Set<Menu> resolveMenus(Role resources) {
+        Set<Long> targetMenuIds = null;
+        if (resources.getMenuIds() != null) {
+            if (resources.getMenuIds().stream().anyMatch(Objects::isNull)) {
+                throw new BadRequestException("菜单权限包含无效的菜单ID");
+            }
+            targetMenuIds = new LinkedHashSet<>(resources.getMenuIds());
+        } else if (resources.getMenus() != null) {
+            targetMenuIds = new LinkedHashSet<>();
+            for (Menu menu : resources.getMenus()) {
+                if (menu == null || menu.getId() == null) {
+                    throw new BadRequestException("菜单权限包含无效的菜单ID");
+                }
+                targetMenuIds.add(menu.getId());
+            }
+        }
+        if (targetMenuIds == null) {
+            return null;
+        }
+        if (targetMenuIds.isEmpty()) {
+            return new LinkedHashSet<>();
+        }
+        List<Menu> existingMenus = menuRepository.findAllById(targetMenuIds);
+        if (existingMenus == null || existingMenus.size() != targetMenuIds.size()) {
+            throw new BadRequestException("菜单权限包含不存在的菜单");
+        }
+        return new LinkedHashSet<>(existingMenus);
+    }
+
+    /**
+     * 将数据库查询返回的主键值安全转换为 {@link Long}
+     *
+     * @param val 原始列值
+     * @return 转换后的长整型值，{@code null} 时返回 {@code null}
+     */
+    private Long toLong(Object val) {
+        if (val == null) {
+            return null;
+        }
+        if (val instanceof Number) {
+            return ((Number) val).longValue();
+        }
+        return Long.valueOf(val.toString());
+    }
+
+    /**
+     * 清理指定角色及受其影响用户的权限、菜单和角色缓存
+     *
+     * @param id    角色 ID
+     * @param users 已知关联用户列表；为空时自动按角色 ID 查询
+     */
+    public void delCaches(Long id, List<User> users) {
+        users = CollectionUtil.isEmpty(users) ? userRepository.findByRoleId(id) : users;
+        if (CollectionUtil.isNotEmpty(users)) {
+            users.forEach(item -> userCacheManager.cleanUserCache(item.getUsername()));
+            Set<Long> userIds = users.stream().map(User::getId).collect(Collectors.toSet());
+            redisUtils.delByKeys(CacheKey.MENU_USER, userIds);
+            redisUtils.delByKeys(CacheKey.ROLE_AUTH, userIds);
+            redisUtils.delByKeys(CacheKey.ROLE_USER, userIds);
+        }
+        redisUtils.del(CacheKey.ROLE_ID + id);
+    }
+}

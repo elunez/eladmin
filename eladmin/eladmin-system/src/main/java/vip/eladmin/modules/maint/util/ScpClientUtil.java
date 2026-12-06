@@ -1,0 +1,96 @@
+/*
+ *  Copyright 2019-2025 Zheng Jie
+ *
+ *  Licensed under the Apache License, Version 2.0 (the "License");
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *  http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+package vip.eladmin.modules.maint.util;
+
+import ch.ethz.ssh2.Connection;
+import ch.ethz.ssh2.SCPClient;
+import vip.eladmin.exception.BadRequestException;
+import vip.eladmin.utils.StringUtils;
+
+import java.io.IOException;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
+/**
+ * 远程执行linux命令
+ * @author ZhangHouYing
+ * @date 2019-08-10 10:06
+ */
+public class ScpClientUtil {
+
+	private final String ip;
+	private final int port;
+	private final String username;
+	private final String password;
+
+	public ScpClientUtil(String ip, int port, String username, String password) {
+		this.ip = ip;
+		this.port = port;
+		this.username = username;
+		this.password = password;
+	}
+
+	public void getFile(String remoteFile, String localTargetDirectory) {
+		Connection conn = new Connection(ip, port);
+		try {
+			conn.connect();
+			boolean isAuthenticated = conn.authenticateWithPassword(username, password);
+			if (!isAuthenticated) {
+				System.err.println("authentication failed");
+			}
+			SCPClient client = new SCPClient(conn);
+			client.get(remoteFile, localTargetDirectory);
+		} catch (IOException ex) {
+			Logger.getLogger(SCPClient.class.getName()).log(Level.SEVERE, null, ex);
+		}finally{
+			conn.close();
+		}
+	}
+
+	public void putFile(String localFile, String remoteTargetDirectory) {
+		putFile(localFile, null, remoteTargetDirectory);
+	}
+
+	public void putFile(String localFile, String remoteFileName, String remoteTargetDirectory) {
+		putFile(localFile, remoteFileName, remoteTargetDirectory,null);
+	}
+
+	public void putFile(String localFile, String remoteFileName, String remoteTargetDirectory, String mode) {
+		String directoryArgument = DeployFilePaths.shellArgument(DeployFilePaths.directory(remoteTargetDirectory));
+		Connection conn = new Connection(ip, port);
+		try {
+			conn.connect();
+			if (!conn.authenticateWithPassword(username, password)) {
+				throw new BadRequestException("上传文件失败，服务器认证未通过");
+			}
+			SCPClient client = new SCPClient(conn);
+			if (StringUtils.isBlank(mode)) {
+				mode = "0600";
+			}
+			// SCP 库会把目录参数拼接到远程命令中。
+			if (remoteFileName == null) {
+				client.put(localFile, directoryArgument);
+			} else {
+				client.put(localFile, remoteFileName, directoryArgument, mode);
+			}
+		} catch (IOException ex) {
+			Logger.getLogger(ScpClientUtil.class.getName()).log(Level.SEVERE, "上传部署文件失败", ex);
+			throw new BadRequestException("上传部署文件失败");
+		} finally {
+			conn.close();
+		}
+	}
+}

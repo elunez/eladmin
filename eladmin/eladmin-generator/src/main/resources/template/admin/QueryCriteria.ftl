@@ -26,7 +26,7 @@ import java.math.BigDecimal;
 import java.util.List;
 </#if>
 <#if queryColumns??>
-import me.zhengjie.annotation.Query;
+import vip.eladmin.annotation.Query;
 </#if>
 import io.swagger.annotations.ApiModelProperty;
 

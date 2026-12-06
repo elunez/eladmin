@@ -134,8 +134,8 @@
               </el-col>
               <el-col :xs="24" :md="12">
                 <el-form-item label="项目包名" prop="pack">
-                  <el-input v-model="form.pack" placeholder="例如：me.zhengjie.modules.system" />
-                  <div class="config-hint">项目包的名称，如：me.zhengjie</div>
+                  <el-input v-model="form.pack" placeholder="例如：vip.eladmin.modules.system" />
+                  <div class="config-hint">项目包的名称，如：vip.eladmin</div>
                 </el-form-item>
               </el-col>
               <el-col :xs="24" :md="12">
