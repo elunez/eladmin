@@ -20,6 +20,7 @@ import lombok.Getter;
 import lombok.Setter;
 import vip.eladmin.base.BaseEntity;
 import javax.persistence.*;
+import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
 import java.io.Serializable;
 
@@ -45,12 +46,22 @@ public class DictDetail extends BaseEntity implements Serializable {
     @ApiModelProperty(value = "字典", hidden = true)
     private Dict dict;
 
+    @NotBlank
     @ApiModelProperty(value = "字典标签")
     private String label;
 
+    @NotBlank
     @ApiModelProperty(value = "字典值")
     private String value;
 
+    @Column(name = "tag_type", length = 32)
+    @ApiModelProperty(value = "标签样式")
+    private String tagType;
+
     @ApiModelProperty(value = "排序")
     private Integer dictSort = 999;
+
+    @Column(nullable = false)
+    @ApiModelProperty(value = "状态：1启用、0停用")
+    private Boolean enabled = true;
 }

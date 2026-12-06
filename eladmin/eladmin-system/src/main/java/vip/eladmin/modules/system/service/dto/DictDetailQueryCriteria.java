@@ -33,4 +33,8 @@ public class DictDetailQueryCriteria {
     @ApiModelProperty(value = "字典名称")
     @Query(propName = "name",joinName = "dict")
     private String dictName;
+
+    @ApiModelProperty(value = "状态")
+    @Query
+    private Boolean enabled;
 }

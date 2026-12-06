@@ -54,7 +54,7 @@ public class DictDetailController {
     @ApiOperation("查询字典详情")
     @GetMapping
     public ResponseEntity<PageResult<DictDetailDto>> queryDictDetail(DictDetailQueryCriteria criteria,
-            @AllowedSortFields({"id", "createTime", "updateTime", "label", "value", "dictSort", "dict.id",
+            @AllowedSortFields({"id", "createTime", "updateTime", "label", "value", "dictSort", "enabled", "dict.id",
                     "dict.name"})
             @PageableDefault(sort = {"dictSort"}, direction = Sort.Direction.ASC) Pageable pageable){
         return new ResponseEntity<>(dictDetailService.queryAll(criteria,pageable),HttpStatus.OK);
@@ -66,7 +66,10 @@ public class DictDetailController {
         String[] names = dictName.split("[,，]");
         Map<String, List<DictDetailDto>> dictMap = new HashMap<>(16);
         for (String name : names) {
-            dictMap.put(name, dictDetailService.getDictByName(name));
+            String trimmed = name.trim();
+            if (!trimmed.isEmpty()) {
+                dictMap.put(trimmed, dictDetailService.getDictByName(trimmed));
+            }
         }
         return new ResponseEntity<>(dictMap, HttpStatus.OK);
     }

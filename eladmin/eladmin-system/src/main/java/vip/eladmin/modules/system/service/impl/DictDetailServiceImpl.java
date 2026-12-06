@@ -17,6 +17,8 @@ package vip.eladmin.modules.system.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
 import lombok.RequiredArgsConstructor;
+import vip.eladmin.exception.BadRequestException;
+import vip.eladmin.exception.EntityExistException;
 import vip.eladmin.utils.PageResult;
 import vip.eladmin.modules.system.domain.Dict;
 import vip.eladmin.modules.system.domain.DictDetail;
@@ -31,7 +33,10 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -41,6 +46,9 @@ import java.util.concurrent.TimeUnit;
 @Service
 @RequiredArgsConstructor
 public class DictDetailServiceImpl implements DictDetailService {
+
+    private static final Set<String> ALLOWED_TAG_TYPES = new HashSet<>(
+            Arrays.asList("primary", "success", "warning", "danger", "info"));
 
     private final DictRepository dictRepository;
     private final DictDetailRepository dictDetailRepository;
@@ -56,20 +64,62 @@ public class DictDetailServiceImpl implements DictDetailService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void create(DictDetail resources) {
+        if (resources.getDict() == null || resources.getDict().getId() == null) {
+            throw new BadRequestException("所属字典不能为空");
+        }
+        Dict dict = dictRepository.findById(resources.getDict().getId()).orElseGet(Dict::new);
+        ValidationUtil.isNull(dict.getId(), "Dict", "id", resources.getDict().getId());
+
+        String label = normalizeRequired(resources.getLabel(), "字典标签不能为空");
+        String value = normalizeRequired(resources.getValue(), "字典值不能为空");
+        if (dictDetailRepository.findByDictIdAndValue(dict.getId(), value) != null) {
+            throw new EntityExistException(DictDetail.class, "value", value);
+        }
+
+        resources.setDict(dict);
+        resources.setLabel(label);
+        resources.setValue(value);
+        resources.setTagType(normalizeTagType(resources.getTagType()));
+        if (resources.getDictSort() == null) {
+            resources.setDictSort(999);
+        }
+        if (resources.getEnabled() == null) {
+            resources.setEnabled(Boolean.TRUE);
+        }
         dictDetailRepository.save(resources);
         // 清理缓存
-        delCaches(resources);
+        delCacheByDictName(dict.getName());
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void update(DictDetail resources) {
         DictDetail dictDetail = dictDetailRepository.findById(resources.getId()).orElseGet(DictDetail::new);
-        ValidationUtil.isNull( dictDetail.getId(),"DictDetail","id",resources.getId());
-        resources.setId(dictDetail.getId());
-        dictDetailRepository.save(resources);
+        ValidationUtil.isNull(dictDetail.getId(), "DictDetail", "id", resources.getId());
+        Dict dict = dictDetail.getDict();
+        if (dict == null || dict.getId() == null) {
+            throw new BadRequestException("所属字典不存在");
+        }
+
+        String label = normalizeRequired(resources.getLabel(), "字典标签不能为空");
+        String value = normalizeRequired(resources.getValue(), "字典值不能为空");
+        DictDetail existing = dictDetailRepository.findByDictIdAndValue(dict.getId(), value);
+        if (existing != null && !existing.getId().equals(dictDetail.getId())) {
+            throw new EntityExistException(DictDetail.class, "value", value);
+        }
+
+        dictDetail.setLabel(label);
+        dictDetail.setValue(value);
+        dictDetail.setTagType(normalizeTagType(resources.getTagType()));
+        if (resources.getDictSort() != null) {
+            dictDetail.setDictSort(resources.getDictSort());
+        }
+        if (resources.getEnabled() != null) {
+            dictDetail.setEnabled(resources.getEnabled());
+        }
+        dictDetailRepository.save(dictDetail);
         // 清理缓存
-        delCaches(resources);
+        delCacheByDictName(dict.getName());
     }
 
     @Override
@@ -77,7 +127,7 @@ public class DictDetailServiceImpl implements DictDetailService {
         String key = CacheKey.DICT_NAME + name;
         List<DictDetail> dictDetails = redisUtils.getList(key, DictDetail.class);
         if(CollUtil.isEmpty(dictDetails)){
-            dictDetails = dictDetailRepository.findByDictName(name);
+            dictDetails = dictDetailRepository.findByDictNameOrderByDictSortAscIdAsc(name);
             redisUtils.set(key, dictDetails, 1 , TimeUnit.DAYS);
         }
         return dictDetailMapper.toDto(dictDetails);
@@ -86,14 +136,46 @@ public class DictDetailServiceImpl implements DictDetailService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void delete(Long id) {
-        DictDetail dictDetail = dictDetailRepository.findById(id).orElseGet(DictDetail::new);
+        DictDetail dictDetail = dictDetailRepository.findById(id).orElse(null);
+        if (dictDetail == null) {
+            return;
+        }
         // 清理缓存
         delCaches(dictDetail);
         dictDetailRepository.deleteById(id);
     }
 
+    private String normalizeRequired(String text, String message) {
+        if (StringUtils.isBlank(text)) {
+            throw new BadRequestException(message);
+        }
+        return text.trim();
+    }
+
+    private String normalizeTagType(String tagType) {
+        if (StringUtils.isBlank(tagType)) {
+            return null;
+        }
+        String normalized = tagType.trim().toLowerCase();
+        if (!ALLOWED_TAG_TYPES.contains(normalized)) {
+            throw new BadRequestException("不支持的标签样式：" + tagType);
+        }
+        return normalized;
+    }
+
     public void delCaches(DictDetail dictDetail){
-        Dict dict = dictRepository.findById(dictDetail.getDict().getId()).orElseGet(Dict::new);
-        redisUtils.del(CacheKey.DICT_NAME + dict.getName());
+        if (dictDetail == null || dictDetail.getDict() == null || dictDetail.getDict().getId() == null) {
+            return;
+        }
+        Dict dict = dictRepository.findById(dictDetail.getDict().getId()).orElse(null);
+        if (dict != null) {
+            delCacheByDictName(dict.getName());
+        }
+    }
+
+    private void delCacheByDictName(String dictName) {
+        if (StringUtils.isNotBlank(dictName)) {
+            redisUtils.del(CacheKey.DICT_NAME + dictName);
+        }
     }
 }

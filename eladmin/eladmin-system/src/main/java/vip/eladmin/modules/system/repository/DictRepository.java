@@ -40,4 +40,11 @@ public interface DictRepository extends JpaRepository<Dict, Long>, JpaSpecificat
      * @return /
      */
     List<Dict> findByIdIn(Set<Long> ids);
+
+    /**
+     * 按字典编码查询
+     * @param name 字典编码
+     * @return 字典实体
+     */
+    Dict findByName(String name);
 }

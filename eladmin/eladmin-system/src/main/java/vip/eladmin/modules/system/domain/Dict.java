@@ -18,6 +18,7 @@ package vip.eladmin.modules.system.domain;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.BatchSize;
 import vip.eladmin.base.BaseEntity;
 import javax.persistence.*;
 import javax.validation.constraints.NotBlank;
@@ -43,6 +44,8 @@ public class Dict extends BaseEntity implements Serializable {
     private Long id;
 
     @OneToMany(mappedBy = "dict",cascade={CascadeType.PERSIST,CascadeType.REMOVE})
+    @OrderBy("dictSort ASC, id ASC")
+    @BatchSize(size = 50)
     private List<DictDetail> dictDetails;
 
     @NotBlank

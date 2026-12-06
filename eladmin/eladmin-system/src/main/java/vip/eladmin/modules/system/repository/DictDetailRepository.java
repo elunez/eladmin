@@ -28,9 +28,17 @@ import java.util.List;
 public interface DictDetailRepository extends JpaRepository<DictDetail, Long>, JpaSpecificationExecutor<DictDetail> {
 
     /**
-     * 根据字典名称查询
-     * @param name /
-     * @return /
+     * 根据字典名称查询并按排序号升序返回
+     * @param name 字典编码
+     * @return 字典详情列表
      */
-    List<DictDetail> findByDictName(String name);
+    List<DictDetail> findByDictNameOrderByDictSortAscIdAsc(String name);
+
+    /**
+     * 按字典ID和字典值查询，用于唯一性校验
+     * @param dictId 字典ID
+     * @param value 字典值
+     * @return 字典详情
+     */
+    DictDetail findByDictIdAndValue(Long dictId, String value);
 }

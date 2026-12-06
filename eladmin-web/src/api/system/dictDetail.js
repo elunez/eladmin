@@ -15,9 +15,7 @@ export function get(dictName) {
 
 export function getDictMap(dictName) {
   const params = {
-    dictName,
-    page: 0,
-    size: 9999
+    dictName
   }
   return request({
     url: 'api/dictDetail/map',

@@ -651,6 +651,22 @@ body .vue-treeselect {
   }
 }
 
+// 抽屉与弹窗视觉对齐
+.el-drawer {
+  box-shadow: -8px 0 28px rgba(15, 23, 42, 0.12);
+
+  .el-drawer__header {
+    margin-bottom: 0;
+    padding: 16px 24px;
+    border-bottom: 1px solid #f0f2f5;
+    color: #1f2937;
+  }
+
+  .el-drawer__body {
+    overflow-y: auto;
+  }
+}
+
 // 卡片与浮层圆角
 .el-card {
   border-radius: 8px;
