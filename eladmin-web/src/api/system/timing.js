@@ -1,5 +1,16 @@
 import request from '@/utils/request'
 
+export function getAll() {
+  return request({
+    url: 'api/jobs',
+    method: 'get',
+    params: {
+      page: 0,
+      size: 1000
+    }
+  })
+}
+
 export function add(data) {
   return request({
     url: 'api/jobs',
@@ -38,4 +49,4 @@ export function execution(id) {
   })
 }
 
-export default { del, updateIsPause, execution, add, edit }
+export default { getAll, del, updateIsPause, execution, add, edit }

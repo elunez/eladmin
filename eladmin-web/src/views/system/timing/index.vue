@@ -52,8 +52,27 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="子任务ID">
-              <el-input v-model="form.subTask" placeholder="多个用逗号隔开，按顺序执行" />
+            <el-form-item label="子任务">
+              <el-select
+                v-model="subTaskIds"
+                multiple
+                clearable
+                filterable
+                style="width: 100%"
+                placeholder="可选，按选择顺序执行"
+              >
+                <el-option
+                  v-for="item in subTaskOptions"
+                  :key="item.id"
+                  :label="item.jobName"
+                  :value="String(item.id)"
+                >
+                  <span class="subtask-option-row">
+                    <span class="subtask-option-name">{{ item.jobName }}</span>
+                    <span class="subtask-option-meta">{{ item.beanName }}.{{ item.methodName }}</span>
+                  </span>
+                </el-option>
+              </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="12">
@@ -98,7 +117,6 @@
     <el-table ref="table" v-loading="crud.loading" :data="crud.data" style="width: 100%;" @selection-change="crud.selectionChangeHandler">
       <el-table-column :selectable="checkboxT" type="selection" width="48" />
       <el-table-column type="index" :index="crud.getRowIndex" label="序号" width="72" />
-      <el-table-column :show-overflow-tooltip="true" prop="id" width="72" label="任务ID" />
       <el-table-column :show-overflow-tooltip="true" prop="jobName" min-width="110" label="任务名称" />
       <el-table-column :show-overflow-tooltip="true" prop="beanName" min-width="100" label="Bean名称" />
       <el-table-column :show-overflow-tooltip="true" prop="methodName" min-width="95" label="执行方法" />
@@ -164,6 +182,8 @@ export default {
   data() {
     return {
       delLoading: false,
+      allJobs: [],
+      subTaskIds: [],
       permission: {
         add: ['admin', 'timing:add'],
         edit: ['admin', 'timing:edit'],
@@ -191,7 +211,37 @@ export default {
       }
     }
   },
+  computed: {
+    subTaskOptions() {
+      const currentId = this.form && this.form.id != null ? String(this.form.id) : null
+      return this.allJobs.filter(item => item && item.id != null && String(item.id) !== currentId)
+    }
+  },
   methods: {
+    loadSubTaskOptions() {
+      crudJob.getAll().then(res => {
+        this.allJobs = (res && Array.isArray(res.content)) ? res.content : []
+      }).catch(() => {
+        this.allJobs = Array.isArray(this.crud.data) ? this.crud.data : []
+      })
+    },
+    parseSubTaskIds(subTask, currentId) {
+      if (!subTask) {
+        return []
+      }
+      const selfId = currentId != null ? String(currentId) : null
+      return String(subTask)
+        .split(/[,，]/)
+        .map(item => item.trim())
+        .filter(item => item && item !== selfId)
+    },
+    [CRUD.HOOK.beforeToCU](crud, form) {
+      this.subTaskIds = this.parseSubTaskIds(form.subTask, form.id)
+      this.loadSubTaskOptions()
+    },
+    [CRUD.HOOK.beforeSubmit](crud) {
+      crud.form.subTask = this.subTaskIds.length > 0 ? this.subTaskIds.join(',') : null
+    },
     // 执行
     execute(id) {
       crudJob.execution(id).then(res => {
@@ -239,3 +289,27 @@ export default {
   }
 }
 </script>
+
+<style rel="stylesheet/scss" lang="scss" scoped>
+.subtask-option-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 12px;
+  vertical-align: top;
+}
+
+.subtask-option-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.subtask-option-meta {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: #94a3b8;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+</style>
