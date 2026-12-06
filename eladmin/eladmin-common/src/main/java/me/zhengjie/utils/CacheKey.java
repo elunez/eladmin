@@ -28,11 +28,6 @@ public interface CacheKey {
     String USER_ID = "user::id:";
 
     /**
-     * 数据
-     */
-    String DATA_USER = "data::user:";
-
-    /**
      * 菜单
      */
     String MENU_ID = "menu::id:";

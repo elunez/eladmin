@@ -17,7 +17,9 @@ package me.zhengjie.modules.system.service.dto;
 
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
+import me.zhengjie.annotation.DataScope;
 import me.zhengjie.annotation.Query;
+import me.zhengjie.modules.system.service.DataScopePermissions;
 import java.io.Serializable;
 import java.sql.Timestamp;
 import java.util.HashSet;
@@ -25,10 +27,19 @@ import java.util.List;
 import java.util.Set;
 
 /**
+ * 用户查询条件（通过 {@link DataScope} 自动按 {@code user:list} 数据权限过滤）
+ *
  * @author Zheng Jie
  * @date 2018-11-23
  */
 @Data
+@DataScope(
+        permission = DataScopePermissions.USER_LIST,
+        deptJoin = "dept",
+        deptField = "id",
+        userField = "id",
+        selfMatch = DataScope.SelfMatchType.USER_ID
+)
 public class UserQueryCriteria implements Serializable {
 
     @Query

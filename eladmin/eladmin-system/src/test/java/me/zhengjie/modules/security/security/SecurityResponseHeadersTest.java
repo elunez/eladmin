@@ -11,9 +11,7 @@ import me.zhengjie.modules.security.rest.AuthController;
 import me.zhengjie.modules.security.service.OnlineUserService;
 import me.zhengjie.modules.security.service.UserDetailsServiceImpl;
 import me.zhengjie.modules.system.rest.UserController;
-import me.zhengjie.modules.system.service.DataService;
-import me.zhengjie.modules.system.service.DeptService;
-import me.zhengjie.modules.system.service.RoleService;
+import me.zhengjie.modules.system.service.AuthorizationService;
 import me.zhengjie.modules.system.service.UserService;
 import me.zhengjie.modules.system.service.VerifyService;
 import me.zhengjie.utils.FileUtil;
@@ -83,13 +81,7 @@ class SecurityResponseHeadersTest {
     private UserService userService;
 
     @MockBean
-    private DataService dataService;
-
-    @MockBean
-    private DeptService deptService;
-
-    @MockBean
-    private RoleService roleService;
+    private AuthorizationService authorizationService;
 
     @MockBean
     private VerifyService verifyService;
@@ -101,7 +93,7 @@ class SecurityResponseHeadersTest {
 
     @BeforeEach
     void configureMvc() {
-        when(authority.check("user:edit")).thenReturn(true);
+        when(authority.check("user:resetPwd")).thenReturn(true);
         when(userService.resetPwd(Collections.singleton(1L))).thenReturn(Collections.emptyList());
         mvc = MockMvcBuilders.webAppContextSetup(context)
                 .addFilters(context.getBean("springSecurityFilterChain", Filter.class))

@@ -17,37 +17,65 @@ package me.zhengjie.utils.enums;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;
+import me.zhengjie.exception.BadRequestException;
 
 /**
- * <p>
- * 数据权限枚举
- * </p>
+ * 操作级数据权限范围枚举
+ *
  * @author Zheng Jie
- * @date 2020-05-07
  */
 @Getter
 @AllArgsConstructor
 public enum DataScopeEnum {
 
-    /* 全部的数据权限 */
-    ALL("全部", "全部的数据权限"),
+    /* 全部数据权限 */
+    ALL("ALL", "全部", "可访问全部数据"),
 
-    /* 自己部门的数据权限 */
-    THIS_LEVEL("本级", "自己部门的数据权限"),
+    /* 本部门及以下数据权限 */
+    DEPT_AND_CHILD("DEPT_AND_CHILD", "本部门及以下", "可访问本部门及所有下属部门数据"),
 
-    /* 自定义的数据权限 */
-    CUSTOMIZE("自定义", "自定义的数据权限");
+    /* 仅本部门数据权限 */
+    DEPT("DEPT", "仅本部门", "仅可访问本人所属部门数据"),
 
-    private final String value;
+    /* 自定义部门数据权限 */
+    CUSTOM("CUSTOM", "自定义部门", "按明确勾选的部门范围访问"),
+
+    /* 仅本人数据权限 */
+    SELF("SELF", "仅本人", "仅可访问与本人直接关联的数据");
+
+    private final String code;
+    private final String label;
     private final String description;
 
-    public static DataScopeEnum find(String val) {
+    /**
+     * 按范围编码查找枚举项
+     *
+     * @param code 范围编码（ALL/DEPT_AND_CHILD/DEPT/CUSTOM/SELF）
+     * @return 匹配的枚举项，不存在时返回 null
+     */
+    public static DataScopeEnum find(String code) {
+        if (code == null) {
+            return null;
+        }
         for (DataScopeEnum dataScopeEnum : DataScopeEnum.values()) {
-            if (dataScopeEnum.getValue().equals(val)) {
+            if (dataScopeEnum.getCode().equals(code)) {
                 return dataScopeEnum;
             }
         }
         return null;
     }
 
+    /**
+     * 按范围编码获取枚举项，非法编码直接抛出业务异常
+     *
+     * @param code 范围编码
+     * @return 匹配的枚举项
+     */
+    public static DataScopeEnum require(String code) {
+        DataScopeEnum dataScopeEnum = find(code);
+        if (dataScopeEnum == null) {
+            throw new BadRequestException("非法的数据权限范围：" + code);
+        }
+        return dataScopeEnum;
+    }
 }

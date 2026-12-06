@@ -13,22 +13,18 @@
  *  See the License for the specific language governing permissions and
  *  limitations under the License.
  */
-package me.zhengjie.modules.system.service;
-
-import me.zhengjie.modules.system.service.dto.UserDto;
-import java.util.List;
+package me.zhengjie.utils.datascope;
 
 /**
- * 数据权限服务类
- * @author Zheng Jie
- * @date 2020-05-07
+ * 数据权限上下文提供者 SPI（定义在 eladmin-common，由 eladmin-system 实现，避免模块循环依赖）
  */
-public interface DataService {
+public interface DataScopeProvider {
 
     /**
-     * 获取数据权限
-     * @param user /
-     * @return /
+     * 按操作权限码解析当前登录用户的数据范围上下文
+     *
+     * @param permission 操作权限码
+     * @return 聚合后的数据范围上下文
      */
-    List<Long> getDeptIds(UserDto user);
+    ActionDataScope resolveCurrentScope(String permission);
 }

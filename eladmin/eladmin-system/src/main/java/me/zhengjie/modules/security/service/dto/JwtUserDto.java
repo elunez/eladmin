@@ -36,9 +36,6 @@ public class JwtUserDto implements UserDetails {
     @ApiModelProperty(value = "用户")
     private final UserDto user;
 
-    @ApiModelProperty(value = "数据权限")
-    private final List<Long> dataScopes;
-
     @ApiModelProperty(value = "角色权限")
     private final List<AuthorityDto> authorities;
 

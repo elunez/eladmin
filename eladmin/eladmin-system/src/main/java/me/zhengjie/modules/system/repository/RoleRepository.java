@@ -25,56 +25,82 @@ import java.util.List;
 import java.util.Set;
 
 /**
+ * 角色数据访问 Repository
+ *
  * @author Zheng Jie
  * @date 2018-12-03
  */
 public interface RoleRepository extends JpaRepository<Role, Long>, JpaSpecificationExecutor<Role> {
 
     /**
-     * 根据名称查询
-     * @param name /
-     * @return /
+     * 按名称精确查询角色
+     *
+     * @param name 角色名称
+     * @return 角色实体
      */
     Role findByName(String name);
 
     /**
-     * 删除多个角色
-     * @param ids /
+     * 按 ID 集合批量删除角色
+     *
+     * @param ids 角色 ID 集合
      */
     void deleteAllByIdIn(Set<Long> ids);
 
     /**
-     * 根据用户ID查询
-     * @param id 用户ID
-     * @return /
+     * 查询指定用户持有的角色集合
+     *
+     * @param id 用户 ID
+     * @return 角色集合
      */
     @Query(value = "SELECT r.* FROM sys_role r, sys_users_roles u WHERE " +
-            "r.role_id = u.role_id AND u.user_id = ?1",nativeQuery = true)
+            "r.role_id = u.role_id AND u.user_id = ?1", nativeQuery = true)
     Set<Role> findByUserId(Long id);
 
     /**
-     * 解绑角色菜单
-     * @param id 菜单ID
+     * 解绑指定菜单与所有角色的关联记录
+     *
+     * @param id 菜单 ID
      */
     @Modifying
-    @Query(value = "delete from sys_roles_menus where menu_id = ?1",nativeQuery = true)
+    @Query(value = "delete from sys_roles_menus where menu_id = ?1", nativeQuery = true)
     void untiedMenu(Long id);
 
     /**
-     * 根据部门查询
-     * @param deptIds /
-     * @return /
+     * 统计指定部门集合被角色自定义数据权限引用的次数（删除部门前校验用）
+     *
+     * @param deptIds 部门 ID 集合
+     * @return 关联记录数
      */
     @Query(value = "select count(1) from sys_role r, sys_roles_depts d where " +
-            "r.role_id = d.role_id and d.dept_id in ?1",nativeQuery = true)
+            "r.role_id = d.role_id and d.dept_id in ?1", nativeQuery = true)
     int countByDepts(Set<Long> deptIds);
 
     /**
-     * 根据菜单Id查询
-     * @param menuIds /
-     * @return /
+     * 批量查询多个角色绑定的自定义部门 ID 并集（仅 CUSTOM 范围使用，JPQL 保证返回精确 Long 类型）
+     *
+     * @param roleIds 角色 ID 集合
+     * @return 自定义部门 ID 并集
+     */
+    @Query("SELECT DISTINCT d.id FROM Role r JOIN r.depts d WHERE r.id IN ?1")
+    Set<Long> findDeptIdsByRoleIds(Set<Long> roleIds);
+
+    /**
+     * 批量查询角色与自定义部门的关联对（[roleId, deptId]，用于角色列表一次性回显）
+     *
+     * @param roleIds 角色 ID 集合
+     * @return 角色 ID 与部门 ID 二元组列表
+     */
+    @Query("SELECT r.id, d.id FROM Role r JOIN r.depts d WHERE r.id IN ?1")
+    List<Object[]> findRoleDeptPairsByRoleIds(Set<Long> roleIds);
+
+    /**
+     * 按菜单 ID 列表查询关联角色
+     *
+     * @param menuIds 菜单 ID 列表
+     * @return 关联角色列表
      */
     @Query(value = "SELECT r.* FROM sys_role r, sys_roles_menus m WHERE " +
-            "r.role_id = m.role_id AND m.menu_id in ?1",nativeQuery = true)
+            "r.role_id = m.role_id AND m.menu_id in ?1", nativeQuery = true)
     List<Role> findInMenuId(List<Long> menuIds);
 }

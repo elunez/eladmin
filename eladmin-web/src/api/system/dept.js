@@ -8,12 +8,17 @@ export function getDepts(params) {
   })
 }
 
-export function getDeptSuperior(ids, exclude) {
+export function getDeptSuperior(ids, exclude, permission) {
   exclude = exclude !== undefined ? exclude : false
   const data = Array.isArray(ids) ? ids : [ids]
+  const params = { exclude }
+  if (permission) {
+    params.permission = permission
+  }
   return request({
-    url: 'api/dept/superior?exclude=' + exclude,
+    url: 'api/dept/superior',
     method: 'post',
+    params,
     data
   })
 }

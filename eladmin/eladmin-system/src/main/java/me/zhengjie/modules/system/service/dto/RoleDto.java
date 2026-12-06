@@ -20,10 +20,13 @@ import lombok.Getter;
 import lombok.Setter;
 import me.zhengjie.base.BaseDTO;
 import java.io.Serializable;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
 /**
+ * 角色详情 DTO
+ *
  * @author Zheng Jie
  * @date 2018-11-23
  */
@@ -37,17 +40,23 @@ public class RoleDto extends BaseDTO implements Serializable {
     @ApiModelProperty(value = "菜单")
     private Set<MenuDto> menus;
 
-    @ApiModelProperty(value = "部门")
-    private Set<DeptDto> depts;
+    @ApiModelProperty(value = "菜单ID集合（用于一站式编辑回显）")
+    private Set<Long> menuIds;
+
+    @ApiModelProperty(value = "自定义数据权限部门ID集合（CUSTOM 时生效）")
+    private Set<Long> deptIds;
+
+    @ApiModelProperty(value = "可分配目标角色ID白名单")
+    private Set<Long> assignableRoleIds;
+
+    @ApiModelProperty(value = "可分配目标角色名称摘要（列表展示用）")
+    private List<String> assignableRoleNames;
 
     @ApiModelProperty(value = "名称")
     private String name;
 
-    @ApiModelProperty(value = "数据权限")
+    @ApiModelProperty(value = "数据范围：ALL/DEPT_AND_CHILD/DEPT/CUSTOM/SELF")
     private String dataScope;
-
-    @ApiModelProperty(value = "级别")
-    private Integer level;
 
     @ApiModelProperty(value = "描述")
     private String description;

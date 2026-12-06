@@ -17,18 +17,25 @@ package me.zhengjie.modules.system.service.dto;
 
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
-import me.zhengjie.annotation.DataPermission;
 import me.zhengjie.annotation.Query;
 import java.sql.Timestamp;
 import java.util.List;
 
 /**
-* @author Zheng Jie
-* @date 2019-03-25
-*/
+ * 部门查询条件（按动态权限场景由 DeptServiceImpl 显式计算可见部门集合）
+ *
+ * @author Zheng Jie
+ * @date 2019-03-25
+ */
 @Data
-@DataPermission(fieldName = "id")
-public class DeptQueryCriteria{
+public class DeptQueryCriteria {
+
+    @ApiModelProperty(value = "部门ID集合（数据权限裁剪使用）", hidden = true)
+    @Query(propName = "id", type = Query.Type.IN)
+    private List<Long> ids;
+
+    @ApiModelProperty(value = "查询权限场景（dept:list / user:list / user:add / user:edit）")
+    private String permission;
 
     @ApiModelProperty(value = "名称")
     @Query(type = Query.Type.INNER_LIKE)

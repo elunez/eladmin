@@ -55,6 +55,14 @@ public interface UserService {
     void update(User resources) throws Exception;
 
     /**
+     * 独立分配用户角色
+     *
+     * @param userId  目标用户 ID
+     * @param roleIds 目标角色 ID 集合（空集合表示清空角色）
+     */
+    void assignRoles(Long userId, Set<Long> roleIds);
+
+    /**
      * 删除用户
      * @param ids /
      */

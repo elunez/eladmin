@@ -20,6 +20,8 @@ import lombok.Data;
 import java.io.Serializable;
 
 /**
+ * 角色摘要 DTO
+ *
  * @author Zheng Jie
  * @date 2018-11-23
  */
@@ -32,9 +34,6 @@ public class RoleSmallDto implements Serializable {
     @ApiModelProperty(value = "名称")
     private String name;
 
-    @ApiModelProperty(value = "级别")
-    private Integer level;
-
-    @ApiModelProperty(value = "数据权限")
+    @ApiModelProperty(value = "数据范围：ALL/DEPT_AND_CHILD/DEPT/CUSTOM/SELF")
     private String dataScope;
 }

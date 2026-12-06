@@ -105,8 +105,8 @@
           <crudOperation show="" :permission="permission">
             <el-button
               slot="right"
-              v-permission="permission.edit"
-              :disabled="crud.selections.length === 0 || showResetPasswords"
+              v-permission="permission.resetPwd"
+              :disabled="!canBatchResetPwd || showResetPasswords"
               :loading="resetPwdLoading"
               class="filter-item"
               size="small"
@@ -118,9 +118,9 @@
             </el-button>
           </crudOperation>
         </div>
-        <!--表单渲染-->
-        <el-dialog append-to-body :close-on-click-modal="false" :before-close="crud.cancelCU" :visible.sync="crud.status.cu > 0" :title="crud.status.title" width="555px">
-          <el-form ref="form" :inline="true" :model="form" :rules="rules" size="small" label-width="66px">
+        <!--新增/编辑表单渲染-->
+        <el-dialog append-to-body :close-on-click-modal="false" :before-close="crud.cancelCU" :visible.sync="crud.status.cu > 0" :title="crud.status.title" width="580px">
+          <el-form ref="form" :inline="true" :model="form" :rules="rules" size="small" label-width="76px">
             <el-form-item label="用户名" prop="username">
               <el-input v-model="form.username" @keydown.native="keydown($event)" />
             </el-form-item>
@@ -138,6 +138,7 @@
                 v-model="form.dept.id"
                 :options="depts"
                 :load-options="loadDepts"
+                :disabled="form.id === user.id && !isAdmin"
                 style="width: 173px"
                 placeholder="选择部门"
               />
@@ -148,12 +149,10 @@
                 style="width: 172px"
                 multiple
                 placeholder="请选择"
-                @remove-tag="deleteTag"
-                @change="changeJob"
               >
                 <el-option
                   v-for="item in jobs"
-                  :key="item.name"
+                  :key="item.id"
                   :label="item.name"
                   :value="item.id"
                 />
@@ -174,24 +173,30 @@
                 >{{ item.label }}</el-radio>
               </el-radio-group>
             </el-form-item>
-            <el-form-item style="margin-bottom: 0;" label="角色" prop="roleDatas" class="is-required">
+            <el-form-item
+              v-if="form.id == null && canAssignInitialRoles"
+              style="margin-bottom: 0;"
+              label="初始角色"
+            >
               <el-select
                 v-model="roleDatas"
-                :disabled="form.id === user.id"
-                style="width: 426px"
+                style="width: 436px"
                 multiple
-                placeholder="请选择"
-                @remove-tag="deleteTag"
-                @change="changeRole"
+                clearable
+                placeholder="可选，仅显示当前账号允许分配的角色"
               >
                 <el-option
-                  v-for="item in roles"
-                  :key="item.name"
-                  :disabled="level !== 1 && item.level <= level"
+                  v-for="item in assignableRoles"
+                  :key="item.id"
                   :label="item.name"
                   :value="item.id"
                 />
               </el-select>
+            </el-form-item>
+            <el-form-item v-else-if="form.id != null" style="margin-bottom: 0;" label="角色">
+              <span class="role-readonly-tip">
+                {{ formatRoleNames(form.roles) }}（角色变更请使用独立的“分配角色”操作）
+              </span>
             </el-form-item>
           </el-form>
           <div slot="footer" class="dialog-footer">
@@ -199,43 +204,105 @@
             <el-button :loading="crud.status.cu === 2" type="primary" @click="crud.submitCU">确认</el-button>
           </div>
         </el-dialog>
+        <!--独立分配角色弹窗-->
+        <el-dialog
+          append-to-body
+          :close-on-click-modal="false"
+          :visible.sync="assignDialogVisible"
+          title="分配角色"
+          width="480px"
+        >
+          <el-form label-width="76px" size="small">
+            <el-form-item label="目标用户">
+              <span>{{ assignTarget.username }}</span>
+              <span v-if="assignTarget.dept && assignTarget.dept.name" class="assign-dept-tag">
+                （{{ assignTarget.dept.name }}）
+              </span>
+            </el-form-item>
+            <el-form-item label="分配角色">
+              <el-select
+                v-model="assignRoleIds"
+                multiple
+                clearable
+                style="width: 100%"
+                placeholder="请选择允许分配的角色"
+              >
+                <el-option
+                  v-for="item in assignableRoles"
+                  :key="item.id"
+                  :label="item.name"
+                  :value="item.id"
+                />
+              </el-select>
+              <div class="assign-role-hint">仅显示当前账号允许分配的角色。</div>
+            </el-form-item>
+          </el-form>
+          <div slot="footer" class="dialog-footer">
+            <el-button type="text" @click="assignDialogVisible = false">取消</el-button>
+            <el-button :loading="assignLoading" type="primary" @click="submitAssignRoles">保存</el-button>
+          </div>
+        </el-dialog>
         <!--表格渲染-->
-        <el-table ref="table" v-loading="crud.loading" :data="crud.data" style="width: 100%;" @selection-change="crud.selectionChangeHandler">
-          <el-table-column :selectable="checkboxT" type="selection" width="44" />
-          <el-table-column :show-overflow-tooltip="true" prop="username" min-width="70" label="用户名" />
-          <el-table-column :show-overflow-tooltip="true" prop="nickName" min-width="70" label="昵称" />
-          <el-table-column prop="gender" width="52" align="center" label="性别" />
-          <el-table-column :show-overflow-tooltip="true" prop="phone" width="112" label="电话" />
-          <el-table-column :show-overflow-tooltip="true" min-width="156" prop="email" label="邮箱" />
-          <el-table-column :show-overflow-tooltip="true" prop="dept" min-width="72" label="部门">
+        <el-table ref="table" v-loading="crud.loading" :data="crud.data" class="user-data-table" style="width: 100%;" @selection-change="crud.selectionChangeHandler">
+          <el-table-column :selectable="checkboxT" type="selection" width="48" fixed="left" />
+          <el-table-column :show-overflow-tooltip="true" prop="username" width="120" label="用户名" fixed="left" />
+          <el-table-column :show-overflow-tooltip="true" prop="nickName" min-width="120" label="昵称" />
+          <el-table-column prop="gender" width="60" align="center" label="性别" />
+          <el-table-column :show-overflow-tooltip="true" prop="phone" width="125" label="电话" />
+          <el-table-column :show-overflow-tooltip="true" min-width="190" prop="email" label="邮箱" />
+          <el-table-column :show-overflow-tooltip="true" prop="dept" min-width="100" label="部门">
             <template slot-scope="scope">
-              <div>{{ scope.row.dept.name }}</div>
+              <span>{{ scope.row.dept ? scope.row.dept.name : '-' }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="状态" align="center" width="68" prop="enabled">
+          <el-table-column width="90" align="center" label="角色">
+            <template slot-scope="scope">
+              <el-tooltip
+                v-if="getRoleNames(scope.row.roles).length > 0"
+                :content="formatRoleNames(scope.row.roles)"
+                placement="top"
+              >
+                <span class="user-role-count">{{ getRoleNames(scope.row.roles).length }} 个</span>
+              </el-tooltip>
+              <span v-else class="user-role-empty">未分配</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="状态" align="center" width="72" prop="enabled">
             <template slot-scope="scope">
               <el-switch
                 v-model="scope.row.enabled"
-                :disabled="user.id === scope.row.id"
+                :disabled="user.id === scope.row.id || scope.row.canEdit === false"
                 inactive-color="#dcdfe6"
                 @change="changeEnabled(scope.row, scope.row.enabled)"
               />
             </template>
           </el-table-column>
-          <el-table-column :show-overflow-tooltip="true" prop="createTime" width="162" label="创建日期" />
+          <el-table-column :show-overflow-tooltip="true" prop="createTime" width="165" label="创建日期" />
           <el-table-column
-            v-if="checkPer(['admin','user:edit','user:del'])"
+            v-if="checkPer(['admin','user:edit','user:del','user:assignRole'])"
             label="操作"
-            width="134"
+            width="228"
             align="center"
             fixed="right"
           >
             <template slot-scope="scope">
-              <udOperation
-                :data="scope.row"
-                :permission="permission"
-                :disabled-dle="scope.row.id === user.id"
-              />
+              <div class="user-row-actions">
+                <el-button
+                  v-permission="permission.assignRole"
+                  :disabled="scope.row.canAssignRole === false"
+                  size="mini"
+                  type="text"
+                  icon="el-icon-user"
+                  class="user-action-btn"
+                  @click.stop="openAssignRoleDialog(scope.row)"
+                >分配角色</el-button>
+                <udOperation
+                  :data="scope.row"
+                  :permission="permission"
+                  :disabled-edit="scope.row.canEdit === false"
+                  :disabled-dle="scope.row.id === user.id || scope.row.canDelete === false"
+                />
+              </div>
             </template>
           </el-table-column>
         </el-table>
@@ -264,7 +331,7 @@
 import crudUser from '@/api/system/user'
 import { isvalidPhone } from '@/utils/validate'
 import { getDepts, getDeptSuperior } from '@/api/system/dept'
-import { getAll, getLevel } from '@/api/system/role'
+import { getAssignable } from '@/api/system/role'
 import { getAllJob } from '@/api/system/job'
 import CRUD, { presenter, header, form, crud } from '@crud/crud'
 import rrOperation from '@crud/RR.operation'
@@ -276,9 +343,19 @@ import Treeselect from '@riophae/vue-treeselect'
 import { mapGetters } from 'vuex'
 import '@riophae/vue-treeselect/dist/vue-treeselect.css'
 import { LOAD_CHILDREN_OPTIONS } from '@riophae/vue-treeselect'
-let userRoles = []
-let userJobs = []
-const defaultForm = { id: null, username: null, nickName: null, gender: '男', email: null, enabled: 'false', roles: [], jobs: [], dept: { id: null }, phone: null }
+
+const defaultForm = {
+  id: null,
+  username: null,
+  nickName: null,
+  gender: '男',
+  email: null,
+  enabled: 'false',
+  roles: [],
+  jobs: [],
+  dept: { id: null },
+  phone: null
+}
 export default {
   name: 'User',
   components: { Treeselect, crudOperation, rrOperation, udOperation, pagination, DateRangePicker },
@@ -305,14 +382,26 @@ export default {
       resetPwdLoading: false,
       showResetPasswords: false,
       resetPasswords: [],
+      assignDialogVisible: false,
+      assignLoading: false,
+      assignTarget: {},
+      assignRoleIds: [],
+      dialogDeptPermission: 'user:add',
       height: document.documentElement.clientHeight - 180 + 'px;',
-      deptName: '', depts: [], deptDatas: [], jobs: [], level: 3, roles: [],
-      jobDatas: [], roleDatas: [], // 多选时使用
+      deptName: '',
+      depts: [],
+      deptDatas: [],
+      jobs: [],
+      assignableRoles: [],
+      jobDatas: [],
+      roleDatas: [],
       defaultProps: { children: 'children', label: 'name', isLeaf: 'leaf' },
       permission: {
         add: ['admin', 'user:add'],
         edit: ['admin', 'user:edit'],
-        del: ['admin', 'user:del']
+        del: ['admin', 'user:del'],
+        assignRole: ['admin', 'user:assignRole'],
+        resetPwd: ['admin', 'user:resetPwd']
       },
       enabledTypeOptions: [
         { key: 'true', display_name: '激活' },
@@ -340,22 +429,9 @@ export default {
         jobDatas: [
           {
             validator: (rule, value, callback) => {
-              value = this.jobDatas
-              if (!value || value.length === 0) {
+              const currentJobs = this.jobDatas
+              if (!currentJobs || currentJobs.length === 0) {
                 callback(new Error('请选择至少一个岗位'))
-              } else {
-                callback()
-              }
-            },
-            trigger: 'change'
-          }
-        ],
-        roleDatas: [
-          {
-            validator: (rule, value, callback) => {
-              value = this.roleDatas
-              if (!value || value.length === 0) {
-                callback(new Error('请选择至少一个角色'))
               } else {
                 callback()
               }
@@ -369,11 +445,22 @@ export default {
   computed: {
     ...mapGetters([
       'user'
-    ])
+    ]),
+    isAdmin() {
+      return Boolean(this.user && this.user.isAdmin) || this.checkPer(['admin'])
+    },
+    canAssignInitialRoles() {
+      return this.checkPer(this.permission.assignRole)
+    },
+    canBatchResetPwd() {
+      return this.crud.selections.length > 0 &&
+        this.crud.selections.every(row => row.canResetPwd !== false)
+    }
   },
   deactivated() {
     this.showResetPasswords = false
     this.resetPasswords = []
+    this.assignDialogVisible = false
   },
   created() {
     this.crud.msg.add = '新增成功，默认密码：123456'
@@ -385,42 +472,36 @@ export default {
     }
   },
   methods: {
+    getRoleNames(roles) {
+      if (!roles || !roles.length) {
+        return []
+      }
+      return roles.map(item => item.name).filter(Boolean)
+    },
+    formatRoleNames(roles) {
+      const names = this.getRoleNames(roles)
+      if (!names.length) {
+        return '未分配'
+      }
+      return names.join('、')
+    },
     // 禁止输入空格
     keydown(e) {
       if (e.keyCode === 32) {
         e.returnValue = false
       }
     },
-    changeRole(value) {
-      userRoles = []
-      value.forEach(function(data, index) {
-        const role = { id: data }
-        userRoles.push(role)
-      })
-    },
-    changeJob(value) {
-      userJobs = []
-      value.forEach(function(data, index) {
-        const job = { id: data }
-        userJobs.push(job)
-      })
-    },
-    deleteTag(value) {
-      userRoles.forEach(function(data, index) {
-        if (data.id === value) {
-          userRoles.splice(index, value)
-        }
-      })
-    },
     // 新增与编辑前做的操作
     [CRUD.HOOK.afterToCU](crud, form) {
-      this.getRoles()
+      this.dialogDeptPermission = form.id == null ? 'user:add' : 'user:edit'
       if (form.id == null) {
-        this.getDepts()
+        this.getDepts(this.dialogDeptPermission)
+        if (this.canAssignInitialRoles) {
+          this.loadAssignableRoles()
+        }
       } else {
-        this.getSupDepts(form.dept.id)
+        this.getSupDepts(form.dept.id, this.dialogDeptPermission)
       }
-      this.getRoleLevel()
       this.getJobs()
       form.enabled = form.enabled.toString()
     },
@@ -429,29 +510,21 @@ export default {
       this.jobDatas = []
       this.roleDatas = []
     },
-    // 初始化编辑时候的角色与岗位
+    // 初始化编辑时候的岗位（角色变更独立到分配角色弹窗）
     [CRUD.HOOK.beforeToEdit](crud, form) {
-      this.getJobs(this.form.dept.id)
-      this.jobDatas = []
+      this.jobDatas = (form.jobs || []).map(job => job.id)
       this.roleDatas = []
-      userRoles = []
-      userJobs = []
-      const _this = this
-      form.roles.forEach(function(role, index) {
-        _this.roleDatas.push(role.id)
-        const rol = { id: role.id }
-        userRoles.push(rol)
-      })
-      form.jobs.forEach(function(job, index) {
-        _this.jobDatas.push(job.id)
-        const data = { id: job.id }
-        userJobs.push(data)
-      })
     },
-    // 提交前做的操作
+    // 提交前组装数据
     [CRUD.HOOK.afterValidateCU](crud) {
-      crud.form.roles = userRoles
-      crud.form.jobs = userJobs
+      crud.form.jobs = this.jobDatas.map(id => ({ id }))
+      if (crud.form.id == null) {
+        crud.form.roles = this.canAssignInitialRoles
+          ? this.roleDatas.map(id => ({ id }))
+          : []
+      } else {
+        crud.form.roles = undefined
+      }
       return true
     },
     // 折叠/展开组织机构面板并重算表格固定列布局
@@ -473,10 +546,9 @@ export default {
       this.deptTreeKey += 1
       this.crud.toQuery()
     },
-    // 获取左侧部门数据
+    // 获取左侧部门数据（严格使用 user:list 权限场景）
     getDeptDatas(node, resolve) {
-      const sort = 'id,desc'
-      const params = { sort: sort }
+      const params = { permission: 'user:list' }
       if (typeof node !== 'object') {
         if (node) {
           params['name'] = node
@@ -494,8 +566,8 @@ export default {
         })
       }, 100)
     },
-    getDepts() {
-      getDepts({ enabled: true }).then(res => {
+    getDepts(permission) {
+      getDepts({ enabled: true, permission }).then(res => {
         this.depts = res.content.map(function(obj) {
           if (obj.hasChildren) {
             obj.children = null
@@ -504,11 +576,11 @@ export default {
         })
       })
     },
-    getSupDepts(deptId) {
-      getDeptSuperior(deptId).then(res => {
-        const date = res.content
-        this.buildDepts(date)
-        this.depts = date
+    getSupDepts(deptId, permission) {
+      getDeptSuperior(deptId, false, permission).then(res => {
+        const data = res.content
+        this.buildDepts(data)
+        this.depts = data
       })
     },
     buildDepts(depts) {
@@ -524,7 +596,7 @@ export default {
     // 获取弹窗内部门数据
     loadDepts({ action, parentNode, callback }) {
       if (action === LOAD_CHILDREN_OPTIONS) {
-        getDepts({ enabled: true, pid: parentNode.id }).then(res => {
+        getDepts({ enabled: true, pid: parentNode.id, permission: this.dialogDeptPermission }).then(res => {
           parentNode.children = res.content.map(function(obj) {
             if (obj.hasChildren) {
               obj.children = null
@@ -537,13 +609,9 @@ export default {
         })
       }
     },
-    // 切换部门
+    // 切换部门筛选
     handleNodeClick(data) {
-      if (data.pid === 0) {
-        this.query.deptId = null
-      } else {
-        this.query.deptId = data.id
-      }
+      this.query.deptId = data.id
       this.crud.toQuery()
     },
     // 改变状态
@@ -553,7 +621,7 @@ export default {
         cancelButtonText: '取消',
         type: 'warning'
       }).then(() => {
-        crudUser.edit(data).then(res => {
+        crudUser.edit(data).then(() => {
           this.crud.notify(this.dict.label.user_status[val] + '成功', CRUD.NOTIFICATION_TYPE.SUCCESS)
         }).catch(() => {
           data.enabled = !data.enabled
@@ -562,11 +630,35 @@ export default {
         data.enabled = !data.enabled
       })
     },
-    // 获取弹窗内角色数据
-    getRoles() {
-      getAll().then(res => {
-        this.roles = res
-      }).catch(() => { })
+    // 加载当前操作者允许分配的白名单角色
+    loadAssignableRoles() {
+      return getAssignable().then(res => {
+        this.assignableRoles = res || []
+      }).catch(() => {
+        this.assignableRoles = []
+      })
+    },
+    // 打开独立分配角色弹窗
+    openAssignRoleDialog(row) {
+      this.assignTarget = row
+      this.assignRoleIds = (row.roles || []).map(item => item.id)
+      this.loadAssignableRoles().then(() => {
+        this.assignDialogVisible = true
+      })
+    },
+    // 保存独立分配的角色
+    submitAssignRoles() {
+      if (this.assignLoading || !this.assignTarget.id) return
+      this.assignLoading = true
+      crudUser.assignRoles(this.assignTarget.id, this.assignRoleIds).then(() => {
+        this.crud.notify('角色分配成功', CRUD.NOTIFICATION_TYPE.SUCCESS)
+        this.assignDialogVisible = false
+        this.crud.refresh()
+      }).catch(() => {
+        // 错误由全局拦截器提示
+      }).finally(() => {
+        this.assignLoading = false
+      })
     },
     // 获取弹窗内岗位数据
     getJobs() {
@@ -574,14 +666,8 @@ export default {
         this.jobs = res.content
       }).catch(() => { })
     },
-    // 获取权限级别
-    getRoleLevel() {
-      getLevel().then(res => {
-        this.level = res.level
-      }).catch(() => { })
-    },
-    checkboxT(row, rowIndex) {
-      return row.id !== this.user.id
+    checkboxT(row) {
+      return row.id !== this.user.id && (row.canDelete !== false || row.canResetPwd !== false)
     },
     async resetPwd(users) {
       if (this.resetPwdLoading || !users.length) return
@@ -776,6 +862,48 @@ export default {
     align-items: center;
     flex-shrink: 0;
   }
+}
+
+.user-row-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+
+  .user-action-btn {
+    font-size: 13px;
+    padding: 2px 3px;
+    margin-left: 0;
+  }
+}
+
+.user-role-count {
+  cursor: pointer;
+  color: var(--theme-color, #1677ff);
+  border-bottom: 1px dashed currentColor;
+  padding-bottom: 1px;
+}
+
+.user-role-empty {
+  color: #909399;
+}
+
+.role-readonly-tip {
+  color: #606266;
+  font-size: 12px;
+}
+
+.assign-dept-tag {
+  color: #909399;
+  font-size: 12px;
+}
+
+.assign-role-hint {
+  margin-top: 6px;
+  font-size: 12px;
+  color: #909399;
+  line-height: 1.4;
 }
 
 ::v-deep .vue-treeselect__control,

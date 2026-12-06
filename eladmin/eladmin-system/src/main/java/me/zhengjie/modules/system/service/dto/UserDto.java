@@ -80,4 +80,16 @@ public class UserDto extends BaseDTO implements Serializable {
 
     @ApiModelProperty(value = "密码重置时间")
     private Date pwdResetTime;
+
+    @ApiModelProperty(value = "当前操作人是否可编辑该用户", hidden = true)
+    private Boolean canEdit;
+
+    @ApiModelProperty(value = "当前操作人是否可删除该用户", hidden = true)
+    private Boolean canDelete;
+
+    @ApiModelProperty(value = "当前操作人是否可为该用户分配角色", hidden = true)
+    private Boolean canAssignRole;
+
+    @ApiModelProperty(value = "当前操作人是否可重置该用户密码", hidden = true)
+    private Boolean canResetPwd;
 }

@@ -110,6 +110,9 @@ public class MenuServiceImpl implements MenuService {
         if (CollUtil.isEmpty(menus)){
             List<RoleSmallDto> roles = roleService.findByUsersId(currentUserId);
             Set<Long> roleIds = roles.stream().map(RoleSmallDto::getId).collect(Collectors.toSet());
+            if (roleIds.isEmpty()) {
+                return Collections.emptyList();
+            }
             LinkedHashSet<Menu> data = menuRepository.findByRoleIdsAndTypeNot(roleIds, 2);
             menus = new ArrayList<>(data);
             redisUtils.set(key, menus, 1, TimeUnit.DAYS);

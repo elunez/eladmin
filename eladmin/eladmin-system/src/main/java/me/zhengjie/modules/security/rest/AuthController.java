@@ -135,13 +135,13 @@ public class AuthController {
         profile.put("phone", user.getPhone());
         profile.put("email", user.getEmail());
         profile.put("avatarName", user.getAvatarName());
+        profile.put("isAdmin", Boolean.TRUE.equals(user.getIsAdmin()) || principal.getRoles().contains("admin"));
         profile.put("dept", Collections.singletonMap("name", user.getDept() == null ? "" : user.getDept().getName()));
 
         Map<String, Object> info = new HashMap<>();
         info.put("user", profile);
         info.put("roles", principal.getRoles());
         info.put("authorities", principal.getAuthorities());
-        info.put("dataScopes", principal.getDataScopes());
         return info;
     }
 

@@ -29,109 +29,110 @@ import java.util.List;
 import java.util.Set;
 
 /**
+ * 角色业务服务接口
+ *
  * @author Zheng Jie
  * @date 2018-12-03
  */
 public interface RoleService {
 
     /**
-     * 查询全部数据
-     * @return /
+     * 查询全部角色
+     *
+     * @return 全部角色列表
      */
     List<RoleDto> queryAll();
 
     /**
-     * 根据ID查询
-     * @param id /
-     * @return /
+     * 根据 ID 查询角色详情
+     *
+     * @param id 角色 ID
+     * @return 角色详情 DTO
      */
     RoleDto findById(long id);
 
     /**
-     * 创建
-     * @param resources /
+     * 一站式创建角色（基础信息、数据权限、自定义部门、可分配角色、菜单权限）
+     *
+     * @param resources 待创建的角色信息
      */
     void create(Role resources);
 
     /**
-     * 编辑
-     * @param resources /
+     * 一站式更新角色（基础信息、数据权限、自定义部门、可分配角色、菜单权限）
+     *
+     * @param resources 待更新的角色信息
      */
     void update(Role resources);
 
     /**
-     * 删除
-     * @param ids /
+     * 批量删除角色
+     *
+     * @param ids 待删除的角色 ID 集合
      */
     void delete(Set<Long> ids);
 
     /**
-     * 根据用户ID查询
-     * @param userId 用户ID
-     * @return /
+     * 根据用户 ID 查询其持有的角色摘要列表
+     *
+     * @param userId 用户 ID
+     * @return 角色摘要列表
      */
     List<RoleSmallDto> findByUsersId(Long userId);
 
     /**
-     * 根据角色查询角色级别
-     * @param roles /
-     * @return /
-     */
-    Integer findByRoles(Set<Role> roles);
-
-    /**
-     * 修改绑定的菜单
-     * @param resources /
-     * @param roleDTO /
-     */
-    void updateMenu(Role resources, RoleDto roleDTO);
-
-    /**
-     * 解绑菜单
-     * @param id /
+     * 解绑菜单与所有角色的关联关系
+     *
+     * @param id 菜单 ID
      */
     void untiedMenu(Long id);
 
     /**
-     * 待条件分页查询
-     * @param criteria 条件
-     * @param pageable 分页参数
-     * @return /
+     * 按条件分页查询角色
+     *
+     * @param criteria 查询条件
+     * @param pageable 分页与排序参数
+     * @return 分页结果
      */
     PageResult<RoleDto> queryAll(RoleQueryCriteria criteria, Pageable pageable);
 
     /**
-     * 查询全部
-     * @param criteria 条件
-     * @return /
+     * 按条件查询全部角色
+     *
+     * @param criteria 查询条件
+     * @return 角色列表
      */
     List<RoleDto> queryAll(RoleQueryCriteria criteria);
 
     /**
-     * 导出数据
-     * @param queryAll 待导出的数据
-     * @param response /
-     * @throws IOException /
+     * 导出角色数据为 Excel
+     *
+     * @param queryAll 待导出的角色列表
+     * @param response HTTP 响应对象
+     * @throws IOException 写入响应流失败时抛出
      */
     void download(List<RoleDto> queryAll, HttpServletResponse response) throws IOException;
 
     /**
-     * 获取用户权限信息
+     * 获取用户全部菜单权限标识列表
+     *
      * @param user 用户信息
-     * @return 权限信息
+     * @return 权限标识列表
      */
     List<AuthorityDto> buildPermissions(UserDto user);
 
     /**
-     * 验证是否被用户关联
-     * @param ids /
+     * 删除前验证角色是否被用户关联
+     *
+     * @param ids 待删除的角色 ID 集合
      */
     void verification(Set<Long> ids);
 
     /**
-     * 根据菜单Id查询
-     * @param menuIds /
-     * @return /
+     * 根据菜单 ID 列表查询关联角色
+     *
+     * @param menuIds 菜单 ID 列表
+     * @return 关联角色列表
      */
     List<Role> findInMenuId(List<Long> menuIds);
 }
