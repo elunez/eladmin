@@ -24,6 +24,7 @@ import vip.eladmin.modules.maint.domain.App;
 import vip.eladmin.modules.maint.domain.Deploy;
 import vip.eladmin.modules.maint.domain.DeployHistory;
 import vip.eladmin.modules.maint.domain.ServerDeploy;
+import vip.eladmin.modules.maint.domain.vo.DeployExportVo;
 import vip.eladmin.modules.maint.repository.DeployRepository;
 import vip.eladmin.modules.maint.service.DeployHistoryService;
 import vip.eladmin.modules.maint.service.DeployService;
@@ -476,14 +477,14 @@ public class DeployServiceImpl implements DeployService {
 
 	@Override
 	public void download(List<DeployDto> queryAll, HttpServletResponse response) throws IOException {
-		List<Map<String, Object>> list = new ArrayList<>();
+		List<DeployExportVo> list = new ArrayList<>();
 		for (DeployDto deployDto : queryAll) {
-			Map<String,Object> map = new LinkedHashMap<>();
-			map.put("应用名称", deployDto.getApp().getName());
-			map.put("服务器", deployDto.getServers());
-			map.put("部署日期", deployDto.getCreateTime());
-			list.add(map);
+			DeployExportVo vo = new DeployExportVo();
+			vo.setAppName(deployDto.getApp() == null ? "" : deployDto.getApp().getName());
+			vo.setServers(deployDto.getServers());
+			vo.setCreateTime(deployDto.getCreateTime());
+			list.add(vo);
 		}
-		FileUtil.downloadExcel(list, response);
+		ExcelUtil.exportExcel(list, DeployExportVo.class, response);
 	}
 }

@@ -22,6 +22,7 @@ import lombok.RequiredArgsConstructor;
 import vip.eladmin.modules.system.domain.Menu;
 import vip.eladmin.modules.system.domain.Role;
 import vip.eladmin.modules.system.domain.User;
+import vip.eladmin.modules.system.domain.vo.MenuExportVo;
 import vip.eladmin.modules.system.domain.vo.MenuMetaVo;
 import vip.eladmin.modules.system.domain.vo.MenuVo;
 import vip.eladmin.exception.BadRequestException;
@@ -342,19 +343,19 @@ public class MenuServiceImpl implements MenuService {
 
     @Override
     public void download(List<MenuDto> menuDtos, HttpServletResponse response) throws IOException {
-        List<Map<String, Object>> list = new ArrayList<>();
+        List<MenuExportVo> list = new ArrayList<>();
         for (MenuDto menuDTO : menuDtos) {
-            Map<String,Object> map = new LinkedHashMap<>();
-            map.put("菜单标题", menuDTO.getTitle());
-            map.put("菜单类型", menuDTO.getType() == null ? "目录" : menuDTO.getType() == 1 ? "菜单" : "按钮");
-            map.put("权限标识", menuDTO.getPermission());
-            map.put("外链菜单", menuDTO.getIFrame() ? YES_STR : NO_STR);
-            map.put("菜单可见", menuDTO.getHidden() ? NO_STR : YES_STR);
-            map.put("是否缓存", menuDTO.getCache() ? YES_STR : NO_STR);
-            map.put("创建日期", menuDTO.getCreateTime());
-            list.add(map);
+            MenuExportVo vo = new MenuExportVo();
+            vo.setTitle(menuDTO.getTitle());
+            vo.setType(menuDTO.getType() == null ? "目录" : menuDTO.getType() == 1 ? "菜单" : "按钮");
+            vo.setPermission(menuDTO.getPermission());
+            vo.setIFrame(Boolean.TRUE.equals(menuDTO.getIFrame()) ? YES_STR : NO_STR);
+            vo.setVisible(Boolean.TRUE.equals(menuDTO.getHidden()) ? NO_STR : YES_STR);
+            vo.setCache(Boolean.TRUE.equals(menuDTO.getCache()) ? YES_STR : NO_STR);
+            vo.setCreateTime(menuDTO.getCreateTime());
+            list.add(vo);
         }
-        FileUtil.downloadExcel(list, response);
+        ExcelUtil.exportExcel(list, MenuExportVo.class, response);
     }
 
     private void updateSubCnt(Long menuId){

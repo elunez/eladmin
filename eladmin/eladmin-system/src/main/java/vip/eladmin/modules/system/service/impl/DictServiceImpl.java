@@ -21,6 +21,7 @@ import vip.eladmin.exception.BadRequestException;
 import vip.eladmin.exception.EntityExistException;
 import vip.eladmin.utils.PageResult;
 import vip.eladmin.modules.system.domain.Dict;
+import vip.eladmin.modules.system.domain.vo.DictExportVo;
 import vip.eladmin.modules.system.service.dto.DictDetailDto;
 import vip.eladmin.modules.system.service.dto.DictQueryCriteria;
 import vip.eladmin.utils.*;
@@ -106,31 +107,28 @@ public class DictServiceImpl implements DictService {
 
     @Override
     public void download(List<DictDto> dictDtos, HttpServletResponse response) throws IOException {
-        List<Map<String, Object>> list = new ArrayList<>();
+        List<DictExportVo> list = new ArrayList<>();
         for (DictDto dictDTO : dictDtos) {
-            if(CollectionUtil.isNotEmpty(dictDTO.getDictDetails())){
+            if (CollectionUtil.isNotEmpty(dictDTO.getDictDetails())) {
                 for (DictDetailDto dictDetail : dictDTO.getDictDetails()) {
-                    Map<String,Object> map = new LinkedHashMap<>();
-                    map.put("字典编码", dictDTO.getName());
-                    map.put("字典名称", dictDTO.getDescription());
-                    map.put("字典标签", dictDetail.getLabel());
-                    map.put("字典值", dictDetail.getValue());
-                    map.put("状态", Boolean.FALSE.equals(dictDetail.getEnabled()) ? "停用" : "启用");
-                    map.put("创建日期", dictDetail.getCreateTime());
-                    list.add(map);
+                    DictExportVo vo = new DictExportVo();
+                    vo.setName(dictDTO.getName());
+                    vo.setDescription(dictDTO.getDescription());
+                    vo.setLabel(dictDetail.getLabel());
+                    vo.setValue(dictDetail.getValue());
+                    vo.setEnabled(Boolean.FALSE.equals(dictDetail.getEnabled()) ? "停用" : "启用");
+                    vo.setCreateTime(dictDetail.getCreateTime());
+                    list.add(vo);
                 }
             } else {
-                Map<String,Object> map = new LinkedHashMap<>();
-                map.put("字典编码", dictDTO.getName());
-                map.put("字典名称", dictDTO.getDescription());
-                map.put("字典标签", null);
-                map.put("字典值", null);
-                map.put("状态", null);
-                map.put("创建日期", dictDTO.getCreateTime());
-                list.add(map);
+                DictExportVo vo = new DictExportVo();
+                vo.setName(dictDTO.getName());
+                vo.setDescription(dictDTO.getDescription());
+                vo.setCreateTime(dictDTO.getCreateTime());
+                list.add(vo);
             }
         }
-        FileUtil.downloadExcel(list, response);
+        ExcelUtil.exportExcel(list, DictExportVo.class, response);
     }
 
     private String normalizeName(String name) {

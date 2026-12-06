@@ -20,6 +20,7 @@ import cn.hutool.core.util.StrUtil;
 import lombok.RequiredArgsConstructor;
 import vip.eladmin.exception.BadRequestException;
 import vip.eladmin.modules.maint.domain.Database;
+import vip.eladmin.modules.maint.domain.vo.DatabaseExportVo;
 import vip.eladmin.modules.maint.repository.DatabaseRepository;
 import vip.eladmin.modules.maint.service.DatabaseService;
 import vip.eladmin.modules.maint.service.dto.DatabaseDto;
@@ -129,15 +130,15 @@ public class DatabaseServiceImpl implements DatabaseService {
 
     @Override
     public void download(List<DatabaseDto> queryAll, HttpServletResponse response) throws IOException {
-        List<Map<String, Object>> list = new ArrayList<>();
+        List<DatabaseExportVo> list = new ArrayList<>();
         for (DatabaseDto databaseDto : queryAll) {
-            Map<String,Object> map = new LinkedHashMap<>();
-            map.put("数据库名称", databaseDto.getName());
-            map.put("数据库连接地址", sqlUtils.visibleJdbcUrl(databaseDto.getJdbcUrl()));
-            map.put("用户名", databaseDto.getUserName());
-            map.put("创建日期", databaseDto.getCreateTime());
-            list.add(map);
+            DatabaseExportVo vo = new DatabaseExportVo();
+            vo.setName(databaseDto.getName());
+            vo.setJdbcUrl(sqlUtils.visibleJdbcUrl(databaseDto.getJdbcUrl()));
+            vo.setUserName(databaseDto.getUserName());
+            vo.setCreateTime(databaseDto.getCreateTime());
+            list.add(vo);
         }
-        FileUtil.downloadExcel(list, response);
+        ExcelUtil.exportExcel(list, DatabaseExportVo.class, response);
     }
 }

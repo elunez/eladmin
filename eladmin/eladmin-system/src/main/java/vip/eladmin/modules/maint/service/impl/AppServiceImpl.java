@@ -19,6 +19,7 @@ import lombok.RequiredArgsConstructor;
 import vip.eladmin.config.AuthorityConfig;
 import vip.eladmin.exception.BadRequestException;
 import vip.eladmin.modules.maint.domain.App;
+import vip.eladmin.modules.maint.domain.vo.AppExportVo;
 import vip.eladmin.modules.maint.repository.AppRepository;
 import vip.eladmin.modules.maint.service.AppService;
 import vip.eladmin.modules.maint.service.dto.AppDto;
@@ -120,19 +121,19 @@ public class AppServiceImpl implements AppService {
 
     @Override
     public void download(List<AppDto> queryAll, HttpServletResponse response) throws IOException {
-        List<Map<String, Object>> list = new ArrayList<>();
+        List<AppExportVo> list = new ArrayList<>();
         for (AppDto appDto : queryAll) {
-            Map<String,Object> map = new LinkedHashMap<>();
-            map.put("应用名称", appDto.getName());
-            map.put("端口", appDto.getPort());
-            map.put("上传目录", appDto.getUploadPath());
-            map.put("部署目录", appDto.getDeployPath());
-            map.put("备份目录", appDto.getBackupPath());
-            map.put("启动脚本", appDto.getStartScript());
-            map.put("部署脚本", appDto.getDeployScript());
-            map.put("创建日期", appDto.getCreateTime());
-            list.add(map);
+            AppExportVo vo = new AppExportVo();
+            vo.setName(appDto.getName());
+            vo.setPort(appDto.getPort());
+            vo.setUploadPath(appDto.getUploadPath());
+            vo.setDeployPath(appDto.getDeployPath());
+            vo.setBackupPath(appDto.getBackupPath());
+            vo.setStartScript(appDto.getStartScript());
+            vo.setDeployScript(appDto.getDeployScript());
+            vo.setCreateTime(appDto.getCreateTime());
+            list.add(vo);
         }
-        FileUtil.downloadExcel(list, response);
+        ExcelUtil.exportExcel(list, AppExportVo.class, response);
     }
 }

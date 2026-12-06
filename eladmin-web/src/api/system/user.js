@@ -73,4 +73,23 @@ export function updateEmail(form) {
   })
 }
 
-export default { add, edit, del, resetPwd, assignRoles }
+export function downloadImportTemplate() {
+  return request({
+    url: 'api/users/import/template',
+    method: 'get',
+    responseType: 'blob'
+  })
+}
+
+export function importUsers(file, updateSupport = false) {
+  const formData = new FormData()
+  formData.append('file', file)
+  formData.append('updateSupport', updateSupport)
+  return request({
+    url: 'api/users/import',
+    method: 'post',
+    data: formData
+  })
+}
+
+export default { add, edit, del, resetPwd, assignRoles, downloadImportTemplate, importUsers }

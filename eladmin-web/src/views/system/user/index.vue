@@ -104,6 +104,16 @@
           </div>
           <crudOperation show="" :permission="permission">
             <el-button
+              slot="beforeDownload"
+              v-permission="permission.add"
+              class="filter-item"
+              size="small"
+              type="primary"
+              plain
+              icon="el-icon-upload2"
+              @click="openImportDialog"
+            >导入</el-button>
+            <el-button
               slot="right"
               v-permission="permission.resetPwd"
               :disabled="!canBatchResetPwd || showResetPasswords"
@@ -341,6 +351,11 @@
             <el-table-column prop="password" label="新密码" />
           </el-table>
         </el-dialog>
+        <import-dialog
+          :visible.sync="importDialogVisible"
+          :can-update="canImportUpdate"
+          @success="handleImportSuccess"
+        />
       </div>
     </div>
   </div>
@@ -358,6 +373,7 @@ import crudOperation from '@crud/CRUD.operation'
 import udOperation from '@crud/UD.operation'
 import pagination from '@crud/Pagination'
 import DateRangePicker from '@/components/DateRangePicker'
+import ImportDialog from './ImportDialog'
 import Treeselect from '@riophae/vue-treeselect'
 import { mapGetters } from 'vuex'
 import '@riophae/vue-treeselect/dist/vue-treeselect.css'
@@ -377,7 +393,7 @@ const defaultForm = {
 }
 export default {
   name: 'User',
-  components: { Treeselect, crudOperation, rrOperation, udOperation, pagination, DateRangePicker },
+  components: { Treeselect, crudOperation, rrOperation, udOperation, pagination, DateRangePicker, ImportDialog },
   cruds() {
     return CRUD({ title: '用户', url: 'api/users', crudMethod: { ...crudUser }})
   },
@@ -405,6 +421,7 @@ export default {
       assignLoading: false,
       assignTarget: {},
       assignRoleIds: [],
+      importDialogVisible: false,
       dialogDeptPermission: 'user:add',
       height: document.documentElement.clientHeight - 180 + 'px;',
       deptName: '',
@@ -474,6 +491,9 @@ export default {
     canBatchResetPwd() {
       return this.crud.selections.length > 0 &&
         this.crud.selections.every(row => row.canResetPwd !== false)
+    },
+    canImportUpdate() {
+      return this.checkPer(this.permission.edit)
     }
   },
   deactivated() {
@@ -708,6 +728,12 @@ export default {
       } finally {
         this.resetPwdLoading = false
       }
+    },
+    openImportDialog() {
+      this.importDialogVisible = true
+    },
+    handleImportSuccess() {
+      this.crud.refresh()
     }
   }
 }

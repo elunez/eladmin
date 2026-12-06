@@ -23,6 +23,7 @@ import vip.eladmin.annotation.Log;
 import vip.eladmin.config.properties.RsaProperties;
 import vip.eladmin.exception.BadRequestException;
 import vip.eladmin.modules.system.domain.User;
+import vip.eladmin.modules.system.domain.vo.UserImportResultVo;
 import vip.eladmin.modules.system.domain.vo.UserPassVo;
 import vip.eladmin.modules.system.service.AuthorizationService;
 import vip.eladmin.modules.system.service.DataScopePermissions;
@@ -73,6 +74,23 @@ public class UserController {
         ActionDataScope scope = prepareUserListQuery(operator, criteria);
         List<UserDto> users = scope.isDenied() ? Collections.emptyList() : userService.queryAll(criteria);
         userService.download(users, response);
+    }
+
+    @ApiOperation("下载用户导入模板")
+    @GetMapping(value = "/import/template")
+    @PreAuthorize("@el.check('user:add')")
+    public void downloadImportTemplate(HttpServletResponse response) throws IOException {
+        userService.downloadImportTemplate(response);
+    }
+
+    @Log("导入用户")
+    @ApiOperation("批量导入用户")
+    @PostMapping(value = "/import")
+    @PreAuthorize("@el.check('user:add')")
+    public ResponseEntity<UserImportResultVo> importUsers(
+            @RequestParam("file") MultipartFile file,
+            @RequestParam(value = "updateSupport", defaultValue = "false") boolean updateSupport) {
+        return new ResponseEntity<>(userService.importUsers(file, updateSupport), HttpStatus.OK);
     }
 
     @ApiOperation("查询用户")

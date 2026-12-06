@@ -26,6 +26,7 @@ import vip.eladmin.modules.system.domain.Dept;
 import vip.eladmin.modules.system.domain.Menu;
 import vip.eladmin.modules.system.domain.Role;
 import vip.eladmin.modules.system.domain.User;
+import vip.eladmin.modules.system.domain.vo.RoleExportVo;
 import vip.eladmin.modules.system.repository.DeptRepository;
 import vip.eladmin.modules.system.repository.MenuRepository;
 import vip.eladmin.modules.system.repository.RoleRepository;
@@ -303,18 +304,18 @@ public class RoleServiceImpl implements RoleService {
      */
     @Override
     public void download(List<RoleDto> roles, HttpServletResponse response) throws IOException {
-        List<Map<String, Object>> list = new ArrayList<>();
+        List<RoleExportVo> list = new ArrayList<>();
         for (RoleDto role : roles) {
             DataScopeEnum scopeEnum = DataScopeEnum.find(role.getDataScope());
-            Map<String, Object> map = new LinkedHashMap<>();
-            map.put("角色名称", role.getName());
-            map.put("数据权限", scopeEnum == null ? role.getDataScope() : scopeEnum.getLabel());
-            map.put("可分配角色", role.getAssignableRoleNames() == null ? "" : String.join("、", role.getAssignableRoleNames()));
-            map.put("描述", role.getDescription());
-            map.put("创建日期", role.getCreateTime());
-            list.add(map);
+            RoleExportVo vo = new RoleExportVo();
+            vo.setName(role.getName());
+            vo.setDataScope(scopeEnum == null ? role.getDataScope() : scopeEnum.getLabel());
+            vo.setAssignableRoles(role.getAssignableRoleNames() == null ? "" : String.join("、", role.getAssignableRoleNames()));
+            vo.setDescription(role.getDescription());
+            vo.setCreateTime(role.getCreateTime());
+            list.add(vo);
         }
-        FileUtil.downloadExcel(list, response);
+        ExcelUtil.exportExcel(list, RoleExportVo.class, response);
     }
 
     /**

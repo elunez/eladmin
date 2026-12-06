@@ -28,6 +28,25 @@ import com.alibaba.fastjson2.JSONWriter;
 import com.alibaba.fastjson2.annotation.JSONField;
 </#if>
 import io.swagger.annotations.ApiModelProperty;
+<#assign hasExportColumn = false>
+<#assign hasExportTimestamp = false>
+<#if columns??>
+    <#list columns as column>
+        <#if column.columnKey != 'PRI'>
+            <#assign hasExportColumn = true>
+            <#if column.columnType = 'Timestamp'>
+                <#assign hasExportTimestamp = true>
+            </#if>
+        </#if>
+    </#list>
+</#if>
+import org.apache.fesod.sheet.annotation.ExcelIgnoreUnannotated;
+<#if hasExportColumn>
+import org.apache.fesod.sheet.annotation.ExcelProperty;
+</#if>
+<#if hasExportTimestamp>
+import org.apache.fesod.sheet.annotation.format.DateTimeFormat;
+</#if>
 
 /**
 * @website https://eladmin.vip
@@ -36,6 +55,7 @@ import io.swagger.annotations.ApiModelProperty;
 * @date ${date}
 **/
 @Data
+@ExcelIgnoreUnannotated
 public class ${className}Dto implements Serializable {
 <#if columns??>
     <#list columns as column>
@@ -44,6 +64,16 @@ public class ${className}Dto implements Serializable {
     @ApiModelProperty(value = "${column.remark?j_string}")
     <#else>
     @ApiModelProperty(value = "${column.changeColumnName}")
+    </#if>
+    <#if column.columnKey != 'PRI'>
+    <#if column.remark != ''>
+    @ExcelProperty("${column.remark?j_string}")
+    <#else>
+    @ExcelProperty("${column.changeColumnName}")
+    </#if>
+    <#if column.columnType = 'Timestamp'>
+    @DateTimeFormat("yyyy-MM-dd HH:mm:ss")
+    </#if>
     </#if>
     <#if column.columnKey = 'PRI'>
     <#if !auto && pkColumnType = 'Long'>

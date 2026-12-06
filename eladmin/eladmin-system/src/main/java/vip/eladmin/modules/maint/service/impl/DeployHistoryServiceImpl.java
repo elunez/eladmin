@@ -18,6 +18,7 @@ package vip.eladmin.modules.maint.service.impl;
 import cn.hutool.core.util.IdUtil;
 import lombok.RequiredArgsConstructor;
 import vip.eladmin.modules.maint.domain.DeployHistory;
+import vip.eladmin.modules.maint.domain.vo.DeployHistoryExportVo;
 import vip.eladmin.modules.maint.repository.DeployHistoryRepository;
 import vip.eladmin.modules.maint.service.DeployHistoryService;
 import vip.eladmin.modules.maint.service.dto.DeployHistoryDto;
@@ -82,16 +83,16 @@ public class DeployHistoryServiceImpl implements DeployHistoryService {
 
     @Override
     public void download(List<DeployHistoryDto> queryAll, HttpServletResponse response) throws IOException {
-        List<Map<String, Object>> list = new ArrayList<>();
+        List<DeployHistoryExportVo> list = new ArrayList<>();
         for (DeployHistoryDto deployHistoryDto : queryAll) {
-            Map<String,Object> map = new LinkedHashMap<>();
-            map.put("部署编号", deployHistoryDto.getDeployId());
-            map.put("应用名称", deployHistoryDto.getAppName());
-            map.put("部署IP", deployHistoryDto.getIp());
-            map.put("部署时间", deployHistoryDto.getDeployDate());
-            map.put("部署人员", deployHistoryDto.getDeployUser());
-            list.add(map);
+            DeployHistoryExportVo vo = new DeployHistoryExportVo();
+            vo.setDeployId(deployHistoryDto.getDeployId());
+            vo.setAppName(deployHistoryDto.getAppName());
+            vo.setIp(deployHistoryDto.getIp());
+            vo.setDeployDate(deployHistoryDto.getDeployDate());
+            vo.setDeployUser(deployHistoryDto.getDeployUser());
+            list.add(vo);
         }
-        FileUtil.downloadExcel(list, response);
+        ExcelUtil.exportExcel(list, DeployHistoryExportVo.class, response);
     }
 }

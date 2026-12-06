@@ -19,11 +19,12 @@ import cn.hutool.crypto.digest.DigestUtil;
 import lombok.AllArgsConstructor;
 import vip.eladmin.exception.BadRequestException;
 import vip.eladmin.modules.security.config.SecurityProperties;
+import vip.eladmin.modules.security.domain.vo.OnlineUserExportVo;
 import vip.eladmin.modules.security.security.TokenProvider;
 import vip.eladmin.modules.security.service.dto.JwtUserDto;
 import vip.eladmin.modules.security.service.dto.OnlineSession;
 import vip.eladmin.modules.security.service.dto.OnlineUserDto;
-import vip.eladmin.utils.FileUtil;
+import vip.eladmin.utils.ExcelUtil;
 import vip.eladmin.utils.PageResult;
 import vip.eladmin.utils.PageUtil;
 import vip.eladmin.utils.RedisUtils;
@@ -137,18 +138,18 @@ public class OnlineUserService {
      * @throws IOException /
      */
     public void download(List<OnlineUserDto> all, HttpServletResponse response) throws IOException {
-        List<Map<String, Object>> list = new ArrayList<>();
+        List<OnlineUserExportVo> list = new ArrayList<>();
         for (OnlineUserDto user : all) {
-            Map<String,Object> map = new LinkedHashMap<>();
-            map.put("用户名", user.getUserName());
-            map.put("部门", user.getDept());
-            map.put("登录IP", user.getIp());
-            map.put("登录地点", user.getAddress());
-            map.put("浏览器", user.getBrowser());
-            map.put("登录日期", user.getLoginTime());
-            list.add(map);
+            OnlineUserExportVo vo = new OnlineUserExportVo();
+            vo.setUserName(user.getUserName());
+            vo.setDept(user.getDept());
+            vo.setIp(user.getIp());
+            vo.setAddress(user.getAddress());
+            vo.setBrowser(user.getBrowser());
+            vo.setLoginTime(user.getLoginTime());
+            list.add(vo);
         }
-        FileUtil.downloadExcel(list, response);
+        ExcelUtil.exportExcel(list, OnlineUserExportVo.class, response);
     }
 
     public void kickOutForUsername(String username) {

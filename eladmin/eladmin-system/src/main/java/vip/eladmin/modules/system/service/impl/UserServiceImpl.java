@@ -23,11 +23,19 @@ import vip.eladmin.exception.EntityExistException;
 import vip.eladmin.exception.EntityNotFoundException;
 import vip.eladmin.modules.security.service.OnlineUserService;
 import vip.eladmin.modules.security.service.UserCacheManager;
+import vip.eladmin.modules.system.domain.Dept;
+import vip.eladmin.modules.system.domain.Job;
 import vip.eladmin.modules.system.domain.Role;
 import vip.eladmin.modules.system.domain.User;
+import vip.eladmin.modules.system.domain.vo.UserExportVo;
+import vip.eladmin.modules.system.domain.vo.UserImportResultVo;
+import vip.eladmin.modules.system.domain.vo.UserImportVo;
+import vip.eladmin.modules.system.repository.DeptRepository;
+import vip.eladmin.modules.system.repository.JobRepository;
 import vip.eladmin.modules.system.repository.RoleRepository;
 import vip.eladmin.modules.system.repository.UserRepository;
 import vip.eladmin.modules.system.service.AuthorizationService;
+import vip.eladmin.modules.system.service.DataScopePermissions;
 import vip.eladmin.modules.system.service.UserService;
 import vip.eladmin.modules.system.service.dto.*;
 import vip.eladmin.modules.system.service.mapstruct.UserMapper;
@@ -37,6 +45,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
 import javax.servlet.http.HttpServletResponse;
 import javax.validation.constraints.NotBlank;
@@ -45,6 +54,7 @@ import java.io.IOException;
 import java.security.SecureRandom;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -58,9 +68,16 @@ import java.util.stream.Collectors;
 public class UserServiceImpl implements UserService {
 
     private static final List<String> AVATAR_EXTENSIONS = Arrays.asList("gif", "jpg", "png", "jpeg");
+    private static final List<String> EXCEL_EXTENSIONS = Arrays.asList("xlsx", "xls");
+    private static final long IMPORT_MAX_SIZE_MB = 5L;
+    private static final int IMPORT_MAX_ROWS = 2000;
+    private static final Pattern PHONE_PATTERN = Pattern.compile("^1[3-9]\\d{9}$");
+    private static final Pattern EMAIL_PATTERN = Pattern.compile("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$");
     private static final SecureRandom PASSWORD_RANDOM = new SecureRandom();
 
     private final UserRepository userRepository;
+    private final DeptRepository deptRepository;
+    private final JobRepository jobRepository;
     private final RoleRepository roleRepository;
     private final UserMapper userMapper;
     private final AuthorizationService authorizationService;
@@ -69,6 +86,7 @@ public class UserServiceImpl implements UserService {
     private final UserCacheManager userCacheManager;
     private final OnlineUserService onlineUserService;
     private final PasswordEncoder passwordEncoder;
+    private final TransactionTemplate transactionTemplate;
 
     /**
      * 按条件分页查询用户（数据权限过滤由 {@link UserQueryCriteria} 上的 {@code @DataScope} 自动生效）
@@ -409,25 +427,378 @@ public class UserServiceImpl implements UserService {
      */
     @Override
     public void download(List<UserDto> queryAll, HttpServletResponse response) throws IOException {
-        List<Map<String, Object>> list = new ArrayList<>();
+        List<UserExportVo> list = new ArrayList<>();
         for (UserDto userDTO : queryAll) {
             List<String> roles = userDTO.getRoles() == null ? Collections.emptyList()
                     : userDTO.getRoles().stream().map(RoleSmallDto::getName).collect(Collectors.toList());
             List<String> jobs = userDTO.getJobs() == null ? Collections.emptyList()
                     : userDTO.getJobs().stream().map(JobSmallDto::getName).collect(Collectors.toList());
-            Map<String, Object> map = new LinkedHashMap<>();
-            map.put("用户名", userDTO.getUsername());
-            map.put("角色", roles);
-            map.put("部门", userDTO.getDept() == null ? "" : userDTO.getDept().getName());
-            map.put("岗位", jobs);
-            map.put("邮箱", userDTO.getEmail());
-            map.put("状态", Boolean.TRUE.equals(userDTO.getEnabled()) ? "启用" : "禁用");
-            map.put("手机号码", userDTO.getPhone());
-            map.put("修改密码的时间", userDTO.getPwdResetTime());
-            map.put("创建日期", userDTO.getCreateTime());
-            list.add(map);
+            UserExportVo vo = new UserExportVo();
+            vo.setUsername(userDTO.getUsername());
+            vo.setRoles(String.join("、", roles));
+            vo.setDept(userDTO.getDept() == null ? "" : userDTO.getDept().getName());
+            vo.setJobs(String.join("、", jobs));
+            vo.setEmail(userDTO.getEmail());
+            vo.setEnabled(Boolean.TRUE.equals(userDTO.getEnabled()) ? "启用" : "禁用");
+            vo.setPhone(userDTO.getPhone());
+            vo.setPwdResetTime(userDTO.getPwdResetTime());
+            vo.setCreateTime(userDTO.getCreateTime());
+            list.add(vo);
         }
-        FileUtil.downloadExcel(list, response);
+        ExcelUtil.exportExcel(list, UserExportVo.class, response);
+    }
+
+    /**
+     * 导出用户批量导入模板（附带一条可直接参考的示例数据）
+     *
+     * @param response HTTP 响应对象
+     * @throws IOException 写入响应流失败时抛出
+     */
+    @Override
+    public void downloadImportTemplate(HttpServletResponse response) throws IOException {
+        UserImportVo sample = new UserImportVo();
+        sample.setUsername("zhangsan");
+        sample.setNickName("张三");
+        sample.setGender("男");
+        sample.setPhone("13800138000");
+        sample.setEmail("zhangsan@example.com");
+        sample.setDeptName("研发部");
+        sample.setJobNames("全栈开发");
+        sample.setEnabled("启用");
+        sample.setRoleNames("普通用户");
+        ExcelUtil.exportExcel(Collections.singletonList(sample), UserImportVo.class, "用户导入模板", "用户导入模板", response);
+    }
+
+    /**
+     * 批量导入用户，严格复用新增/修改的数据权限、角色白名单与唯一性校验，按行原子落库并返回逐行失败明细
+     *
+     * @param file          上传的 Excel 文件
+     * @param updateSupport 是否覆盖更新已存在的用户
+     * @return 导入结果汇总对象
+     */
+    @Override
+    public UserImportResultVo importUsers(MultipartFile file, boolean updateSupport) {
+        if (file == null || file.isEmpty()) {
+            throw new BadRequestException("请上传非空的 Excel 文件");
+        }
+        String extension = FileUtil.getUploadExtension(file.getOriginalFilename()).toLowerCase(Locale.ROOT);
+        if (!EXCEL_EXTENSIONS.contains(extension)) {
+            throw new BadRequestException("仅支持导入 .xlsx 或 .xls 格式的 Excel 文件");
+        }
+        FileUtil.checkSize(IMPORT_MAX_SIZE_MB, file.getSize());
+
+        User operator = authorizationService.getCurrentOperator();
+        if (updateSupport && !authorizationService.hasPermission(operator, DataScopePermissions.USER_EDIT)) {
+            throw new BadRequestException("当前账号缺少用户编辑权限，无法勾选覆盖更新");
+        }
+
+        List<UserImportVo> rows;
+        try {
+            rows = ExcelUtil.readExcel(file, UserImportVo.class);
+        } catch (BadRequestException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new BadRequestException("解析 Excel 文件失败，请使用标准用户导入模板填写");
+        }
+        if (rows == null || rows.isEmpty()) {
+            throw new BadRequestException("导入文件中未读取到有效用户数据，请先下载标准模板填写");
+        }
+
+        List<Map.Entry<Integer, UserImportVo>> validRows = new ArrayList<>();
+        for (int i = 0; i < rows.size(); i++) {
+            UserImportVo row = rows.get(i);
+            if (!isBlankImportRow(row)) {
+                validRows.add(new AbstractMap.SimpleEntry<>(i + 2, row));
+            }
+        }
+        if (validRows.isEmpty()) {
+            throw new BadRequestException("导入文件中未读取到有效用户数据，请先下载标准模板填写");
+        }
+        if (validRows.size() > IMPORT_MAX_ROWS) {
+            throw new BadRequestException("单次最多导入 " + IMPORT_MAX_ROWS + " 条用户数据");
+        }
+
+        Map<String, List<Dept>> deptByName = new HashMap<>();
+        for (Dept dept : deptRepository.findAll()) {
+            if (dept != null && StringUtils.isNotBlank(dept.getName())) {
+                deptByName.computeIfAbsent(dept.getName().trim(), k -> new ArrayList<>()).add(dept);
+            }
+        }
+        Map<String, Job> jobByName = new HashMap<>();
+        Map<String, Job> jobByCode = new HashMap<>();
+        for (Job job : jobRepository.findAll()) {
+            if (job == null) {
+                continue;
+            }
+            if (StringUtils.isNotBlank(job.getName())) {
+                jobByName.put(job.getName().trim(), job);
+            }
+            if (StringUtils.isNotBlank(job.getJobCode())) {
+                jobByCode.put(job.getJobCode().trim(), job);
+            }
+        }
+        Map<String, Role> roleByName = new HashMap<>();
+        for (Role role : roleRepository.findAll()) {
+            if (role != null && StringUtils.isNotBlank(role.getName())) {
+                roleByName.put(role.getName().trim(), role);
+            }
+        }
+
+        String defaultEncodedPassword = passwordEncoder.encode("123456");
+        Set<String> seenUsernames = new HashSet<>();
+        Set<String> seenEmails = new HashSet<>();
+        Set<String> seenPhones = new HashSet<>();
+
+        UserImportResultVo result = new UserImportResultVo();
+        result.setTotalCount(validRows.size());
+
+        for (Map.Entry<Integer, UserImportVo> entry : validRows) {
+            int rowNum = entry.getKey();
+            UserImportVo row = entry.getValue();
+            String username = trimText(row.getUsername());
+            try {
+                processImportRow(rowNum, row, operator, updateSupport, defaultEncodedPassword,
+                        deptByName, jobByName, jobByCode, roleByName,
+                        seenUsernames, seenEmails, seenPhones, result);
+            } catch (BadRequestException | EntityExistException e) {
+                result.addError(rowNum, username, e.getMessage());
+            } catch (Exception e) {
+                result.addError(rowNum, username, "保存失败：" + e.getMessage());
+            }
+        }
+        return result;
+    }
+
+    private void processImportRow(int rowNum, UserImportVo row, User operator, boolean updateSupport,
+                                  String defaultEncodedPassword,
+                                  Map<String, List<Dept>> deptByName,
+                                  Map<String, Job> jobByName,
+                                  Map<String, Job> jobByCode,
+                                  Map<String, Role> roleByName,
+                                  Set<String> seenUsernames,
+                                  Set<String> seenEmails,
+                                  Set<String> seenPhones,
+                                  UserImportResultVo result) {
+        String username = trimText(row.getUsername());
+        String nickName = trimText(row.getNickName());
+        String genderRaw = trimText(row.getGender());
+        String phone = normalizePhone(row.getPhone());
+        String email = trimText(row.getEmail());
+        String deptName = trimText(row.getDeptName());
+        String jobNamesRaw = trimText(row.getJobNames());
+        String enabledRaw = trimText(row.getEnabled());
+        String roleNamesRaw = trimText(row.getRoleNames());
+
+        if (StringUtils.isBlank(username) || username.length() < 2 || username.length() > 20 || username.matches(".*\\s+.*")) {
+            throw new BadRequestException("用户名不能为空，长度需在 2~20 位且不能包含空白字符");
+        }
+        if (StringUtils.isBlank(nickName) || nickName.length() < 2 || nickName.length() > 20) {
+            throw new BadRequestException("昵称不能为空，长度需在 2~20 位");
+        }
+        final String gender = StringUtils.isBlank(genderRaw) ? "男" : genderRaw;
+        if (!"男".equals(gender) && !"女".equals(gender)) {
+            throw new BadRequestException("性别仅支持填写“男”或“女”");
+        }
+        if (StringUtils.isBlank(phone) || !PHONE_PATTERN.matcher(phone).matches()) {
+            throw new BadRequestException("手机号码格式不正确，请填写 11 位大陆手机号");
+        }
+        if (StringUtils.isBlank(email) || !EMAIL_PATTERN.matcher(email).matches()) {
+            throw new BadRequestException("邮箱格式不正确");
+        }
+        Boolean enabled = parseEnabledFlag(enabledRaw);
+        Dept dept = resolveDept(deptName, deptByName);
+        Set<Job> jobs = resolveJobs(jobNamesRaw, jobByName, jobByCode);
+
+        String usernameKey = username.toLowerCase(Locale.ROOT);
+        String emailKey = email.toLowerCase(Locale.ROOT);
+        if (seenUsernames.contains(usernameKey)) {
+            throw new BadRequestException("导入文件中用户名 [" + username + "] 重复");
+        }
+        if (seenEmails.contains(emailKey)) {
+            throw new BadRequestException("导入文件中邮箱 [" + email + "] 重复");
+        }
+        if (seenPhones.contains(phone)) {
+            throw new BadRequestException("导入文件中手机号 [" + phone + "] 重复");
+        }
+
+        User existing = userRepository.findByUsername(username);
+        if (existing == null) {
+            Set<Role> roles = resolveRoles(roleNamesRaw, roleByName);
+            User newUser = new User();
+            newUser.setUsername(username);
+            newUser.setNickName(nickName);
+            newUser.setGender(gender);
+            newUser.setPhone(phone);
+            newUser.setEmail(email);
+            newUser.setEnabled(enabled);
+            newUser.setDept(dept);
+            newUser.setJobs(jobs);
+            newUser.setRoles(roles);
+            newUser.setPassword(defaultEncodedPassword);
+            newUser.setIsAdmin(false);
+
+            authorizationService.checkUserCreate(operator, newUser);
+            if (userRepository.findByEmail(email) != null) {
+                throw new BadRequestException("邮箱 [" + email + "] 已被其他用户使用");
+            }
+            if (userRepository.findByPhone(phone) != null) {
+                throw new BadRequestException("手机号 [" + phone + "] 已被其他用户使用");
+            }
+            transactionTemplate.executeWithoutResult(status -> userRepository.save(newUser));
+            seenUsernames.add(usernameKey);
+            seenEmails.add(emailKey);
+            seenPhones.add(phone);
+            result.setCreatedCount(result.getCreatedCount() + 1);
+            return;
+        }
+
+        if (!updateSupport) {
+            throw new BadRequestException("用户名 [" + username + "] 已存在，如需覆盖更新请勾选对应选项");
+        }
+
+        User candidate = new User();
+        candidate.setId(existing.getId());
+        candidate.setUsername(username);
+        candidate.setNickName(nickName);
+        candidate.setGender(gender);
+        candidate.setPhone(phone);
+        candidate.setEmail(email);
+        candidate.setEnabled(enabled);
+        candidate.setDept(dept);
+        candidate.setJobs(jobs);
+
+        Set<Role> targetRoles = roleRepository.findByUserId(existing.getId());
+        authorizationService.checkUserUpdate(operator, existing, targetRoles, candidate);
+
+        User emailOwner = userRepository.findByEmail(email);
+        if (emailOwner != null && !existing.getId().equals(emailOwner.getId())) {
+            throw new BadRequestException("邮箱 [" + email + "] 已被其他用户使用");
+        }
+        User phoneOwner = userRepository.findByPhone(phone);
+        if (phoneOwner != null && !existing.getId().equals(phoneOwner.getId())) {
+            throw new BadRequestException("手机号 [" + phone + "] 已被其他用户使用");
+        }
+
+        transactionTemplate.executeWithoutResult(status -> {
+            User managed = userRepository.findById(existing.getId())
+                    .orElseThrow(() -> new BadRequestException("用户不存在"));
+            managed.setNickName(nickName);
+            managed.setGender(gender);
+            managed.setPhone(phone);
+            managed.setEmail(email);
+            managed.setEnabled(enabled);
+            managed.setDept(dept);
+            managed.setJobs(jobs);
+            userRepository.save(managed);
+        });
+        if (!Boolean.TRUE.equals(enabled)) {
+            onlineUserService.kickOutForUsername(existing.getUsername());
+        }
+        delCaches(existing.getId(), existing.getUsername());
+        seenUsernames.add(usernameKey);
+        seenEmails.add(emailKey);
+        seenPhones.add(phone);
+        result.setUpdatedCount(result.getUpdatedCount() + 1);
+    }
+
+    private boolean isBlankImportRow(UserImportVo row) {
+        if (row == null) {
+            return true;
+        }
+        return StringUtils.isBlank(row.getUsername())
+                && StringUtils.isBlank(row.getNickName())
+                && StringUtils.isBlank(row.getGender())
+                && StringUtils.isBlank(row.getPhone())
+                && StringUtils.isBlank(row.getEmail())
+                && StringUtils.isBlank(row.getDeptName())
+                && StringUtils.isBlank(row.getJobNames())
+                && StringUtils.isBlank(row.getEnabled())
+                && StringUtils.isBlank(row.getRoleNames());
+    }
+
+    private String trimText(String value) {
+        return value == null ? "" : value.trim();
+    }
+
+    private String normalizePhone(String raw) {
+        String phone = trimText(raw);
+        if (phone.endsWith(".0")) {
+            phone = phone.substring(0, phone.length() - 2);
+        }
+        return phone;
+    }
+
+    private Boolean parseEnabledFlag(String enabledRaw) {
+        if (StringUtils.isBlank(enabledRaw)
+                || "启用".equals(enabledRaw) || "激活".equals(enabledRaw)
+                || "正常".equals(enabledRaw) || "是".equals(enabledRaw)
+                || "true".equalsIgnoreCase(enabledRaw) || "1".equals(enabledRaw)) {
+            return Boolean.TRUE;
+        }
+        if ("禁用".equals(enabledRaw) || "停用".equals(enabledRaw)
+                || "锁定".equals(enabledRaw) || "否".equals(enabledRaw)
+                || "false".equalsIgnoreCase(enabledRaw) || "0".equals(enabledRaw)) {
+            return Boolean.FALSE;
+        }
+        throw new BadRequestException("状态值 [" + enabledRaw + "] 无效，请填写“启用”或“禁用”");
+    }
+
+    private Dept resolveDept(String deptName, Map<String, List<Dept>> deptByName) {
+        if (StringUtils.isBlank(deptName)) {
+            throw new BadRequestException("部门不能为空");
+        }
+        List<Dept> matched = deptByName.get(deptName);
+        if (matched == null || matched.isEmpty()) {
+            throw new BadRequestException("部门 [" + deptName + "] 不存在");
+        }
+        if (matched.size() > 1) {
+            throw new BadRequestException("存在多个同名部门 [" + deptName + "]，请先区分部门名称");
+        }
+        return matched.get(0);
+    }
+
+    private Set<Job> resolveJobs(String jobNamesRaw, Map<String, Job> jobByName, Map<String, Job> jobByCode) {
+        if (StringUtils.isBlank(jobNamesRaw)) {
+            throw new BadRequestException("岗位不能为空");
+        }
+        Set<Job> jobs = new LinkedHashSet<>();
+        for (String token : jobNamesRaw.split("[,，、;；]")) {
+            String key = token.trim();
+            if (key.isEmpty()) {
+                continue;
+            }
+            Job job = jobByName.get(key);
+            if (job == null) {
+                job = jobByCode.get(key);
+            }
+            if (job == null) {
+                throw new BadRequestException("岗位 [" + key + "] 不存在");
+            }
+            jobs.add(job);
+        }
+        if (jobs.isEmpty()) {
+            throw new BadRequestException("请至少填写一个有效岗位");
+        }
+        return jobs;
+    }
+
+    private Set<Role> resolveRoles(String roleNamesRaw, Map<String, Role> roleByName) {
+        if (StringUtils.isBlank(roleNamesRaw)) {
+            return new LinkedHashSet<>();
+        }
+        Set<Role> roles = new LinkedHashSet<>();
+        for (String token : roleNamesRaw.split("[,，、;；]")) {
+            String key = token.trim();
+            if (key.isEmpty()) {
+                continue;
+            }
+            Role role = roleByName.get(key);
+            if (role == null) {
+                throw new BadRequestException("角色 [" + key + "] 不存在");
+            }
+            roles.add(role);
+        }
+        return roles;
     }
 
     /**

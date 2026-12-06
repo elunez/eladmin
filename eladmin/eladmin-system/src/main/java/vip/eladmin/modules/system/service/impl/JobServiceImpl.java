@@ -20,6 +20,7 @@ import vip.eladmin.utils.PageResult;
 import vip.eladmin.exception.BadRequestException;
 import vip.eladmin.exception.EntityExistException;
 import vip.eladmin.modules.system.domain.Job;
+import vip.eladmin.modules.system.domain.vo.JobExportVo;
 import vip.eladmin.modules.system.repository.UserRepository;
 import vip.eladmin.modules.system.service.dto.JobQueryCriteria;
 import vip.eladmin.utils.*;
@@ -144,16 +145,16 @@ public class JobServiceImpl implements JobService {
 
     @Override
     public void download(List<JobDto> jobDtos, HttpServletResponse response) throws IOException {
-        List<Map<String, Object>> list = new ArrayList<>();
+        List<JobExportVo> list = new ArrayList<>();
         for (JobDto jobDTO : jobDtos) {
-            Map<String,Object> map = new LinkedHashMap<>();
-            map.put("岗位名称", jobDTO.getName());
-            map.put("岗位编码", jobDTO.getJobCode());
-            map.put("岗位状态", jobDTO.getEnabled() ? "启用" : "停用");
-            map.put("创建日期", jobDTO.getCreateTime());
-            list.add(map);
+            JobExportVo vo = new JobExportVo();
+            vo.setName(jobDTO.getName());
+            vo.setJobCode(jobDTO.getJobCode());
+            vo.setEnabled(Boolean.TRUE.equals(jobDTO.getEnabled()) ? "启用" : "停用");
+            vo.setCreateTime(jobDTO.getCreateTime());
+            list.add(vo);
         }
-        FileUtil.downloadExcel(list, response);
+        ExcelUtil.exportExcel(list, JobExportVo.class, response);
     }
 
     @Override

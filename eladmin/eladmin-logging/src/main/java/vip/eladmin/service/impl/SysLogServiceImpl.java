@@ -22,6 +22,7 @@ import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import lombok.RequiredArgsConstructor;
 import vip.eladmin.domain.SysLog;
+import vip.eladmin.domain.vo.SysLogExportVo;
 import vip.eladmin.repository.LogRepository;
 import vip.eladmin.service.SysLogService;
 import vip.eladmin.service.dto.SysLogQueryCriteria;
@@ -171,20 +172,20 @@ public class SysLogServiceImpl implements SysLogService {
 
     @Override
     public void download(List<SysLog> sysLogs, HttpServletResponse response) throws IOException {
-        List<Map<String, Object>> list = new ArrayList<>();
+        List<SysLogExportVo> list = new ArrayList<>();
         for (SysLog sysLog : sysLogs) {
-            Map<String, Object> map = new LinkedHashMap<>();
-            map.put("用户名", sysLog.getUsername());
-            map.put("IP", sysLog.getRequestIp());
-            map.put("IP来源", sysLog.getAddress());
-            map.put("描述", sysLog.getDescription());
-            map.put("浏览器", sysLog.getBrowser());
-            map.put("请求耗时/毫秒", sysLog.getTime());
-            map.put("异常详情", new String(ObjectUtil.isNotNull(sysLog.getExceptionDetail()) ? sysLog.getExceptionDetail() : "".getBytes()));
-            map.put("创建日期", sysLog.getCreateTime());
-            list.add(map);
+            SysLogExportVo vo = new SysLogExportVo();
+            vo.setUsername(sysLog.getUsername());
+            vo.setRequestIp(sysLog.getRequestIp());
+            vo.setAddress(sysLog.getAddress());
+            vo.setDescription(sysLog.getDescription());
+            vo.setBrowser(sysLog.getBrowser());
+            vo.setTime(sysLog.getTime());
+            vo.setExceptionDetail(new String(ObjectUtil.isNotNull(sysLog.getExceptionDetail()) ? sysLog.getExceptionDetail() : "".getBytes()));
+            vo.setCreateTime(sysLog.getCreateTime());
+            list.add(vo);
         }
-        FileUtil.downloadExcel(list, response);
+        ExcelUtil.exportExcel(list, SysLogExportVo.class, response);
     }
 
     @Override

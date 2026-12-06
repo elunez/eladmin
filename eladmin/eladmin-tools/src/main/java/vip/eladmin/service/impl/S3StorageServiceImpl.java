@@ -21,6 +21,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import vip.eladmin.config.AmzS3Config;
 import vip.eladmin.domain.S3Storage;
+import vip.eladmin.domain.vo.S3StorageExportVo;
 import vip.eladmin.exception.BadRequestException;
 import vip.eladmin.repository.S3StorageRepository;
 import vip.eladmin.service.S3StorageService;
@@ -155,22 +156,22 @@ public class S3StorageServiceImpl implements S3StorageService {
 
     @Override
     public void download(List<S3Storage> all, HttpServletResponse response) throws IOException {
-        List<Map<String, Object>> list = new ArrayList<>();
+        List<S3StorageExportVo> list = new ArrayList<>();
         for (S3Storage s3Storage : all) {
-            Map<String,Object> map = new LinkedHashMap<>();
-            map.put("文件名称", s3Storage.getFileName());
-            map.put("真实存储的名称", s3Storage.getFileRealName());
-            map.put("文件大小", s3Storage.getFileSize());
-            map.put("文件MIME 类型", s3Storage.getFileMimeType());
-            map.put("文件类型", s3Storage.getFileType());
-            map.put("文件路径", s3Storage.getFilePath());
-            map.put("创建者", s3Storage.getCreateBy());
-            map.put("更新者", s3Storage.getUpdateBy());
-            map.put("创建日期", s3Storage.getCreateTime());
-            map.put("更新时间", s3Storage.getUpdateTime());
-            list.add(map);
+            S3StorageExportVo vo = new S3StorageExportVo();
+            vo.setFileName(s3Storage.getFileName());
+            vo.setFileRealName(s3Storage.getFileRealName());
+            vo.setFileSize(s3Storage.getFileSize());
+            vo.setFileMimeType(s3Storage.getFileMimeType());
+            vo.setFileType(s3Storage.getFileType());
+            vo.setFilePath(s3Storage.getFilePath());
+            vo.setCreateBy(s3Storage.getCreateBy());
+            vo.setUpdateBy(s3Storage.getUpdateBy());
+            vo.setCreateTime(s3Storage.getCreateTime());
+            vo.setUpdateTime(s3Storage.getUpdateTime());
+            list.add(vo);
         }
-        FileUtil.downloadExcel(list, response);
+        ExcelUtil.exportExcel(list, S3StorageExportVo.class, response);
     }
 
     public Map<String, String> privateDownload(Long id) {

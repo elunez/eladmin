@@ -43,6 +43,8 @@
       >
         删除
       </el-button>
+      <!--导出前插槽-->
+      <slot name="beforeDownload" />
       <el-button
         v-if="crud.optShow.download"
         :loading="crud.downloadLoading"

@@ -21,6 +21,8 @@ import lombok.RequiredArgsConstructor;
 import vip.eladmin.exception.BadRequestException;
 import vip.eladmin.modules.quartz.domain.QuartzJob;
 import vip.eladmin.modules.quartz.domain.QuartzLog;
+import vip.eladmin.modules.quartz.domain.vo.QuartzJobExportVo;
+import vip.eladmin.modules.quartz.domain.vo.QuartzLogExportVo;
 import vip.eladmin.modules.quartz.repository.QuartzJobRepository;
 import vip.eladmin.modules.quartz.repository.QuartzLogRepository;
 import vip.eladmin.modules.quartz.service.QuartzJobService;
@@ -163,38 +165,38 @@ public class QuartzJobServiceImpl implements QuartzJobService {
 
     @Override
     public void download(List<QuartzJob> quartzJobs, HttpServletResponse response) throws IOException {
-        List<Map<String, Object>> list = new ArrayList<>();
+        List<QuartzJobExportVo> list = new ArrayList<>();
         for (QuartzJob quartzJob : quartzJobs) {
-            Map<String,Object> map = new LinkedHashMap<>();
-            map.put("任务名称", quartzJob.getJobName());
-            map.put("Bean名称", quartzJob.getBeanName());
-            map.put("执行方法", quartzJob.getMethodName());
-            map.put("参数", quartzJob.getParams());
-            map.put("表达式", quartzJob.getCronExpression());
-            map.put("状态", quartzJob.getIsPause() ? "暂停中" : "运行中");
-            map.put("描述", quartzJob.getDescription());
-            map.put("创建日期", quartzJob.getCreateTime());
-            list.add(map);
+            QuartzJobExportVo vo = new QuartzJobExportVo();
+            vo.setJobName(quartzJob.getJobName());
+            vo.setBeanName(quartzJob.getBeanName());
+            vo.setMethodName(quartzJob.getMethodName());
+            vo.setParams(quartzJob.getParams());
+            vo.setCronExpression(quartzJob.getCronExpression());
+            vo.setStatus(Boolean.TRUE.equals(quartzJob.getIsPause()) ? "暂停中" : "运行中");
+            vo.setDescription(quartzJob.getDescription());
+            vo.setCreateTime(quartzJob.getCreateTime());
+            list.add(vo);
         }
-        FileUtil.downloadExcel(list, response);
+        ExcelUtil.exportExcel(list, QuartzJobExportVo.class, response);
     }
 
     @Override
     public void downloadLog(List<QuartzLog> queryAllLog, HttpServletResponse response) throws IOException {
-        List<Map<String, Object>> list = new ArrayList<>();
+        List<QuartzLogExportVo> list = new ArrayList<>();
         for (QuartzLog quartzLog : queryAllLog) {
-            Map<String,Object> map = new LinkedHashMap<>();
-            map.put("任务名称", quartzLog.getJobName());
-            map.put("Bean名称", quartzLog.getBeanName());
-            map.put("执行方法", quartzLog.getMethodName());
-            map.put("参数", quartzLog.getParams());
-            map.put("表达式", quartzLog.getCronExpression());
-            map.put("异常详情", quartzLog.getExceptionDetail());
-            map.put("耗时/毫秒", quartzLog.getTime());
-            map.put("状态", quartzLog.getIsSuccess() ? "成功" : "失败");
-            map.put("创建日期", quartzLog.getCreateTime());
-            list.add(map);
+            QuartzLogExportVo vo = new QuartzLogExportVo();
+            vo.setJobName(quartzLog.getJobName());
+            vo.setBeanName(quartzLog.getBeanName());
+            vo.setMethodName(quartzLog.getMethodName());
+            vo.setParams(quartzLog.getParams());
+            vo.setCronExpression(quartzLog.getCronExpression());
+            vo.setExceptionDetail(quartzLog.getExceptionDetail());
+            vo.setTime(quartzLog.getTime());
+            vo.setStatus(Boolean.TRUE.equals(quartzLog.getIsSuccess()) ? "成功" : "失败");
+            vo.setCreateTime(quartzLog.getCreateTime());
+            list.add(vo);
         }
-        FileUtil.downloadExcel(list, response);
+        ExcelUtil.exportExcel(list, QuartzLogExportVo.class, response);
     }
 }

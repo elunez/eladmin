@@ -18,6 +18,7 @@ package vip.eladmin.service.impl;
 import lombok.RequiredArgsConstructor;
 import vip.eladmin.config.properties.FileProperties;
 import vip.eladmin.domain.LocalStorage;
+import vip.eladmin.domain.vo.LocalStorageExportVo;
 import vip.eladmin.service.dto.LocalStorageDto;
 import vip.eladmin.service.dto.LocalStorageQueryCriteria;
 import vip.eladmin.service.mapstruct.LocalStorageMapper;
@@ -29,9 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.web.multipart.MultipartFile;
@@ -112,17 +111,17 @@ public class LocalStorageServiceImpl implements LocalStorageService {
 
     @Override
     public void download(List<LocalStorageDto> queryAll, HttpServletResponse response) throws IOException {
-        List<Map<String, Object>> list = new ArrayList<>();
+        List<LocalStorageExportVo> list = new ArrayList<>();
         for (LocalStorageDto localStorageDTO : queryAll) {
-            Map<String,Object> map = new LinkedHashMap<>();
-            map.put("文件名", localStorageDTO.getRealName());
-            map.put("备注名", localStorageDTO.getName());
-            map.put("文件类型", localStorageDTO.getType());
-            map.put("文件大小", localStorageDTO.getSize());
-            map.put("创建者", localStorageDTO.getCreateBy());
-            map.put("创建日期", localStorageDTO.getCreateTime());
-            list.add(map);
+            LocalStorageExportVo vo = new LocalStorageExportVo();
+            vo.setRealName(localStorageDTO.getRealName());
+            vo.setName(localStorageDTO.getName());
+            vo.setType(localStorageDTO.getType());
+            vo.setSize(localStorageDTO.getSize());
+            vo.setCreateBy(localStorageDTO.getCreateBy());
+            vo.setCreateTime(localStorageDTO.getCreateTime());
+            list.add(vo);
         }
-        FileUtil.downloadExcel(list, response);
+        ExcelUtil.exportExcel(list, LocalStorageExportVo.class, response);
     }
 }

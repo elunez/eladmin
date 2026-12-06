@@ -26,7 +26,7 @@ import vip.eladmin.exception.EntityExistException;
     </#list>
 </#if>
 import vip.eladmin.utils.ValidationUtil;
-import vip.eladmin.utils.FileUtil;
+import vip.eladmin.utils.ExcelUtil;
 import lombok.RequiredArgsConstructor;
 import ${package}.repository.${className}Repository;
 import ${package}.service.${className}Service;
@@ -47,11 +47,8 @@ import org.springframework.data.domain.Pageable;
 import vip.eladmin.utils.PageUtil;
 import vip.eladmin.utils.QueryHelp;
 import java.util.List;
-import java.util.Map;
 import java.io.IOException;
 import javax.servlet.http.HttpServletResponse;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import vip.eladmin.utils.PageResult;
 
 /**
@@ -139,20 +136,6 @@ public class ${className}ServiceImpl implements ${className}Service {
 
     @Override
     public void download(List<${className}Dto> all, HttpServletResponse response) throws IOException {
-        List<Map<String, Object>> list = new ArrayList<>();
-        for (${className}Dto ${changeClassName} : all) {
-            Map<String,Object> map = new LinkedHashMap<>();
-        <#list columns as column>
-            <#if column.columnKey != 'PRI'>
-            <#if column.remark != ''>
-            map.put("${column.remark?j_string}", ${changeClassName}.get${column.capitalColumnName}());
-            <#else>
-            map.put(" ${column.changeColumnName}",  ${changeClassName}.get${column.capitalColumnName}());
-            </#if>
-            </#if>
-        </#list>
-            list.add(map);
-        }
-        FileUtil.downloadExcel(list, response);
+        ExcelUtil.exportExcel(all, ${className}Dto.class, response);
     }
 }

@@ -19,6 +19,7 @@ import cn.hutool.core.util.StrUtil;
 import lombok.RequiredArgsConstructor;
 import vip.eladmin.exception.BadRequestException;
 import vip.eladmin.modules.maint.domain.ServerDeploy;
+import vip.eladmin.modules.maint.domain.vo.ServerDeployExportVo;
 import vip.eladmin.modules.maint.repository.ServerDeployRepository;
 import vip.eladmin.modules.maint.service.ServerDeployService;
 import vip.eladmin.modules.maint.service.dto.ServerDeployDto;
@@ -127,16 +128,16 @@ public class ServerDeployServiceImpl implements ServerDeployService {
 
     @Override
     public void download(List<ServerDeployDto> queryAll, HttpServletResponse response) throws IOException {
-        List<Map<String, Object>> list = new ArrayList<>();
+        List<ServerDeployExportVo> list = new ArrayList<>();
         for (ServerDeployDto deployDto : queryAll) {
-            Map<String,Object> map = new LinkedHashMap<>();
-            map.put("服务器名称", deployDto.getName());
-            map.put("服务器IP", deployDto.getIp());
-            map.put("端口", deployDto.getPort());
-            map.put("账号", deployDto.getAccount());
-            map.put("创建日期", deployDto.getCreateTime());
-            list.add(map);
+            ServerDeployExportVo vo = new ServerDeployExportVo();
+            vo.setName(deployDto.getName());
+            vo.setIp(deployDto.getIp());
+            vo.setPort(deployDto.getPort());
+            vo.setAccount(deployDto.getAccount());
+            vo.setCreateTime(deployDto.getCreateTime());
+            list.add(vo);
         }
-        FileUtil.downloadExcel(list, response);
+        ExcelUtil.exportExcel(list, ServerDeployExportVo.class, response);
     }
 }
