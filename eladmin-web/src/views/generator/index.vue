@@ -37,6 +37,7 @@
     <!--表格渲染-->
     <el-table ref="table" v-loading="crud.loading" :data="crud.data" row-key="tableName" style="width: 100%;" @selection-change="crud.selectionChangeHandler">
       <el-table-column type="selection" width="48" reserve-selection />
+      <el-table-column type="index" :index="crud.getRowIndex" label="序号" width="72" />
       <el-table-column :show-overflow-tooltip="true" prop="tableName" min-width="160" label="表名" />
       <el-table-column :show-overflow-tooltip="true" prop="engine" min-width="115" label="数据库引擎" />
       <el-table-column :show-overflow-tooltip="true" prop="coding" min-width="165" label="字符编码集" />

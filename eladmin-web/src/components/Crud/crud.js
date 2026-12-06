@@ -360,6 +360,12 @@ function CRUD(options) {
       crud.page.page = e
       crud.refresh()
     },
+    // 计算跨页连续行序号（从 1 开始）
+    getRowIndex(index) {
+      const page = Math.max(Number(crud.page.page) || 1, 1)
+      const size = Number(crud.page.size) || 10
+      return (page - 1) * size + index + 1
+    },
     // 每页条数改变
     sizeChangeHandler(e) {
       crud.page.size = e

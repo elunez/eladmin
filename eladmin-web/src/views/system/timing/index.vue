@@ -97,6 +97,7 @@
     <!--表格渲染-->
     <el-table ref="table" v-loading="crud.loading" :data="crud.data" style="width: 100%;" @selection-change="crud.selectionChangeHandler">
       <el-table-column :selectable="checkboxT" type="selection" width="48" />
+      <el-table-column type="index" :index="crud.getRowIndex" label="序号" width="72" />
       <el-table-column :show-overflow-tooltip="true" prop="id" width="72" label="任务ID" />
       <el-table-column :show-overflow-tooltip="true" prop="jobName" min-width="110" label="任务名称" />
       <el-table-column :show-overflow-tooltip="true" prop="beanName" min-width="100" label="Bean名称" />

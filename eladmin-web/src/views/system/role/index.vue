@@ -147,6 +147,7 @@
       @selection-change="crud.selectionChangeHandler"
     >
       <el-table-column :selectable="checkboxT" type="selection" width="48" />
+      <el-table-column type="index" :index="crud.getRowIndex" label="序号" width="72" />
       <el-table-column :show-overflow-tooltip="true" prop="name" width="140" label="名称" />
       <el-table-column prop="dataScope" min-width="120" align="center" label="数据权限">
         <template slot-scope="scope">

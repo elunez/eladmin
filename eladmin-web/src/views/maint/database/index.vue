@@ -51,6 +51,7 @@
     <!--表格渲染-->
     <el-table ref="table" v-loading="crud.loading" :data="crud.data" highlight-current-row stripe style="width: 100%" @selection-change="handleCurrentChange">
       <el-table-column type="selection" width="48" />
+      <el-table-column type="index" :index="crud.getRowIndex" label="序号" width="72" />
       <el-table-column :show-overflow-tooltip="true" prop="name" min-width="140" label="数据库名称" />
       <el-table-column :show-overflow-tooltip="true" prop="jdbcUrl" min-width="260" label="连接地址" />
       <el-table-column :show-overflow-tooltip="true" prop="userName" min-width="130" label="用户名" />

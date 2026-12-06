@@ -40,6 +40,7 @@
     <!--表格渲染-->
     <el-table ref="table" v-loading="crud.loading" :data="crud.data" style="width: 100%" @selection-change="crud.selectionChangeHandler">
       <el-table-column type="selection" width="48" />
+      <el-table-column type="index" :index="crud.getRowIndex" label="序号" width="72" />
       <el-table-column :show-overflow-tooltip="true" prop="name" min-width="140" label="名称" />
       <el-table-column :show-overflow-tooltip="true" prop="ip" min-width="140" label="IP" />
       <el-table-column prop="port" min-width="110" label="端口" />

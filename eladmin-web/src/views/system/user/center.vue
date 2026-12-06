@@ -78,6 +78,7 @@
             <!--    操作日志    -->
             <el-tab-pane label="操作日志" name="second">
               <el-table v-loading="loading" :data="data" style="width: 100%;">
+                <el-table-column type="index" :index="getRowIndex" label="序号" width="72" />
                 <el-table-column :show-overflow-tooltip="true" prop="description" min-width="90" label="行为" />
                 <el-table-column :show-overflow-tooltip="true" prop="requestIp" width="105" label="IP" />
                 <el-table-column :show-overflow-tooltip="true" prop="address" min-width="80" label="IP来源" />

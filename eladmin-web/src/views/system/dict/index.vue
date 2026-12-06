@@ -50,6 +50,7 @@
       @selection-change="crud.selectionChangeHandler"
     >
       <el-table-column type="selection" width="48" />
+      <el-table-column type="index" :index="crud.getRowIndex" label="序号" width="72" />
       <el-table-column :show-overflow-tooltip="true" prop="name" min-width="135" label="字典编码">
         <template slot-scope="scope">
           <span class="dict-code-link" @click="openDetailDrawer(scope.row)">

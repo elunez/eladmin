@@ -31,6 +31,7 @@
           </el-form>
         </template>
       </el-table-column>
+      <el-table-column type="index" :index="crud.getRowIndex" label="序号" width="72" />
       <el-table-column :show-overflow-tooltip="true" prop="username" min-width="100" label="用户名" />
       <el-table-column :show-overflow-tooltip="true" prop="requestIp" min-width="125" label="IP" />
       <el-table-column :show-overflow-tooltip="true" prop="address" min-width="120" label="IP来源" />

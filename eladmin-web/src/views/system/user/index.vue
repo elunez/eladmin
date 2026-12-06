@@ -263,6 +263,7 @@
         <!--表格渲染-->
         <el-table ref="table" v-loading="crud.loading" :data="crud.data" class="user-data-table" style="width: 100%;" @selection-change="crud.selectionChangeHandler">
           <el-table-column :selectable="checkboxT" type="selection" width="48" fixed="left" />
+          <el-table-column type="index" :index="crud.getRowIndex" label="序号" width="72" fixed="left" />
           <el-table-column :show-overflow-tooltip="true" prop="username" width="120" label="用户名" fixed="left" />
           <el-table-column :show-overflow-tooltip="true" prop="nickName" min-width="120" label="昵称" />
           <el-table-column prop="gender" width="60" align="center" label="性别" />

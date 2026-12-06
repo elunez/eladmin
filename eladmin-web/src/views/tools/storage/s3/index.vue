@@ -36,6 +36,7 @@
       <!--表格渲染-->
       <el-table ref="table" v-loading="crud.loading" :data="crud.data" style="width: 100%;" @selection-change="crud.selectionChangeHandler">
         <el-table-column type="selection" width="48" />
+        <el-table-column type="index" :index="crud.getRowIndex" label="序号" width="72" />
         <el-table-column prop="fileName" :show-overflow-tooltip="true" min-width="180" label="文件名">
           <template slot-scope="scope">
             <a href="JavaScript:" class="el-link el-link--primary" target="_blank" type="primary" @click="download(scope.row.id)">{{ scope.row.fileName }}</a>

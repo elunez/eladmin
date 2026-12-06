@@ -13,6 +13,7 @@
             <el-radio v-model="radio" :label="scope.$index" />
           </template>
         </el-table-column>
+        <el-table-column type="index" :index="getRowIndex" label="序号" width="72" />
         <el-table-column :show-overflow-tooltip="true" prop="appName" min-width="150" label="应用名称" />
         <el-table-column :show-overflow-tooltip="true" prop="ip" min-width="130" label="部署IP" />
         <el-table-column :show-overflow-tooltip="true" prop="deployDate" width="165" label="部署时间" />

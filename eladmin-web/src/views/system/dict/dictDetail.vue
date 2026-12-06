@@ -57,6 +57,7 @@
           :data="crud.data"
           style="width: 100%;"
         >
+          <el-table-column type="index" :index="crud.getRowIndex" label="序号" width="72" />
           <el-table-column :show-overflow-tooltip="true" prop="label" min-width="130" label="字典标签">
             <template slot-scope="scope">
               <el-tag
