@@ -26,13 +26,13 @@
       :before-close="crud.cancelCU"
       :visible.sync="crud.status.cu > 0"
       :title="crud.status.title"
-      width="680px"
+      width="660px"
       top="6vh"
     >
       <el-form ref="form" :model="form" :rules="rules" size="small" label-width="104px">
         <el-tabs v-model="activeDialogTab" class="role-dialog-tabs">
           <!-- 基本信息与权限范围 -->
-          <el-tab-pane label="基础与数据权限" name="basic" class="role-basic-pane">
+          <el-tab-pane label="基础与数据权限" name="basic">
             <el-form-item label="角色名称" prop="name">
               <el-input v-model="form.name" placeholder="请输入角色名称" />
             </el-form-item>
@@ -459,10 +459,6 @@ export default {
   margin-top: -10px;
 }
 
-.role-basic-pane {
-  padding-right: 24px;
-}
-
 .scope-option-row {
   display: flex;
   align-items: center;
@@ -515,119 +511,5 @@ export default {
   color: var(--theme-color, #1677ff);
   border-bottom: 1px dashed currentColor;
   padding-bottom: 1px;
-}
-
-.role-basic-pane ::v-deep .vue-treeselect__control {
-  min-height: 32px;
-  height: auto;
-  padding: 0 6px;
-  border-color: #dcdfe6;
-  border-radius: 6px;
-  line-height: normal;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-.role-basic-pane ::v-deep .vue-treeselect__value-container {
-  line-height: normal;
-}
-
-.role-basic-pane ::v-deep .vue-treeselect:not(.vue-treeselect--disabled):not(.vue-treeselect--focused) .vue-treeselect__control:hover {
-  border-color: #c0c4cc;
-}
-
-.role-basic-pane ::v-deep .vue-treeselect--focused .vue-treeselect__control,
-.role-basic-pane ::v-deep .vue-treeselect--open .vue-treeselect__control {
-  border-color: var(--theme-color, #1677ff);
-  box-shadow: 0 0 0 2px var(--theme-color-focus, rgba(22, 119, 255, 0.14));
-}
-
-.role-basic-pane ::v-deep .vue-treeselect__placeholder {
-  line-height: 30px;
-  padding-left: 6px;
-  color: #c0c4cc;
-  font-size: 13px;
-}
-
-.role-basic-pane ::v-deep .vue-treeselect--has-value .vue-treeselect__multi-value,
-.role-basic-pane ::v-deep .vue-treeselect__multi-value {
-  margin: 0;
-  padding: 3px 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 6px;
-  line-height: normal;
-}
-
-.role-basic-pane ::v-deep .vue-treeselect__multi-value-item-container {
-  padding: 0;
-}
-
-.role-basic-pane ::v-deep .vue-treeselect__multi-value-item {
-  display: inline-flex;
-  align-items: center;
-  height: 24px;
-  line-height: 22px;
-  padding: 0 6px 0 8px;
-  background: #f4f4f5;
-  border: 1px solid #e9e9eb;
-  border-radius: 4px;
-  color: #606266;
-  font-size: 12px;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
-}
-
-.role-basic-pane ::v-deep .vue-treeselect__multi-value-item:hover {
-  background: #eceef2;
-  border-color: #dcdfe6;
-  color: #303133;
-}
-
-.role-basic-pane ::v-deep .vue-treeselect__multi-value-label {
-  padding: 0;
-  line-height: 22px;
-}
-
-.role-basic-pane ::v-deep .vue-treeselect__value-remove {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 14px;
-  height: 14px;
-  margin-left: 6px;
-  padding: 0;
-  border-left: none;
-  border-radius: 50%;
-  background: #c0c4cc;
-  color: #ffffff;
-  transition: background-color 0.15s ease;
-}
-
-.role-basic-pane ::v-deep .vue-treeselect__value-remove > svg {
-  width: 7px;
-  height: 7px;
-}
-
-.role-basic-pane ::v-deep .vue-treeselect__multi-value-item:hover .vue-treeselect__value-remove {
-  background: #909399;
-  color: #ffffff;
-}
-
-.role-basic-pane ::v-deep .vue-treeselect--searchable.vue-treeselect--multi.vue-treeselect--has-value .vue-treeselect__input-container,
-.role-basic-pane ::v-deep .vue-treeselect--multi .vue-treeselect__input-container {
-  display: inline-flex;
-  align-items: center;
-  height: 24px;
-  line-height: 24px;
-  padding: 0;
-  margin: 0;
-}
-
-.role-basic-pane ::v-deep .vue-treeselect--multi .vue-treeselect__input {
-  height: 24px;
-  line-height: 24px;
-  padding: 0;
-  margin: 0;
-  font-size: 13px;
 }
 </style>

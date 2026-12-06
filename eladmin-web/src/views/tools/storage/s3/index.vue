@@ -15,7 +15,7 @@
         </template>
       </crudOperation>
       <!-- 文件上传 -->
-      <el-dialog :visible.sync="dialog" :close-on-click-modal="false" append-to-body width="500px" @close="doSubmit">
+      <el-dialog :visible.sync="dialog" :close-on-click-modal="false" title="文件上传" append-to-body width="500px" @close="doSubmit">
         <el-upload
           :before-remove="handleBeforeRemove"
           :on-success="handleSuccess"

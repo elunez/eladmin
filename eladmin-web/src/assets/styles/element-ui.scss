@@ -141,8 +141,16 @@
   font-size: 13px;
   border-radius: 6px;
 
+  &:not(.el-button--text) {
+    height: 32px;
+    line-height: 30px;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
   &.is-circle {
-    padding: 8px;
+    width: 32px;
+    padding: 0;
   }
 }
 
@@ -367,6 +375,221 @@
   box-shadow: 0 0 0 2px var(--theme-color-focus, rgba(22, 119, 255, 0.14));
 }
 
+// 表单 small 控件统一 32px 标准高度（含单选/多选下拉框、数字框、日期框）
+.el-form-item--small .el-form-item__content {
+  > .el-input--small,
+  > .el-select--small,
+  > .el-input-number--small,
+  > .el-date-editor--small {
+    vertical-align: top;
+  }
+}
+
+.el-input--small {
+  line-height: 32px;
+
+  .el-input__inner {
+    height: 32px;
+    line-height: 32px;
+    vertical-align: top;
+  }
+}
+
+.el-input-number--small {
+  line-height: 30px;
+
+  .el-input__inner {
+    height: 32px;
+    line-height: 32px;
+  }
+}
+
+.el-range-editor--small.el-input__inner {
+  height: 32px;
+  line-height: 32px;
+}
+
+.el-select.el-select--small {
+  .el-input__inner {
+    min-height: 32px;
+  }
+
+  .el-select__tags {
+    row-gap: 4px;
+    padding: 3px 0;
+  }
+
+  .el-tag {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    line-height: 20px;
+    margin: 0 0 0 6px;
+    padding: 0 6px 0 8px;
+    border: 1px solid #e9e9eb;
+    border-radius: 4px;
+    background-color: #f4f4f5;
+    color: #606266;
+    font-size: 12px;
+  }
+
+  .el-select__input {
+    height: 22px;
+    line-height: 22px;
+  }
+}
+
+// 统一 vue-treeselect 单选/多选为 32px 标准高度与 Element 风格（权重高于按需加载的默认 CSS）
+body .vue-treeselect {
+  .vue-treeselect__control {
+    box-sizing: border-box;
+    min-height: 32px;
+    height: 32px;
+    padding: 0 6px;
+    border: 1px solid #dcdfe6;
+    border-radius: 6px;
+    line-height: normal;
+    font-size: 13px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  &.vue-treeselect--multi .vue-treeselect__control {
+    height: auto;
+  }
+
+  &:not(.vue-treeselect--disabled):not(.vue-treeselect--focused) .vue-treeselect__control:hover {
+    border-color: #c0c4cc;
+  }
+
+  &.vue-treeselect--focused:not(.vue-treeselect--open) .vue-treeselect__control,
+  &.vue-treeselect--open .vue-treeselect__control {
+    border-color: var(--theme-color, #1677ff);
+    box-shadow: 0 0 0 2px var(--theme-color-focus, rgba(22, 119, 255, 0.14));
+  }
+
+  &.vue-treeselect--disabled .vue-treeselect__control {
+    background-color: #f5f7fa;
+    border-color: #e4e7ed;
+    color: #c0c4cc;
+  }
+
+  .vue-treeselect__value-container {
+    line-height: normal;
+  }
+
+  .vue-treeselect__placeholder,
+  .vue-treeselect__single-value {
+    height: 30px;
+    line-height: 30px;
+    padding-left: 8px;
+    padding-right: 6px;
+    font-size: 13px;
+  }
+
+  .vue-treeselect__placeholder {
+    color: #c0c4cc;
+  }
+
+  .vue-treeselect__single-value {
+    color: #1f2937;
+  }
+
+  &.vue-treeselect--single .vue-treeselect__input-container {
+    height: 30px;
+    line-height: 30px;
+    padding-left: 8px;
+  }
+
+  &.vue-treeselect--single .vue-treeselect__input {
+    height: 30px;
+    line-height: 30px;
+    font-size: 13px;
+  }
+
+  &.vue-treeselect--has-value .vue-treeselect__multi-value,
+  .vue-treeselect__multi-value {
+    margin: 0;
+    padding: 4px 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 6px;
+    line-height: normal;
+  }
+
+  .vue-treeselect__multi-value-item-container {
+    padding: 0;
+  }
+
+  .vue-treeselect__multi-value-item {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    line-height: 20px;
+    padding: 0 6px 0 8px;
+    background: #f4f4f5;
+    border: 1px solid #e9e9eb;
+    border-radius: 4px;
+    color: #606266;
+    font-size: 12px;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+
+    &:hover {
+      background: #eceef2;
+      border-color: #dcdfe6;
+      color: #303133;
+
+      .vue-treeselect__value-remove {
+        background: #909399;
+        color: #ffffff;
+      }
+    }
+  }
+
+  .vue-treeselect__multi-value-label {
+    padding: 0;
+    line-height: 20px;
+  }
+
+  .vue-treeselect__value-remove {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 14px;
+    margin-left: 6px;
+    padding: 0;
+    border-left: none;
+    border-radius: 50%;
+    background: #c0c4cc;
+    color: #ffffff;
+    transition: background-color 0.15s ease;
+
+    > svg {
+      width: 7px;
+      height: 7px;
+    }
+  }
+
+  &.vue-treeselect--searchable.vue-treeselect--multi.vue-treeselect--has-value .vue-treeselect__input-container,
+  &.vue-treeselect--multi .vue-treeselect__input-container {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    line-height: 22px;
+    padding: 0;
+    margin: 0;
+  }
+
+  &.vue-treeselect--multi .vue-treeselect__input {
+    height: 22px;
+    line-height: 22px;
+    padding: 0;
+    margin: 0;
+    font-size: 13px;
+  }
+}
+
 // 树组件现代行高与选中态
 .el-tree {
   color: #374151;
@@ -403,7 +626,7 @@
   box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
 
   .el-dialog__header {
-    padding: 16px 20px;
+    padding: 16px 24px;
     border-bottom: 1px solid #f0f2f5;
   }
 
@@ -415,15 +638,15 @@
 
   .el-dialog__headerbtn {
     top: 18px;
-    right: 20px;
+    right: 24px;
   }
 
   .el-dialog__body {
-    padding: 20px;
+    padding: 20px 24px;
   }
 
   .el-dialog__footer {
-    padding: 12px 20px;
+    padding: 12px 24px;
     border-top: 1px solid #f0f2f5;
   }
 }

@@ -17,13 +17,13 @@
       <el-dialog append-to-body :close-on-click-modal="false" :before-close="crud.cancelCU" :visible="crud.status.cu > 0" :title="crud.status.title" width="500px">
         <el-form ref="form" :model="form" :rules="rules" size="small" label-width="80px">
           <el-form-item label="字典标签" prop="label">
-            <el-input v-model="form.label" style="width: 370px;" />
+            <el-input v-model="form.label" />
           </el-form-item>
           <el-form-item label="字典值" prop="value">
-            <el-input v-model="form.value" style="width: 370px;" />
+            <el-input v-model="form.value" />
           </el-form-item>
-          <el-form-item label="排序" prop="dictSort">
-            <el-input-number v-model.number="form.dictSort" :min="0" :max="999" controls-position="right" style="width: 370px;" />
+          <el-form-item label="排序" prop="dictSort" style="margin-bottom: 0;">
+            <el-input-number v-model.number="form.dictSort" :min="0" :max="999" controls-position="right" style="width: 100%;" />
           </el-form-item>
         </el-form>
         <div slot="footer" class="dialog-footer">

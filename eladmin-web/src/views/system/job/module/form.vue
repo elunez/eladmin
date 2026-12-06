@@ -20,11 +20,10 @@
       >
         <el-input
           v-model="form.name"
-          style="width: 370px;"
         />
       </el-form-item>
       <el-form-item label="岗位编码" prop="jobCode">
-        <el-input v-model.trim="form.jobCode" maxlength="32" placeholder="例如 hr" style="width: 370px;" />
+        <el-input v-model.trim="form.jobCode" maxlength="32" placeholder="例如 hr" />
       </el-form-item>
       <el-form-item
         label="排序"
@@ -35,7 +34,7 @@
           :min="0"
           :max="999"
           controls-position="right"
-          style="width: 370px;"
+          style="width: 100%;"
         />
       </el-form-item>
       <el-form-item

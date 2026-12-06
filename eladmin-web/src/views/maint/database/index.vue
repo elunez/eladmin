@@ -28,17 +28,19 @@
     <el-dialog append-to-body :close-on-click-modal="false" :before-close="crud.cancelCU" :visible.sync="crud.status.cu > 0" :title="crud.status.title" width="530px">
       <el-form ref="form" :model="form" :rules="rules" size="small" label-width="100px">
         <el-form-item label="连接名称" prop="name">
-          <el-input v-model="form.name" style="width: 370px" />
+          <el-input v-model="form.name" />
         </el-form-item>
         <el-form-item label="JDBC地址" prop="jdbcUrl" :rules="[{ required: crud.status.add > 0, message: '请输入数据库连接地址', trigger: 'blur' }]">
-          <el-input v-model="form.jdbcUrl" :placeholder="crud.status.edit > 0 ? '留空沿用原地址' : ''" style="width: 300px" />
-          <el-button :loading="loading" type="success" @click="testConnectDatabase">测试</el-button>
+          <div style="display: flex; gap: 8px;">
+            <el-input v-model="form.jdbcUrl" :placeholder="crud.status.edit > 0 ? '留空沿用原地址' : ''" style="flex: 1;" />
+            <el-button :loading="loading" type="success" @click="testConnectDatabase">测试</el-button>
+          </div>
         </el-form-item>
         <el-form-item label="用户" prop="userName">
-          <el-input v-model="form.userName" style="width: 370px" />
+          <el-input v-model="form.userName" />
         </el-form-item>
-        <el-form-item label="密码" prop="pwd" :rules="[{ required: crud.status.add > 0, message: '请输入数据库密码', trigger: 'blur' }]">
-          <el-input v-model="form.pwd" type="password" :placeholder="crud.status.edit > 0 ? '留空沿用原密码' : ''" style="width: 370px" />
+        <el-form-item label="密码" prop="pwd" :rules="[{ required: crud.status.add > 0, message: '请输入数据库密码', trigger: 'blur' }]" style="margin-bottom: 0;">
+          <el-input v-model="form.pwd" type="password" :placeholder="crud.status.edit > 0 ? '留空沿用原密码' : ''" />
         </el-form-item>
       </el-form>
       <div slot="footer" class="dialog-footer">

@@ -119,85 +119,103 @@
           </crudOperation>
         </div>
         <!--新增/编辑表单渲染-->
-        <el-dialog append-to-body :close-on-click-modal="false" :before-close="crud.cancelCU" :visible.sync="crud.status.cu > 0" :title="crud.status.title" width="580px">
-          <el-form ref="form" :inline="true" :model="form" :rules="rules" size="small" label-width="76px">
-            <el-form-item label="用户名" prop="username">
-              <el-input v-model="form.username" @keydown.native="keydown($event)" />
-            </el-form-item>
-            <el-form-item label="电话" prop="phone">
-              <el-input v-model.number="form.phone" />
-            </el-form-item>
-            <el-form-item label="昵称" prop="nickName">
-              <el-input v-model="form.nickName" @keydown.native="keydown($event)" />
-            </el-form-item>
-            <el-form-item label="邮箱" prop="email">
-              <el-input v-model="form.email" />
-            </el-form-item>
-            <el-form-item label="部门" prop="dept.id">
-              <treeselect
-                v-model="form.dept.id"
-                :options="depts"
-                :load-options="loadDepts"
-                :disabled="form.id === user.id && !isAdmin"
-                style="width: 173px"
-                placeholder="选择部门"
-              />
-            </el-form-item>
-            <el-form-item label="岗位" prop="jobDatas" class="is-required">
-              <el-select
-                v-model="jobDatas"
-                style="width: 172px"
-                multiple
-                placeholder="请选择"
-              >
-                <el-option
-                  v-for="item in jobs"
-                  :key="item.id"
-                  :label="item.name"
-                  :value="item.id"
-                />
-              </el-select>
-            </el-form-item>
-            <el-form-item label="性别">
-              <el-radio-group v-model="form.gender" style="width: 178px">
-                <el-radio label="男">男</el-radio>
-                <el-radio label="女">女</el-radio>
-              </el-radio-group>
-            </el-form-item>
-            <el-form-item label="状态">
-              <el-radio-group v-model="form.enabled" :disabled="form.id === user.id">
-                <el-radio
-                  v-for="item in dict.user_status"
-                  :key="item.id"
-                  :label="item.value"
-                >{{ item.label }}</el-radio>
-              </el-radio-group>
-            </el-form-item>
-            <el-form-item
-              v-if="form.id == null && canAssignInitialRoles"
-              style="margin-bottom: 0;"
-              label="初始角色"
-            >
-              <el-select
-                v-model="roleDatas"
-                style="width: 436px"
-                multiple
-                clearable
-                placeholder="可选，仅显示当前账号允许分配的角色"
-              >
-                <el-option
-                  v-for="item in assignableRoles"
-                  :key="item.id"
-                  :label="item.name"
-                  :value="item.id"
-                />
-              </el-select>
-            </el-form-item>
-            <el-form-item v-else-if="form.id != null" style="margin-bottom: 0;" label="角色">
-              <span class="role-readonly-tip">
-                {{ formatRoleNames(form.roles) }}（角色变更请使用独立的“分配角色”操作）
-              </span>
-            </el-form-item>
+        <el-dialog append-to-body :close-on-click-modal="false" :before-close="crud.cancelCU" :visible.sync="crud.status.cu > 0" :title="crud.status.title" width="600px">
+          <el-form ref="form" :model="form" :rules="rules" size="small" label-width="76px">
+            <el-row :gutter="16" class="dialog-grid-row">
+              <el-col :span="12">
+                <el-form-item label="用户名" prop="username">
+                  <el-input v-model="form.username" @keydown.native="keydown($event)" />
+                </el-form-item>
+              </el-col>
+              <el-col :span="12">
+                <el-form-item label="电话" prop="phone">
+                  <el-input v-model.number="form.phone" />
+                </el-form-item>
+              </el-col>
+              <el-col :span="12">
+                <el-form-item label="昵称" prop="nickName">
+                  <el-input v-model="form.nickName" @keydown.native="keydown($event)" />
+                </el-form-item>
+              </el-col>
+              <el-col :span="12">
+                <el-form-item label="邮箱" prop="email">
+                  <el-input v-model="form.email" />
+                </el-form-item>
+              </el-col>
+              <el-col :span="12">
+                <el-form-item label="部门" prop="dept.id">
+                  <treeselect
+                    v-model="form.dept.id"
+                    :options="depts"
+                    :load-options="loadDepts"
+                    :disabled="form.id === user.id && !isAdmin"
+                    style="width: 100%"
+                    placeholder="选择部门"
+                  />
+                </el-form-item>
+              </el-col>
+              <el-col :span="12">
+                <el-form-item label="岗位" prop="jobDatas" class="is-required">
+                  <el-select
+                    v-model="jobDatas"
+                    style="width: 100%"
+                    multiple
+                    placeholder="请选择"
+                  >
+                    <el-option
+                      v-for="item in jobs"
+                      :key="item.id"
+                      :label="item.name"
+                      :value="item.id"
+                    />
+                  </el-select>
+                </el-form-item>
+              </el-col>
+              <el-col :span="12">
+                <el-form-item label="性别">
+                  <el-radio-group v-model="form.gender">
+                    <el-radio label="男">男</el-radio>
+                    <el-radio label="女">女</el-radio>
+                  </el-radio-group>
+                </el-form-item>
+              </el-col>
+              <el-col :span="12">
+                <el-form-item label="状态">
+                  <el-radio-group v-model="form.enabled" :disabled="form.id === user.id">
+                    <el-radio
+                      v-for="item in dict.user_status"
+                      :key="item.id"
+                      :label="item.value"
+                    >{{ item.label }}</el-radio>
+                  </el-radio-group>
+                </el-form-item>
+              </el-col>
+              <el-col v-if="form.id == null && canAssignInitialRoles" :span="24">
+                <el-form-item style="margin-bottom: 0;" label="初始角色">
+                  <el-select
+                    v-model="roleDatas"
+                    style="width: 100%"
+                    multiple
+                    clearable
+                    placeholder="可选，仅显示当前账号允许分配的角色"
+                  >
+                    <el-option
+                      v-for="item in assignableRoles"
+                      :key="item.id"
+                      :label="item.name"
+                      :value="item.id"
+                    />
+                  </el-select>
+                </el-form-item>
+              </el-col>
+              <el-col v-else-if="form.id != null" :span="24">
+                <el-form-item style="margin-bottom: 0;" label="角色">
+                  <span class="role-readonly-tip">
+                    {{ formatRoleNames(form.roles) }}（角色变更请使用独立的“分配角色”操作）
+                  </span>
+                </el-form-item>
+              </el-col>
+            </el-row>
           </el-form>
           <div slot="footer" class="dialog-footer">
             <el-button type="text" @click="crud.cancelCU">取消</el-button>
@@ -906,11 +924,9 @@ export default {
   line-height: 1.4;
 }
 
-::v-deep .vue-treeselect__control,
-::v-deep .vue-treeselect__placeholder,
-::v-deep .vue-treeselect__single-value {
-  height: 32px;
-  line-height: 32px;
+.dialog-grid-row {
+  display: flex;
+  flex-wrap: wrap;
 }
 
 @media (max-width: 768px) {

@@ -12,22 +12,24 @@
     </div>
     <!--表单组件-->
     <el-dialog append-to-body :close-on-click-modal="false" :before-close="crud.cancelCU" :visible.sync="crud.status.cu > 0" :title="crud.status.title" width="470px">
-      <el-form ref="form" :model="form" :rules="rules" size="small" label-width="55px">
+      <el-form ref="form" :model="form" :rules="rules" size="small" label-width="60px">
         <el-form-item label="名称" prop="name">
-          <el-input v-model="form.name" style="width: 370px" />
+          <el-input v-model="form.name" />
         </el-form-item>
         <el-form-item label="IP" prop="ip">
-          <el-input v-model="form.ip" style="width: 370px" />
+          <el-input v-model="form.ip" />
         </el-form-item>
         <el-form-item label="端口" prop="port">
-          <el-input-number v-model.number="form.port" controls-position="right" style="width: 370px;" />
+          <el-input-number v-model.number="form.port" controls-position="right" style="width: 100%;" />
         </el-form-item>
         <el-form-item label="账号" prop="account">
-          <el-input v-model="form.account" style="width: 370px" />
+          <el-input v-model="form.account" />
         </el-form-item>
-        <el-form-item label="密码" prop="password" :rules="[{ required: crud.status.add > 0, message: '请输入密码', trigger: 'blur' }]">
-          <el-input v-model="form.password" type="password" :placeholder="crud.status.edit > 0 ? '留空沿用原密码' : ''" style="width: 200px" />
-          <el-button :loading="loading" type="success" style="align: right;" @click="testConnectServer">测试连接</el-button>
+        <el-form-item label="密码" prop="password" :rules="[{ required: crud.status.add > 0, message: '请输入密码', trigger: 'blur' }]" style="margin-bottom: 0;">
+          <div style="display: flex; gap: 8px;">
+            <el-input v-model="form.password" type="password" :placeholder="crud.status.edit > 0 ? '留空沿用原密码' : ''" style="flex: 1;" />
+            <el-button :loading="loading" type="success" @click="testConnectServer">测试连接</el-button>
+          </div>
         </el-form-item>
       </el-form>
       <div slot="footer" class="dialog-footer">
