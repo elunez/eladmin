@@ -93,7 +93,7 @@
         </el-checkbox>
         <div class="option-desc">
           <template v-if="canUpdate">
-            按用户名匹配，仅更新昵称、部门、岗位等基础资料，保留原有密码与角色
+            按用户名匹配，仅更新昵称、部门、岗位等基础资料，保留原有密码与角色；不支持覆盖超级管理员和当前登录账号
           </template>
           <template v-else>
             当前账号未授权编辑用户，仅支持新增导入
