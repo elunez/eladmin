@@ -14,6 +14,8 @@ const api = {
     s3UploadApi: baseUrl + '/api/s3Storage',
     // Druid SQL 监控页
     sqlApi: baseUrl + '/druid/index.html',
+    // Knife4j 接口文档
+    swaggerApi: baseUrl + '/doc.html',
     // 本地文件上传
     fileUploadApi: baseUrl + '/api/localStorage',
     // 基础接口前缀

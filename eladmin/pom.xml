@@ -120,6 +120,13 @@
             <artifactId>spring-boot-starter-data-redis</artifactId>
         </dependency>
 
+        <!--Redisson 分布式锁（仅引入核心客户端，避免接管 Lettuce RedisConnectionFactory）-->
+        <dependency>
+            <groupId>org.redisson</groupId>
+            <artifactId>redisson</artifactId>
+            <version>3.17.1</version>
+        </dependency>
+
         <!--spring boot 集成redis所需common-pool2-->
         <!-- https://mvnrepository.com/artifact/org.apache.commons/commons-pool2 -->
         <dependency>

@@ -19,6 +19,7 @@ const getters = {
   updateAvatarApi: state => state.api.updateAvatarApi,
   s3UploadApi: state => state.api.s3UploadApi,
   sqlApi: state => state.api.sqlApi,
+  swaggerApi: state => state.api.swaggerApi,
   sidebarRouters: state => state.permission.sidebarRouters
 }
 export default getters

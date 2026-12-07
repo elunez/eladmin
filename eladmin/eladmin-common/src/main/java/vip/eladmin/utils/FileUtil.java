@@ -254,6 +254,16 @@ public class FileUtil extends cn.hutool.core.io.FileUtil {
     }
 
     /**
+     * 导出 Excel（兼容历史动态 Map 调用，新业务请直接使用 {@link ExcelUtil#exportExcel(List, Class, HttpServletResponse)}）
+     *
+     * @deprecated 请改用 {@link ExcelUtil#exportExcel(List, Class, HttpServletResponse)} 配合 {@code @ExcelProperty} 模型导出
+     */
+    @Deprecated
+    public static void downloadExcel(List<Map<String, Object>> list, HttpServletResponse response) throws IOException {
+        ExcelUtil.exportDynamicExcel(list, response);
+    }
+
+    /**
      * 根据扩展名归类文件类型
      *
      * @param type 文件扩展名
