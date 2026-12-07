@@ -120,13 +120,6 @@ public interface DeptService {
     Object buildTree(List<DeptDto> deptDtos);
 
     /**
-     * 获取
-     * @param deptList /
-     * @return /
-     */
-    List<Long> getDeptChildren(List<Dept> deptList);
-
-    /**
      * 验证是否被角色或用户关联
      * @param deptDtos /
      */

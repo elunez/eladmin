@@ -41,13 +41,6 @@ public interface RoleRepository extends JpaRepository<Role, Long>, JpaSpecificat
     Role findByName(String name);
 
     /**
-     * 按 ID 集合批量删除角色
-     *
-     * @param ids 角色 ID 集合
-     */
-    void deleteAllByIdIn(Set<Long> ids);
-
-    /**
      * 查询指定用户持有的角色集合
      *
      * @param id 用户 ID
