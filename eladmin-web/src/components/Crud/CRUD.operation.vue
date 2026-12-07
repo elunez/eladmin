@@ -30,7 +30,6 @@
       </el-button>
       <el-button
         v-if="crud.optShow.del"
-        slot="reference"
         v-permission="permission.del"
         class="filter-item"
         type="danger"
@@ -152,7 +151,6 @@ export default {
       tableColumns: [],
       allColumnsSelected: true,
       allColumnsSelectedIndeterminate: false,
-      tableUnwatcher: null,
       // 忽略下次表格列变动
       ignoreNextTableColumnsChange: false
     }
@@ -208,7 +206,6 @@ export default {
         cancelButtonText: '取消',
         type: 'warning'
       }).then(() => {
-        this.crud.delAllLoading = true
         this.crud.doDelete(datas)
       }).catch(() => {
       })

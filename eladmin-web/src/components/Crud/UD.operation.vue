@@ -26,7 +26,7 @@
       <div class="confirm-popover-actions">
         <el-button size="mini" @click="doCancel">取消</el-button>
         <el-button
-          :loading="crud.dataStatus[crud.getDataId(data)].delete === 2"
+          :loading="(crud.dataStatus[crud.getDataId(data)] || {}).delete === 2"
           type="primary"
           size="mini"
           @click="crud.doDelete(data)"
@@ -47,8 +47,12 @@
 <script>
 import CRUD, { crud } from '@crud/crud'
 
+// 全局唯一激活中的删除确认弹层，保证表格多行之间互斥展示
 let activePopoverInstance = null
 
+/**
+ * 表格行级操作列组件（编辑 + 二次确认删除弹层）
+ */
 export default {
   mixins: [crud()],
   props: {
@@ -75,11 +79,12 @@ export default {
   },
   data() {
     return {
-      pop: false
+      pop: false,
+      clickBindTimer: null
     }
   },
   beforeDestroy() {
-    document.removeEventListener('click', this.handleDocumentClick)
+    this.clearClickListener()
     if (activePopoverInstance === this) {
       activePopoverInstance = null
     }
@@ -108,16 +113,26 @@ export default {
         this.pop = false
       }
     },
+    /** 弹层打开后延迟注册全局点击关闭监听，避免当前点击事件立即关闭弹层 */
     onPopoverShow() {
-      setTimeout(() => {
+      this.clearClickListener()
+      this.clickBindTimer = setTimeout(() => {
+        this.clickBindTimer = null
         document.addEventListener('click', this.handleDocumentClick)
       }, 0)
     },
     onPopoverHide() {
-      document.removeEventListener('click', this.handleDocumentClick)
+      this.clearClickListener()
       if (activePopoverInstance === this) {
         activePopoverInstance = null
       }
+    },
+    clearClickListener() {
+      if (this.clickBindTimer) {
+        clearTimeout(this.clickBindTimer)
+        this.clickBindTimer = null
+      }
+      document.removeEventListener('click', this.handleDocumentClick)
     },
     handleDocumentClick(event) {
       const popper = this.$refs.popover && this.$refs.popover.popperElm

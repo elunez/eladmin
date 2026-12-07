@@ -10,6 +10,10 @@ import 'codemirror/lib/codemirror.css'
 // 替换主题这里需修改名称
 import 'codemirror/theme/idea.css'
 import 'codemirror/mode/yaml/yaml'
+
+/**
+ * YAML 在线编辑与高亮组件（基于 CodeMirror）
+ */
 export default {
   props: {
     value: {
@@ -23,18 +27,23 @@ export default {
   },
   data() {
     return {
-      editor: false
+      editor: null
     }
   },
   watch: {
     value(value) {
+      if (!this.editor) {
+        return
+      }
       const editorValue = this.editor.getValue()
       if (value !== editorValue) {
         this.editor.setValue(this.value)
       }
     },
-    height(value) {
-      this.editor.setSize('auto', this.height)
+    height() {
+      if (this.editor) {
+        this.editor.setSize('auto', this.height)
+      }
     }
   },
   mounted() {
@@ -50,32 +59,35 @@ export default {
     })
     this.editor.setSize('auto', this.height)
     this.editor.setValue(this.value)
-    this.editor.on('change', cm => {
-      this.$emit('changed', cm.getValue())
-      this.$emit('input', cm.getValue())
-    })
+    this.editor.on('change', this.handleChange)
+  },
+  beforeDestroy() {
+    if (this.editor) {
+      this.editor.off('change', this.handleChange)
+      this.editor.toTextArea()
+      this.editor = null
+    }
   },
   methods: {
+    handleChange(cm) {
+      this.$emit('changed', cm.getValue())
+      this.$emit('input', cm.getValue())
+    },
     getValue() {
-      return this.editor.getValue()
+      return this.editor ? this.editor.getValue() : ''
     }
   }
 }
 </script>
 
 <style scoped>
-  .json-editor{
+  .json-editor {
     height: 100%;
     margin-bottom: 10px;
   }
   .json-editor >>> .CodeMirror {
     font-size: 13px;
-    overflow-y:auto;
-    font-weight:normal
-  }
-  .json-editor >>> .CodeMirror-scroll{
-  }
-  .json-editor >>> .cm-s-rubyblue span.cm-string {
-    color: #F08047;
+    overflow-y: auto;
+    font-weight: normal;
   }
 </style>

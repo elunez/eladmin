@@ -184,8 +184,9 @@ export default {
       this.loginForm = {
         username: username === undefined ? this.loginForm.username : username,
         password: password,
-        rememberMe: rememberMe === undefined ? false : Boolean(rememberMe),
-        code: ''
+        rememberMe: rememberMe === 'true',
+        code: '',
+        uuid: this.loginForm.uuid
       }
     },
     handleLogin() {
@@ -219,7 +220,6 @@ export default {
             this.getCode()
           })
         } else {
-          console.log('error submit!!')
           return false
         }
       })

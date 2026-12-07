@@ -9,7 +9,12 @@
       <span style="color: #9ca3af; margin-left: 10px;">商家账号</span>
     </el-form-item>
     <el-form-item label="商户私钥" prop="privateKey">
-      <el-input v-model="form.privateKey" type="password" style="width: 420px; max-width: 100%;" />
+      <el-input
+        v-model="form.privateKey"
+        type="password"
+        :placeholder="privateKeyConfigured ? '已配置，留空则保持原私钥不变' : '请输入商户私钥'"
+        style="width: 420px; max-width: 100%;"
+      />
       <span style="color: #9ca3af; margin-left: 10px;">商户私钥，你的PKCS8格式RSA2私钥</span>
     </el-form-item>
     <el-form-item label="支付宝公钥" prop="publicKey">
@@ -35,8 +40,16 @@ import { get, update } from '@/api/tools/alipay'
 export default {
   name: 'Config',
   data() {
+    const validatePrivateKey = (rule, value, callback) => {
+      if (!value && !this.privateKeyConfigured) {
+        callback(new Error('商户私钥不能为空'))
+      } else {
+        callback()
+      }
+    }
     return {
       loading: false,
+      privateKeyConfigured: false,
       form: { appId: '', sysServiceProviderId: '', privateKey: '', publicKey: '', returnUrl: '', notifyUrl: '' },
       rules: {
         appId: [
@@ -46,7 +59,7 @@ export default {
           { required: true, message: '请输入商家账号', trigger: 'blur' }
         ],
         privateKey: [
-          { required: true, message: '商户私钥不能为空', trigger: 'blur' }
+          { validator: validatePrivateKey, trigger: 'blur' }
         ],
         publicKey: [
           { required: true, message: '支付宝公钥不能为空', trigger: 'blur' }
@@ -55,7 +68,7 @@ export default {
           { required: true, message: '回调地址不能为空', trigger: 'blur' }
         ],
         notifyUrl: [
-          { required: true, message: '回调地址不能为空', trigger: 'blur' }
+          { required: true, message: '异步通知地址不能为空', trigger: 'blur' }
         ]
       }
     }
@@ -66,23 +79,28 @@ export default {
   methods: {
     init() {
       get().then(res => {
-        this.form = res
+        this.privateKeyConfigured = Boolean(res && res.privateKeyConfigured)
+        this.form = Object.assign(
+          { appId: '', sysServiceProviderId: '', privateKey: '', publicKey: '', returnUrl: '', notifyUrl: '' },
+          res || {},
+          { privateKey: '' }
+        )
       })
     },
     doSubmit() {
       this.$refs['form'].validate((valid) => {
         if (valid) {
           this.loading = true
-          update(this.form).then(res => {
+          update(this.form).then(() => {
             this.$notify({
               title: '修改成功',
               type: 'success',
               duration: 2500
             })
             this.loading = false
-          }).catch(err => {
+            this.init()
+          }).catch(() => {
             this.loading = false
-            console.log(err.response.data.message)
           })
         } else {
           return false

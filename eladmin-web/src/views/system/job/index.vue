@@ -20,6 +20,7 @@
         <template slot-scope="scope">
           <el-switch
             v-model="scope.row.enabled"
+            :disabled="!checkPer(['admin', 'job:edit'])"
             inactive-color="#dcdfe6"
             @change="changeEnabled(scope.row, scope.row.enabled)"
           />
@@ -92,9 +93,8 @@ export default {
         crudJob.edit(data).then(() => {
           // eslint-disable-next-line no-undef
           this.crud.notify(this.dict.label.job_status[val] + '成功', 'success')
-        }).catch(err => {
+        }).catch(() => {
           data.enabled = !data.enabled
-          console.log(err.data.message)
         })
       }).catch(() => {
         data.enabled = !data.enabled

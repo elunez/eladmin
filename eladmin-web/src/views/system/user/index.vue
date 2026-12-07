@@ -423,7 +423,6 @@ export default {
       assignRoleIds: [],
       importDialogVisible: false,
       dialogDeptPermission: 'user:add',
-      height: document.documentElement.clientHeight - 180 + 'px;',
       deptName: '',
       depts: [],
       deptDatas: [],
@@ -503,12 +502,6 @@ export default {
   },
   created() {
     this.crud.msg.add = '新增成功，默认密码：123456'
-  },
-  mounted: function() {
-    const that = this
-    window.onresize = function temp() {
-      that.height = document.documentElement.clientHeight - 180 + 'px;'
-    }
   },
   methods: {
     getRoleNames(roles) {

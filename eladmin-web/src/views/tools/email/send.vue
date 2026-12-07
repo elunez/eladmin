@@ -22,7 +22,9 @@ export default {
   name: 'Index',
   data() {
     return {
-      loading: false, form: { subject: '', tos: '', content: '' },
+      loading: false,
+      editor: null,
+      form: { subject: '', tos: '', content: '' },
       rules: {
         subject: [
           { required: true, message: '标题不能为空', trigger: 'blur' }
@@ -41,18 +43,22 @@ export default {
   },
   mounted() {
     const _this = this
-    var editor = new E(this.$refs.editor)
+    const editor = new E(this.$refs.editor)
     // 自定义菜单配置
     editor.config.zIndex = 10
     // 文件上传
     editor.config.customUploadImg = function(files, insert) {
-      // files 是 input 中选中的文件列表
-      // insert 是获取图片 url 后，插入到编辑器的方法
       files.forEach(image => {
         upload(_this.imagesUploadApi, image).then(res => {
           const data = res.data
           const url = _this.baseApi + '/file/' + data.type + '/' + data.realName
           insert(url)
+        }).catch(() => {
+          _this.$notify({
+            title: '图片上传失败',
+            type: 'error',
+            duration: 2500
+          })
         })
       })
     }
@@ -60,22 +66,28 @@ export default {
       this.form.content = html
     }
     editor.create()
+    this.editor = editor
+  },
+  beforeDestroy() {
+    if (this.editor) {
+      this.editor.destroy()
+      this.editor = null
+    }
   },
   methods: {
     doSubmit() {
       this.$refs['form'].validate((valid) => {
         if (valid) {
           this.loading = true
-          send(this.form).then(res => {
+          send(this.form).then(() => {
             this.$notify({
               title: '发送成功',
               type: 'success',
               duration: 2500
             })
             this.loading = false
-          }).catch(err => {
+          }).catch(() => {
             this.loading = false
-            console.log(err.response.data.message)
           })
         } else {
           return false

@@ -27,7 +27,7 @@ router.beforeEach((to, from, next) => {
           // 动态路由，拉取菜单
           return loadMenus(next, to)
         }).catch(() => {
-          store.dispatch('LogOut').then(() => {
+          store.dispatch('LogOut').catch(() => {}).finally(() => {
             location.reload() // 为了重新实例化vue-router对象 避免bug
           })
         })
@@ -55,6 +55,13 @@ router.beforeEach((to, from, next) => {
   }
 })
 
+/**
+ * 拉取当前用户菜单并分别注册侧边栏展示路由与扁平化实际路由
+ *
+ * @param {Function} next Vue Router 导航回调
+ * @param {Object} to 目标路由对象
+ * @param {boolean} afterLogin 是否为刚登录后的首次路由加载
+ */
 export async function loadMenus(next, to, afterLogin = false) {
   const menus = await buildMenus()
   const sidebarRoutes = filterAsyncRouter(JSON.parse(JSON.stringify(menus)))

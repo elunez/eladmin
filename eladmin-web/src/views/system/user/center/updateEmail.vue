@@ -1,6 +1,6 @@
 <template>
   <div style="display: inline-block;">
-    <el-dialog :visible.sync="dialog" :close-on-click-modal="false" :before-close="cancel" :title="title" append-to-body width="475px" @close="cancel">
+    <el-dialog :visible.sync="dialog" :close-on-click-modal="false" :before-close="cancel" :title="title" append-to-body width="475px">
       <el-form ref="form" :model="form" :rules="rules" size="small" label-width="88px">
         <el-form-item label="新邮箱" prop="email">
           <el-input v-model="form.email" auto-complete="on" style="width: 200px;" />
@@ -46,9 +46,15 @@ export default {
       }
     }
     return {
-      loading: false, dialog: false, title: '修改邮箱', form: { pass: '', email: '', code: '' },
-      user: { email: '', password: '' }, codeLoading: false,
-      buttonName: '获取验证码', isDisabled: false, time: 60,
+      loading: false,
+      dialog: false,
+      title: '修改邮箱',
+      form: { pass: '', email: '', code: '' },
+      codeLoading: false,
+      buttonName: '获取验证码',
+      isDisabled: false,
+      time: 60,
+      timer: null,
       rules: {
         pass: [
           { required: true, message: '当前密码不能为空', trigger: 'blur' }
@@ -62,16 +68,24 @@ export default {
       }
     }
   },
+  beforeDestroy() {
+    this.clearTimer()
+  },
   methods: {
     cancel() {
       this.resetForm()
+    },
+    clearTimer() {
+      if (this.timer) {
+        window.clearInterval(this.timer)
+        this.timer = null
+      }
     },
     sendCode() {
       if (this.form.email && this.form.email !== this.email) {
         this.codeLoading = true
         this.buttonName = '验证码发送中'
-        const _this = this
-        resetEmail(this.form.email).then(res => {
+        resetEmail(this.form.email).then(() => {
           this.$message({
             showClose: true,
             message: '发送成功，验证码有效期5分钟',
@@ -79,21 +93,21 @@ export default {
           })
           this.codeLoading = false
           this.isDisabled = true
+          this.clearTimer()
           this.buttonName = this.time-- + '秒后重新发送'
-          this.timer = window.setInterval(function() {
-            _this.buttonName = _this.time + '秒后重新发送'
-            --_this.time
-            if (_this.time < 0) {
-              _this.buttonName = '重新发送'
-              _this.time = 60
-              _this.isDisabled = false
-              window.clearInterval(_this.timer)
+          this.timer = window.setInterval(() => {
+            this.buttonName = this.time + '秒后重新发送'
+            --this.time
+            if (this.time < 0) {
+              this.buttonName = '重新发送'
+              this.time = 60
+              this.isDisabled = false
+              this.clearTimer()
             }
           }, 1000)
-        }).catch(err => {
-          this.resetForm()
+        }).catch(() => {
           this.codeLoading = false
-          console.log(err.response.data.message)
+          this.buttonName = '获取验证码'
         })
       }
     },
@@ -101,7 +115,7 @@ export default {
       this.$refs['form'].validate((valid) => {
         if (valid) {
           this.loading = true
-          updateEmail(this.form).then(res => {
+          updateEmail(this.form).then(() => {
             this.loading = false
             this.resetForm()
             this.$notify({
@@ -110,9 +124,8 @@ export default {
               duration: 1500
             })
             store.dispatch('GetInfo').then(() => {})
-          }).catch(err => {
+          }).catch(() => {
             this.loading = false
-            console.log(err.response.data.message)
           })
         } else {
           return false
@@ -121,8 +134,10 @@ export default {
     },
     resetForm() {
       this.dialog = false
-      this.$refs['form'].resetFields()
-      window.clearInterval(this.timer)
+      if (this.$refs['form']) {
+        this.$refs['form'].resetFields()
+      }
+      this.clearTimer()
       this.time = 60
       this.buttonName = '获取验证码'
       this.isDisabled = false

@@ -77,8 +77,7 @@ export default {
   },
   data() {
     return {
-      Avatar: Avatar,
-      dialogVisible: false
+      Avatar: Avatar
     }
   },
   computed: {
@@ -111,10 +110,10 @@ export default {
         type: 'warning'
       }).then(() => {
         this.logout()
-      })
+      }).catch(() => {})
     },
     logout() {
-      this.$store.dispatch('LogOut').then(() => {
+      this.$store.dispatch('LogOut').catch(() => {}).finally(() => {
         location.reload()
       })
     }

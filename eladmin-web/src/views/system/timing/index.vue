@@ -244,26 +244,16 @@ export default {
     },
     // 执行
     execute(id) {
-      crudJob.execution(id).then(res => {
+      crudJob.execution(id).then(() => {
         this.crud.notify('执行成功', CRUD.NOTIFICATION_TYPE.SUCCESS)
-      }).catch(err => {
-        console.log(err.response.data.message)
-      })
+      }).catch(() => {})
     },
     // 改变状态
     updateStatus(id, status) {
-      if (status === '恢复') {
-        this.updateParams(id)
-      }
-      crudJob.updateIsPause(id).then(res => {
-        this.crud.toQuery()
+      crudJob.updateIsPause(id).then(() => {
+        this.crud.refresh()
         this.crud.notify(status + '成功', CRUD.NOTIFICATION_TYPE.SUCCESS)
-      }).catch(err => {
-        console.log(err.response.data.message)
-      })
-    },
-    updateParams(id) {
-      console.log(id)
+      }).catch(() => {})
     },
     delMethod(id) {
       this.delLoading = true
@@ -272,7 +262,7 @@ export default {
         this.$refs[id].doClose()
         this.crud.dleChangePage(1)
         this.crud.delSuccessNotify()
-        this.crud.toQuery()
+        this.crud.refresh()
       }).catch(() => {
         this.delLoading = false
         this.$refs[id].doClose()

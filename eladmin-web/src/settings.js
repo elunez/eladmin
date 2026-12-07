@@ -26,7 +26,7 @@ module.exports = {
   /**
    * @description 请求超时时间，毫秒（默认2分钟）
    */
-  timeout: 1200000,
+  timeout: 120000,
   /**
    * 侧边栏主题：theme-dark / theme-light
    */

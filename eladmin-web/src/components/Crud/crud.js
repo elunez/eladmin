@@ -88,8 +88,8 @@ function CRUD(options) {
       del: '删除成功'
     },
     page: {
-      // 页码
-      page: 0,
+      // 页码（从 1 开始）
+      page: 1,
       // 每页数据条数
       size: 10,
       // 总数据条数
@@ -100,7 +100,9 @@ function CRUD(options) {
     // 导出的 Loading
     downloadLoading: false,
     // 删除的 Loading
-    delAllLoading: false
+    delAllLoading: false,
+    // 刷新请求序号（防止连续搜索/翻页异步竞态覆盖）
+    _refreshToken: 0
   }
   const methods = {
     /**
@@ -128,10 +130,14 @@ function CRUD(options) {
       if (!callVmHook(crud, CRUD.HOOK.beforeRefresh)) {
         return
       }
+      const requestToken = ++crud._refreshToken
       return new Promise((resolve, reject) => {
         crud.loading = true
         // 请求数据
         initData(crud.url, crud.getQueryParams()).then(data => {
+          if (requestToken !== crud._refreshToken) {
+            return resolve(data)
+          }
           const table = crud.getTable()
           if (table && table.lazy) { // 懒加载子节点数据，清掉已加载的数据
             table.store.states.treeData = {}
@@ -142,12 +148,16 @@ function CRUD(options) {
           crud.resetDataStatus()
           // time 毫秒后显示表格
           setTimeout(() => {
-            crud.loading = false
-            callVmHook(crud, CRUD.HOOK.afterRefresh)
+            if (requestToken === crud._refreshToken) {
+              crud.loading = false
+              callVmHook(crud, CRUD.HOOK.afterRefresh)
+            }
           }, crud.time)
           resolve(data)
         }).catch(err => {
-          crud.loading = false
+          if (requestToken === crud._refreshToken) {
+            crud.loading = false
+          }
           reject(err)
         })
       })
@@ -305,16 +315,21 @@ function CRUD(options) {
         dataStatus = crud.getDataStatus(this.getDataId(data))
       }
       if (!callVmHook(crud, CRUD.HOOK.beforeDelete, data)) {
+        if (delAll) {
+          crud.delAllLoading = false
+        }
         return
       }
-      if (!delAll) {
+      if (delAll) {
+        crud.delAllLoading = true
+      } else {
         dataStatus.delete = CRUD.STATUS.PROCESSING
       }
       return crud.crudMethod.del(ids).then(() => {
         if (delAll) {
           crud.delAllLoading = false
         } else dataStatus.delete = CRUD.STATUS.PREPARED
-        crud.dleChangePage(1)
+        crud.dleChangePage(ids.length)
         crud.delSuccessNotify()
         callVmHook(crud, CRUD.HOOK.afterDelete, data)
         crud.refresh()
@@ -348,7 +363,7 @@ function CRUD(options) {
         if (crud.params[item] === null || crud.params[item] === '') crud.params[item] = undefined
       })
       return {
-        page: crud.page.page - 1,
+        page: Math.max(0, crud.page.page - 1),
         size: crud.page.size,
         sort: crud.sort,
         ...crud.query,
@@ -490,7 +505,10 @@ function CRUD(options) {
     toggleRowSelection(selection, data) {
       if (data.children) {
         data.children.forEach(val => {
-          selection.splice(selection.findIndex(item => this.getDataId(item) === this.getDataId(val)), 1)
+          const idx = selection.findIndex(item => this.getDataId(item) === this.getDataId(val))
+          if (idx > -1) {
+            selection.splice(idx, 1)
+          }
           crud.getTable().toggleRowSelection(val, false)
           if (val.children) {
             crud.toggleRowSelection(selection, val)
@@ -499,7 +517,8 @@ function CRUD(options) {
       }
     },
     findVM(type) {
-      return crud.vms.find(vm => vm && vm.type === type).vm
+      const target = crud.vms.find(vm => vm && vm.type === type)
+      return target ? target.vm : null
     },
     notify(title, type = CRUD.NOTIFICATION_TYPE.INFO) {
       crud.vms[0].vm.$notify({
@@ -531,10 +550,10 @@ function CRUD(options) {
           row.children.forEach(ele => {
             const id = crud.getDataId(ele)
             if (that.dataStatus[id] === undefined) {
-              that.dataStatus[id] = {
+              Vue.set(that.dataStatus, id, {
                 delete: 0,
                 edit: 0
-              }
+              })
             }
           })
         }
@@ -679,7 +698,7 @@ function presenter(crud) {
         this.$crud[ele.tag] = ele
         ele.registerVM('presenter', this, 0)
       })
-      this.crud = this.$crud['defalut'] || cruds[0]
+      this.crud = this.$crud['default'] || cruds[0]
     },
     methods: {
       parseTime

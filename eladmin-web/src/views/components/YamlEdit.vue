@@ -194,9 +194,14 @@ export default {
     }
   },
   mounted() {
-    const that = this
-    window.onresize = function temp() {
-      that.height = document.documentElement.clientHeight - 210 + 'px'
+    window.addEventListener('resize', this.handleResize)
+  },
+  beforeDestroy() {
+    window.removeEventListener('resize', this.handleResize)
+  },
+  methods: {
+    handleResize() {
+      this.height = document.documentElement.clientHeight - 210 + 'px'
     }
   }
 }

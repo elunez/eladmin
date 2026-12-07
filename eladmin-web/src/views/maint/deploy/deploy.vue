@@ -1,6 +1,6 @@
 <template>
   <el-dialog append-to-body :close-on-click-modal="false" :visible.sync="dialog" title="应用部署" width="400px">
-    <el-form ref="form" :model="form" :rules="rules" size="small">
+    <el-form ref="form" size="small">
       <el-upload
         :action="deployUploadApi"
         :data="deployInfo"
@@ -25,134 +25,87 @@
 </template>
 
 <script>
-import { add, edit, getApps, getServers } from '@/api/maint/deploy'
 import { mapGetters } from 'vuex'
 import { getToken } from '@/utils/auth'
 
+/**
+ * 部署包上传弹窗及部署实时状态 WebSocket 通知组件
+ */
 export default {
-  props: {},
   data() {
     return {
-      loading: false,
       dialog: false,
-      apps: [],
-      servers: [],
-      headers: {
-        Authorization: getToken()
-      },
       deployInfo: {},
-      form: {
-        id: '',
-        appId: '',
-        ip: '',
-        selectIp: []
-      },
-      rules: {}
+      websock: null
     }
   },
   computed: {
-    ...mapGetters(['deployUploadApi'])
+    ...mapGetters(['deployUploadApi']),
+    headers() {
+      return {
+        Authorization: getToken()
+      }
+    }
   },
   created() {
     this.initWebSocket()
   },
-  mounted() {
-    this.initSelect()
+  beforeDestroy() {
+    this.closeWebSocket()
   },
   methods: {
     cancel() {
-      this.resetForm()
-    },
-    doSubmit() {
-      this.loading = true
-      if (this.isAdd) {
-        this.doAdd()
-      } else {
-        this.doEdit()
-      }
-    },
-    joinIp() {
-      this.form.ip = ''
-      this.form.selectIp.forEach(ip => {
-        if (this.form.ip !== '') {
-          this.form.ip += ','
-        }
-        this.form.ip += ip
-      })
-    },
-    doAdd() {
-      this.joinIp()
-      add(this.form)
-        .then(res => {
-          this.resetForm()
-          this.$notify({
-            title: '添加成功',
-            type: 'success',
-            duration: 2500
-          })
-          this.loading = false
-          this.$parent.init()
-        })
-        .catch(err => {
-          this.loading = false
-          console.log(err.response.data.message)
-        })
-    },
-    doEdit() {
-      this.joinIp()
-      edit(this.form)
-        .then(res => {
-          this.resetForm()
-          this.$notify({
-            title: '修改成功',
-            type: 'success',
-            duration: 2500
-          })
-          this.loading = false
-          this.$parent.init()
-        })
-        .catch(err => {
-          this.loading = false
-          console.log(err.response.data.message)
-        })
-    },
-    resetForm() {
       this.dialog = false
-      this.$refs['form'].resetFields()
-      this.form = {
-        id: '',
-        appId: '',
-        ip: '',
-        selectIp: []
-      }
     },
-    initSelect() {
-      getApps().then(res => {
-        this.apps = res.content
-      })
-      getServers().then(res => {
-        this.servers = res.content
-      })
-    },
-    handleSuccess(response, file, fileList) {
+    handleSuccess() {
       this.cancel()
     },
     // 监听上传失败
-    handleError(e, file, fileList) {
-      const msg = JSON.parse(e.message)
+    handleError(e) {
+      let title = '上传失败'
+      try {
+        const msg = JSON.parse(e.message)
+        if (msg && msg.message) {
+          title = msg.message
+        }
+      } catch (err) {
+        if (e && e.message) {
+          title = e.message
+        }
+      }
       this.$notify({
-        title: msg.message,
+        title,
         type: 'error',
         duration: 2500
       })
     },
+    buildWebSocketUri() {
+      const configured = process.env.VUE_APP_WS_API
+      let base
+      if (!configured || configured === '/') {
+        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
+        base = `${protocol}//${window.location.host}/`
+      } else {
+        base = configured.endsWith('/') ? configured : `${configured}/`
+      }
+      const token = getToken() || ''
+      return `${base}webSocket/deploy?token=${encodeURIComponent(token)}`
+    },
     initWebSocket() {
-      const wsUri = (process.env.VUE_APP_WS_API === '/' ? '/' : (process.env.VUE_APP_WS_API + '/')) + 'webSocket/deploy'
-      this.websock = new WebSocket(wsUri)
+      this.closeWebSocket()
+      this.websock = new WebSocket(this.buildWebSocketUri())
       this.websock.onerror = this.webSocketOnError
       this.websock.onmessage = this.webSocketOnMessage
     },
-    webSocketOnError(e) {
+    closeWebSocket() {
+      if (this.websock) {
+        this.websock.onerror = null
+        this.websock.onmessage = null
+        this.websock.close()
+        this.websock = null
+      }
+    },
+    webSocketOnError() {
       this.$notify({
         title: 'WebSocket连接发生错误',
         type: 'error',
@@ -160,27 +113,29 @@ export default {
       })
     },
     webSocketOnMessage(e) {
-      const data = JSON.parse(e.data)
+      let data
+      try {
+        data = JSON.parse(e.data)
+      } catch (err) {
+        return
+      }
+      // 将服务端换行标记转为纯文本换行，关闭 dangerouslyUseHTMLString 防 XSS
+      const textMessage = String(data.msg || '').replace(/<br\s*\/?>/gi, '\n')
       if (data.msgType === 'INFO') {
         this.$notify({
-          title: '',
-          message: data.msg,
+          title: '部署通知',
+          message: textMessage,
           type: 'success',
-          dangerouslyUseHTMLString: true,
           duration: 5500
         })
       } else if (data.msgType === 'ERROR') {
         this.$notify({
-          title: '',
-          message: data.msg,
-          dangerouslyUseHTMLString: true,
+          title: '部署异常',
+          message: textMessage,
           type: 'error',
           duration: 0
         })
       }
-    },
-    webSocketSend(agentData) {
-      this.websock.send(agentData)
     }
   }
 }

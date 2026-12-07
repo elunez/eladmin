@@ -57,6 +57,9 @@ export default {
   mounted() {
     this.searchPool = this.generateRoutes(this.routes)
   },
+  beforeDestroy() {
+    document.body.removeEventListener('click', this.close)
+  },
   methods: {
     click() {
       this.show = !this.show

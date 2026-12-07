@@ -12,16 +12,16 @@
 <script>
 import { addClass, removeClass } from '@/utils'
 
+/**
+ * 右侧全局抽屉面板（用于系统主题与布局设置）
+ */
 export default {
   name: 'RightPanel',
   props: {
+    /** 点击面板外部时是否禁止自动关闭 */
     clickNotClose: {
       default: false,
       type: Boolean
-    },
-    buttonTop: {
-      default: 250,
-      type: Number
     }
   },
   computed: {
@@ -35,9 +35,6 @@ export default {
           value: val
         })
       }
-    },
-    theme() {
-      return this.$store.state.settings.theme
     }
   },
   watch: {
@@ -54,19 +51,22 @@ export default {
   },
   mounted() {
     this.insertToBody()
-    this.addEventClick()
   },
   beforeDestroy() {
+    window.removeEventListener('click', this.closeSidebar)
+    removeClass(document.body, 'showRightPanel')
     const elx = this.$refs.rightPanel
-    elx.remove()
+    if (elx && elx.parentNode) {
+      elx.parentNode.removeChild(elx)
+    }
   },
   methods: {
     addEventClick() {
       window.addEventListener('click', this.closeSidebar)
     },
     closeSidebar(evt) {
-      const parent = evt.target.closest('.rightPanel')
-      const colorDropdown = evt.target.closest('.el-color-dropdown')
+      const parent = evt.target && evt.target.closest ? evt.target.closest('.rightPanel') : null
+      const colorDropdown = evt.target && evt.target.closest ? evt.target.closest('.el-color-dropdown') : null
       if (!parent && !colorDropdown) {
         this.show = false
         window.removeEventListener('click', this.closeSidebar)
@@ -126,25 +126,6 @@ export default {
 
     .rightPanel {
       transform: translate(0);
-    }
-  }
-
-  .handle-button {
-    width: 48px;
-    height: 48px;
-    position: absolute;
-    left: -48px;
-    text-align: center;
-    font-size: 24px;
-    border-radius: 6px 0 0 6px !important;
-    z-index: 0;
-    pointer-events: auto;
-    cursor: pointer;
-    color: #fff;
-    line-height: 48px;
-    i {
-      font-size: 24px;
-      line-height: 48px;
     }
   }
 </style>

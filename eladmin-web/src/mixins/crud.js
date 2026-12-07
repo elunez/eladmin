@@ -196,7 +196,7 @@ export default {
         type: 'warning'
       }).then(() => {
         this.delAllMethod()
-      })
+      }).catch(() => {})
     },
     /**
      * 多选删除
@@ -322,7 +322,7 @@ export default {
       this.dialog = false
       if (this.$refs['form']) {
         this.$refs['form'].clearValidate()
-        this.form = this.resetForm
+        this.form = JSON.parse(JSON.stringify(this.resetForm))
       }
     },
     /**

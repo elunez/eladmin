@@ -40,16 +40,16 @@ export default {
     return {
       loading: false,
       dialog: false,
-      headers: {
-        Authorization: getToken()
-      },
       rules: {}
     }
   },
   computed: {
-    ...mapGetters(['databaseUploadApi'])
-  },
-  mounted() {
+    ...mapGetters(['databaseUploadApi']),
+    headers() {
+      return {
+        Authorization: getToken()
+      }
+    }
   },
   methods: {
     cancel() {
