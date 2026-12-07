@@ -21,7 +21,6 @@ import vip.eladmin.modules.security.service.dto.JwtUserDto;
 import vip.eladmin.utils.RedisUtils;
 import vip.eladmin.utils.StringUtils;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import javax.annotation.Resource;
 
@@ -54,10 +53,9 @@ public class UserCacheManager {
     }
 
     /**
-     *  添加缓存到Redis
+     * 同步写入用户缓存到 Redis（避免异步写与 cleanUserCache 发生乱序竞态）
      * @param userName 用户名
      */
-    @Async
     public void addUserCache(String userName, JwtUserDto user) {
         // 转小写
         userName = StringUtils.lowerCase(userName);

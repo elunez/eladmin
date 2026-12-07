@@ -34,6 +34,7 @@ import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.reflect.MethodSignature;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -83,36 +84,50 @@ public class SysLogServiceImpl implements SysLogService {
         return PageUtil.toPage(page.map(logSmallMapper::toDto));
     }
 
+    /**
+     * 在主线程中提前从 {@link ProceedingJoinPoint} 解析方法名、操作描述、脱敏请求参数及兜底用户名，
+     * 避免异步落库线程访问已脱离请求周期的入参或懒加载实体。
+     *
+     * @param joinPoint 切点连接对象
+     * @param sysLog    日志实体
+     */
+    public static void populateRequestMetadata(ProceedingJoinPoint joinPoint, SysLog sysLog) {
+        if (joinPoint == null || sysLog == null) {
+            return;
+        }
+        MethodSignature signature = (MethodSignature) joinPoint.getSignature();
+        Method method = signature.getMethod();
+        vip.eladmin.annotation.Log aopLog = method.getAnnotation(vip.eladmin.annotation.Log.class);
+
+        String methodName = joinPoint.getTarget().getClass().getName() + "." + signature.getName() + "()";
+        JSONObject params = getParameter(method, joinPoint.getArgs());
+
+        sysLog.setMethod(methodName);
+        sysLog.setParams(JSON.toJSONString(params));
+        sysLog.setDescription(aopLog != null ? aopLog.value() : "");
+
+        if (StringUtils.isBlank(sysLog.getUsername())) {
+            sysLog.setUsername(params.getString("username"));
+        }
+    }
+
+    @Async
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void save(String username, String browser, String ip, ProceedingJoinPoint joinPoint, SysLog sysLog) {
         if (sysLog == null) {
             throw new IllegalArgumentException("Log 不能为 null!");
         }
+        if (joinPoint != null && StringUtils.isBlank(sysLog.getMethod())) {
+            populateRequestMetadata(joinPoint, sysLog);
+        }
 
-        // 获取方法签名
-        MethodSignature signature = (MethodSignature) joinPoint.getSignature();
-        Method method = signature.getMethod();
-        vip.eladmin.annotation.Log aopLog = method.getAnnotation(vip.eladmin.annotation.Log.class);
-
-        // 方法路径
-        String methodName = joinPoint.getTarget().getClass().getName() + "." + signature.getName() + "()";
-
-        // 获取参数
-        JSONObject params = getParameter(method, joinPoint.getArgs());
-
-        // 填充基本信息
+        // 填充请求与地理信息
         sysLog.setRequestIp(ip);
         sysLog.setAddress(StringUtils.getCityInfo(sysLog.getRequestIp()));
-        sysLog.setMethod(methodName);
-        sysLog.setUsername(username);
-        sysLog.setParams(JSON.toJSONString(params));
         sysLog.setBrowser(browser);
-        sysLog.setDescription(aopLog.value());
-
-        // 如果没有获取到用户名，尝试从参数中获取
-        if(StringUtils.isBlank(sysLog.getUsername())){
-            sysLog.setUsername(params.getString("username"));
+        if (StringUtils.isNotBlank(username)) {
+            sysLog.setUsername(username);
         }
 
         // 保存
@@ -122,7 +137,7 @@ public class SysLogServiceImpl implements SysLogService {
     /**
      * 根据方法和传入的参数获取请求参数
      */
-    private JSONObject getParameter(Method method, Object[] args) {
+    private static JSONObject getParameter(Method method, Object[] args) {
         JSONObject params = new JSONObject();
         Parameter[] parameters = method.getParameters();
         for (int i = 0; i < parameters.length; i++) {
@@ -165,7 +180,7 @@ public class SysLogServiceImpl implements SysLogService {
     /**
      * 递归脱敏 JSON 对象和数组中的敏感凭据字段
      */
-    private void maskSensitiveFields(Object node) {
+    private static void maskSensitiveFields(Object node) {
         if (node instanceof JSONObject) {
             JSONObject obj = (JSONObject) node;
             for (String key : new ArrayList<>(obj.keySet())) {

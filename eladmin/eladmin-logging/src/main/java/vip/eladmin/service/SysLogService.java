@@ -21,7 +21,6 @@ import vip.eladmin.service.dto.SysLogSmallDto;
 import vip.eladmin.utils.PageResult;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.springframework.data.domain.Pageable;
-import org.springframework.scheduling.annotation.Async;
 
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -57,14 +56,13 @@ public interface SysLogService {
     PageResult<SysLogSmallDto> queryAllByUser(SysLogQueryCriteria criteria, Pageable pageable);
 
     /**
-     * 保存日志数据
+     * 异步保存日志数据（若入参尚未在主线程预提方法与参数元数据，实现类会自动补全）
      * @param username 用户
      * @param browser 浏览器
      * @param ip 请求IP
-     * @param joinPoint /
+     * @param joinPoint 可选切点对象（主线程已预提元数据时可传 null）
      * @param sysLog 日志实体
      */
-    @Async
     void save(String username, String browser, String ip, ProceedingJoinPoint joinPoint, SysLog sysLog);
 
     /**

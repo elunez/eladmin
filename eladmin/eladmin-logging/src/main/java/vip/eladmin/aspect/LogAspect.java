@@ -17,6 +17,7 @@ package vip.eladmin.aspect;
 
 import vip.eladmin.domain.SysLog;
 import vip.eladmin.service.SysLogService;
+import vip.eladmin.service.impl.SysLogServiceImpl;
 import vip.eladmin.utils.RequestHolder;
 import vip.eladmin.utils.SecurityUtils;
 import vip.eladmin.utils.StringUtils;
@@ -76,11 +77,12 @@ public class LogAspect {
     }
 
     /**
-     * 提取请求上下文并持久化日志记录
+     * 在主线程提取请求上下文与参数元数据后再异步落库，避免异步线程访问脱离请求周期的入参
      */
     private void saveLog(ProceedingJoinPoint joinPoint, SysLog sysLog) {
         HttpServletRequest request = RequestHolder.getHttpServletRequest();
-        sysLogService.save(getUsername(), StringUtils.getBrowser(request), StringUtils.getIp(request), joinPoint, sysLog);
+        SysLogServiceImpl.populateRequestMetadata(joinPoint, sysLog);
+        sysLogService.save(getUsername(), StringUtils.getBrowser(request), StringUtils.getIp(request), null, sysLog);
     }
 
     /**
