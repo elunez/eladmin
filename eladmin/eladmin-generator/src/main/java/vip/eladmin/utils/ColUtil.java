@@ -27,28 +27,37 @@ import org.slf4j.LoggerFactory;
  */
 public class ColUtil {
     private static final Logger log = LoggerFactory.getLogger(ColUtil.class);
+    private static volatile PropertiesConfiguration cachedConfig;
 
     /**
-     * 转换mysql数据类型为java数据类型
+     * 转换 mysql 数据类型为 java 数据类型
      *
      * @param type 数据库字段类型
-     * @return String
+     * @return Java 类型名称
      */
     static String cloToJava(String type) {
         Configuration config = getConfig();
-        assert config != null;
-        return type == null ? null : config.getString(type);
+        if (config == null || type == null) {
+            return null;
+        }
+        return config.getString(type);
     }
 
     /**
-     * 获取配置信息
+     * 获取并缓存代码生成类型映射配置（避免逐列重读磁盘）
      */
     public static PropertiesConfiguration getConfig() {
-        try {
-            return new PropertiesConfiguration("gen.properties");
-        } catch (ConfigurationException e) {
-            log.error(e.getMessage(), e);
+        if (cachedConfig == null) {
+            synchronized (ColUtil.class) {
+                if (cachedConfig == null) {
+                    try {
+                        cachedConfig = new PropertiesConfiguration("gen.properties");
+                    } catch (ConfigurationException e) {
+                        log.error(e.getMessage(), e);
+                    }
+                }
+            }
         }
-        return null;
+        return cachedConfig;
     }
 }

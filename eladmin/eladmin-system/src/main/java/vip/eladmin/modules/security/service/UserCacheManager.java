@@ -69,11 +69,9 @@ public class UserCacheManager {
     }
 
     /**
-     * 清理用户缓存信息
-     * 用户信息变更时
+     * 同步清理用户缓存信息（用户信息或权限变更时立即生效，避免与异步写入竞态）
      * @param userName 用户名
      */
-    @Async
     public void cleanUserCache(String userName) {
         // 转小写
         userName = StringUtils.lowerCase(userName);

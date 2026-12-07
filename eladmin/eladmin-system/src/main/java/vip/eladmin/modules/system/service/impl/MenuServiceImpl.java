@@ -19,6 +19,7 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.ObjectUtil;
 import lombok.RequiredArgsConstructor;
+import vip.eladmin.modules.security.service.UserCacheManager;
 import vip.eladmin.modules.system.domain.Menu;
 import vip.eladmin.modules.system.domain.Role;
 import vip.eladmin.modules.system.domain.User;
@@ -58,6 +59,7 @@ public class MenuServiceImpl implements MenuService {
     private final MenuMapper menuMapper;
     private final RoleService roleService;
     private final RedisUtils redisUtils;
+    private final UserCacheManager userCacheManager;
 
     private static final String HTTP_PRE = "http://";
     private static final String HTTPS_PRE = "https://";
@@ -347,7 +349,7 @@ public class MenuServiceImpl implements MenuService {
         for (MenuDto menuDTO : menuDtos) {
             MenuExportVo vo = new MenuExportVo();
             vo.setTitle(menuDTO.getTitle());
-            vo.setType(menuDTO.getType() == null ? "目录" : menuDTO.getType() == 1 ? "菜单" : "按钮");
+            vo.setType(menuDTO.getType() == null || menuDTO.getType() == 0 ? "目录" : menuDTO.getType() == 1 ? "菜单" : "按钮");
             vo.setPermission(menuDTO.getPermission());
             vo.setIFrame(Boolean.TRUE.equals(menuDTO.getIFrame()) ? YES_STR : NO_STR);
             vo.setVisible(Boolean.TRUE.equals(menuDTO.getHidden()) ? NO_STR : YES_STR);
@@ -371,12 +373,13 @@ public class MenuServiceImpl implements MenuService {
      */
     public void delCaches(Long id){
         List<User> users = userRepository.findByMenuId(id);
+        Set<Long> userIds = users.stream().map(User::getId).collect(Collectors.toSet());
         redisUtils.del(CacheKey.MENU_ID + id);
-        redisUtils.delByKeys(CacheKey.MENU_USER, users.stream().map(User::getId).collect(Collectors.toSet()));
+        redisUtils.delByKeys(CacheKey.MENU_USER, userIds);
+        redisUtils.delByKeys(CacheKey.ROLE_AUTH, userIds);
+        users.forEach(user -> userCacheManager.cleanUserCache(user.getUsername()));
         // 清除 Role 缓存
-        List<Role> roles = roleService.findInMenuId(new ArrayList<Long>(){{
-            add(id);
-        }});
+        List<Role> roles = roleService.findInMenuId(Collections.singletonList(id));
         redisUtils.delByKeys(CacheKey.ROLE_ID, roles.stream().map(Role::getId).collect(Collectors.toSet()));
     }
 

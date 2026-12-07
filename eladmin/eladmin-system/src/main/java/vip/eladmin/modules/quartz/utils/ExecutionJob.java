@@ -47,6 +47,10 @@ public class ExecutionJob extends QuartzJobBean {
 
     private final Logger logger = LoggerFactory.getLogger(this.getClass());
 
+    private static final long SUB_JOB_STATUS_TTL_SECONDS = 300L;
+    private static final TemplateEngine TEMPLATE_ENGINE = TemplateUtil.createEngine(
+            new TemplateConfig("template", TemplateConfig.ResourceMode.CLASSPATH));
+
 
     // 此处仅供参考，可根据任务执行情况自定义线程池参数
     private final ThreadPoolTaskExecutor executor = SpringBeanHolder.getBean("taskAsync");
@@ -77,8 +81,8 @@ public class ExecutionJob extends QuartzJobBean {
             future.get();
             long times = System.currentTimeMillis() - startTime;
             log.setTime(times);
-            if(StringUtils.isNotBlank(uuid)) {
-                redisUtils.set(uuid, true);
+            if (StringUtils.isNotBlank(uuid)) {
+                redisUtils.set(uuid, true, SUB_JOB_STATUS_TTL_SECONDS);
             }
             // 任务状态
             log.setIsSuccess(true);
@@ -90,8 +94,8 @@ public class ExecutionJob extends QuartzJobBean {
                 quartzJobService.executionSubJob(tasks);
             }
         } catch (Exception e) {
-            if(StringUtils.isNotBlank(uuid)) {
-                redisUtils.set(uuid, false);
+            if (StringUtils.isNotBlank(uuid)) {
+                redisUtils.set(uuid, false, SUB_JOB_STATUS_TTL_SECONDS);
             }
             logger.error("任务执行失败，任务名称：{}", quartzJob.getJobName());
             long times = System.currentTimeMillis() - startTime;
@@ -124,8 +128,7 @@ public class ExecutionJob extends QuartzJobBean {
         Map<String, Object> data = new HashMap<>(16);
         data.put("task", quartzJob);
         data.put("msg", msg);
-        TemplateEngine engine = TemplateUtil.createEngine(new TemplateConfig("template", TemplateConfig.ResourceMode.CLASSPATH));
-        Template template = engine.getTemplate("taskAlarm.ftl");
+        Template template = TEMPLATE_ENGINE.getTemplate("taskAlarm.ftl");
         emailVo.setContent(template.render(data));
         List<String> emails = Arrays.asList(quartzJob.getEmail().split("[,，]"));
         emailVo.setTos(emails);

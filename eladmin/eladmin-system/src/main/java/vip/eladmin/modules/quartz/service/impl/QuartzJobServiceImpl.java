@@ -136,29 +136,31 @@ public class QuartzJobServiceImpl implements QuartzJobService {
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public void executionSubJob(String[] tasks) throws InterruptedException {
+        // 最多轮询 12 次（约 60 秒），避免子任务异常未回写时无限死等
+        final int maxWaitRounds = 12;
         for (String id : tasks) {
             if (StrUtil.isBlank(id)) {
-                // 如果是手动清除子任务id，会出现id为空字符串的问题
+                // 手动清除子任务 id 时可能出现空字符串
                 continue;
             }
-            QuartzJob quartzJob = findById(Long.parseLong(id));
-            // 执行任务
+            QuartzJob quartzJob = findById(Long.parseLong(id.trim()));
             String uuid = IdUtil.simpleUUID();
             quartzJob.setUuid(uuid);
-            // 执行任务
-            execution(quartzJob);
-            // 获取执行状态，如果执行失败则停止后面的子任务执行
-            Boolean result = redisUtils.get(uuid, Boolean.class);
-            while (result == null) {
-                // 休眠5秒，再次获取子任务执行情况
-                Thread.sleep(5000);
-                result = redisUtils.get(uuid, Boolean.class);
-            }
-            if(!result){
+            try {
+                execution(quartzJob);
+                Boolean result = redisUtils.get(uuid, Boolean.class);
+                int rounds = 0;
+                while (result == null && rounds < maxWaitRounds) {
+                    Thread.sleep(5000);
+                    rounds++;
+                    result = redisUtils.get(uuid, Boolean.class);
+                }
+                if (!Boolean.TRUE.equals(result)) {
+                    break;
+                }
+            } finally {
                 redisUtils.del(uuid);
-                break;
             }
         }
     }

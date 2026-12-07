@@ -81,25 +81,29 @@ public class GenUtil {
         return templateNames;
     }
 
+    private static final TemplateEngine TEMPLATE_ENGINE = TemplateUtil.createEngine(
+            new TemplateConfig("template", TemplateConfig.ResourceMode.CLASSPATH));
+
+    /**
+     * 预览前后端代码生成内容
+     */
     public static List<Map<String, Object>> preview(List<ColumnInfo> columns, GenConfig genConfig) {
         Map<String, Object> genMap = getGenMap(columns, genConfig);
         List<Map<String, Object>> genList = new ArrayList<>();
-        // 获取后端模版
+        // 获取后端模板
         List<String> templates = getAdminTemplateNames();
-        TemplateEngine engine = TemplateUtil.createEngine(new TemplateConfig("template", TemplateConfig.ResourceMode.CLASSPATH));
         for (String templateName : templates) {
-            Map<String, Object> map = new HashMap<>(1);
-            Template template = engine.getTemplate("admin/" + templateName + ".ftl");
+            Map<String, Object> map = new HashMap<>(2);
+            Template template = TEMPLATE_ENGINE.getTemplate("admin/" + templateName + ".ftl");
             map.put("content", template.render(genMap));
             map.put("name", templateName);
             genList.add(map);
         }
-        // 获取前端模版
+        // 获取前端模板（单次渲染避免重复开销）
         templates = getFrontTemplateNames();
         for (String templateName : templates) {
-            Map<String, Object> map = new HashMap<>(1);
-            Template template = engine.getTemplate("front/" + templateName + ".ftl");
-            map.put(templateName, template.render(genMap));
+            Map<String, Object> map = new HashMap<>(2);
+            Template template = TEMPLATE_ENGINE.getTemplate("front/" + templateName + ".ftl");
             map.put("content", template.render(genMap));
             map.put("name", templateName);
             genList.add(map);

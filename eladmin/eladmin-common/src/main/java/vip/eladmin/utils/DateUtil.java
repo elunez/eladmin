@@ -120,18 +120,19 @@ public class DateUtil {
     /**
      * 日期格式化 yyyy-MM-dd
      *
-     * @param localDateTime /
-     * @return /
+     * @param localDateTime 日期时间
+     * @return 格式化后的日期字符串
      */
-    public String localDateTimeFormatyMd(LocalDateTime localDateTime) {
+    public static String localDateTimeFormatyMd(LocalDateTime localDateTime) {
         return DFY_MD.format(localDateTime);
     }
 
     /**
-     * 字符串转 LocalDateTime ，字符串格式 yyyy-MM-dd
+     * 按指定格式解析字符串为 LocalDateTime（格式须包含日期与时间字段）
      *
-     * @param localDateTime /
-     * @return /
+     * @param localDateTime 日期时间字符串
+     * @param pattern       格式模板
+     * @return LocalDateTime 实例
      */
     public static LocalDateTime parseLocalDateTimeFormat(String localDateTime, String pattern) {
         DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ofPattern(pattern);
@@ -139,10 +140,11 @@ public class DateUtil {
     }
 
     /**
-     * 字符串转 LocalDateTime ，字符串格式 yyyy-MM-dd
+     * 按指定格式器解析字符串为 LocalDateTime
      *
-     * @param localDateTime /
-     * @return /
+     * @param localDateTime     日期时间字符串
+     * @param dateTimeFormatter 日期时间格式器
+     * @return LocalDateTime 实例
      */
     public static LocalDateTime parseLocalDateTimeFormat(String localDateTime, DateTimeFormatter dateTimeFormatter) {
         return LocalDateTime.from(dateTimeFormatter.parse(localDateTime));

@@ -21,6 +21,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
 
 /**
+ * 本地文件上传路径与大小限制配置属性
+ *
  * @author Zheng Jie
  */
 @Data
@@ -28,10 +30,10 @@ import org.springframework.context.annotation.Configuration;
 @ConfigurationProperties(prefix = "file")
 public class FileProperties {
 
-    /** 文件大小限制 */
+    /** 文件大小限制（MB） */
     private Long maxSize;
 
-    /** 头像大小限制 */
+    /** 头像大小限制（MB） */
     private Long avatarMaxSize;
 
     private ElPath mac;
@@ -40,6 +42,9 @@ public class FileProperties {
 
     private ElPath windows;
 
+    /**
+     * 根据当前操作系统返回对应的文件存储路径配置
+     */
     public ElPath getPath(){
         String os = System.getProperty("os.name");
         if(os.toLowerCase().startsWith(ElConstant.WIN)) {
@@ -56,5 +61,26 @@ public class FileProperties {
         private String path;
 
         private String avatar;
+
+        /**
+         * 返回普通文件存储路径，自动展开前导 ~/ 为当前用户主目录
+         */
+        public String getPath() {
+            return expandUserHome(path);
+        }
+
+        /**
+         * 返回头像存储路径，自动展开前导 ~/ 为当前用户主目录
+         */
+        public String getAvatar() {
+            return expandUserHome(avatar);
+        }
+
+        private static String expandUserHome(String raw) {
+            if (raw != null && (raw.startsWith("~/") || raw.startsWith("~\\"))) {
+                return System.getProperty("user.home") + raw.substring(1);
+            }
+            return raw;
+        }
     }
 }

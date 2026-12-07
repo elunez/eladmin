@@ -27,6 +27,7 @@ import org.springframework.data.redis.core.*;
 import org.springframework.data.redis.serializer.StringRedisSerializer;
 import org.springframework.stereotype.Component;
 
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
@@ -91,28 +92,33 @@ public class RedisUtils {
      * @return 时间(秒) 返回0代表为永久有效
      */
     public long getExpire(Object key) {
-        return redisTemplate.getExpire(key, TimeUnit.SECONDS);
+        Long expire = redisTemplate.getExpire(key, TimeUnit.SECONDS);
+        return expire == null ? -2L : expire;
     }
 
     /**
      * 查找匹配key
      *
      * @param pattern key
-     * @return /
+     * @return 匹配的键列表
      */
     public List<String> scan(String pattern) {
         ScanOptions options = ScanOptions.scanOptions().match(pattern).build();
         RedisConnectionFactory factory = redisTemplate.getConnectionFactory();
         RedisConnection rc = Objects.requireNonNull(factory).getConnection();
-        Cursor<byte[]> cursor = rc.scan(options);
         List<String> result = new ArrayList<>();
-        while (cursor.hasNext()) {
-            result.add(new String(cursor.next()));
-        }
-        try {
-            RedisConnectionUtils.releaseConnection(rc, factory);
+        try (Cursor<byte[]> cursor = rc.scan(options)) {
+            while (cursor.hasNext()) {
+                result.add(new String(cursor.next(), StandardCharsets.UTF_8));
+            }
         } catch (Exception e) {
             log.error(e.getMessage(), e);
+        } finally {
+            try {
+                RedisConnectionUtils.releaseConnection(rc, factory);
+            } catch (Exception e) {
+                log.error(e.getMessage(), e);
+            }
         }
         return result;
     }
@@ -123,34 +129,37 @@ public class RedisUtils {
      * @param patternKey key
      * @param page       页码
      * @param size       每页数目
-     * @return /
+     * @return 分页键列表
      */
     public List<String> findKeysForPage(String patternKey, int page, int size) {
         ScanOptions options = ScanOptions.scanOptions().match(patternKey).build();
         RedisConnectionFactory factory = redisTemplate.getConnectionFactory();
         RedisConnection rc = Objects.requireNonNull(factory).getConnection();
-        Cursor<byte[]> cursor = rc.scan(options);
         List<String> result = new ArrayList<>(size);
         int tmpIndex = 0;
         int fromIndex = page * size;
         int toIndex = page * size + size;
-        while (cursor.hasNext()) {
-            if (tmpIndex >= fromIndex && tmpIndex < toIndex) {
-                result.add(new String(cursor.next()));
+        try (Cursor<byte[]> cursor = rc.scan(options)) {
+            while (cursor.hasNext()) {
+                if (tmpIndex >= fromIndex && tmpIndex < toIndex) {
+                    result.add(new String(cursor.next(), StandardCharsets.UTF_8));
+                    tmpIndex++;
+                    continue;
+                }
+                if (tmpIndex >= toIndex) {
+                    break;
+                }
                 tmpIndex++;
-                continue;
+                cursor.next();
             }
-            // 获取到满足条件的数据后,就可以退出了
-            if (tmpIndex >= toIndex) {
-                break;
-            }
-            tmpIndex++;
-            cursor.next();
-        }
-        try {
-            RedisConnectionUtils.releaseConnection(rc, factory);
         } catch (Exception e) {
             log.error(e.getMessage(), e);
+        } finally {
+            try {
+                RedisConnectionUtils.releaseConnection(rc, factory);
+            } catch (Exception e) {
+                log.error(e.getMessage(), e);
+            }
         }
         return result;
     }
@@ -163,7 +172,7 @@ public class RedisUtils {
      */
     public boolean hasKey(String key) {
         try {
-            return redisTemplate.hasKey(key);
+            return Boolean.TRUE.equals(redisTemplate.hasKey(key));
         } catch (Exception e) {
             log.error(e.getMessage(), e);
             return false;
@@ -173,26 +182,17 @@ public class RedisUtils {
     /**
      * 删除缓存
      *
-     * @param key 可以传一个值 或多个
+     * @param keys 可以传一个值 或多个
      */
     public void del(String... keys) {
         if (keys != null && keys.length > 0) {
             if (keys.length == 1) {
-                boolean result = redisTemplate.delete(keys[0]);
-                log.debug("--------------------------------------------");
-                log.debug(new StringBuilder("删除缓存：").append(keys[0]).append("，结果：").append(result).toString());
-                log.debug("--------------------------------------------");
+                Boolean result = redisTemplate.delete(keys[0]);
+                log.debug("删除缓存：{}，结果：{}", keys[0], result);
             } else {
-                Set<Object> keySet = new HashSet<>();
-                for (String key : keys) {
-                    if (redisTemplate.hasKey(key))
-                        keySet.add(key);
-                }
-                long count = redisTemplate.delete(keySet);
-                log.debug("--------------------------------------------");
-                log.debug("成功删除缓存：" + keySet.toString());
-                log.debug("缓存删除数量：" + count + "个");
-                log.debug("--------------------------------------------");
+                Set<Object> keySet = new HashSet<>(Arrays.asList(keys));
+                Long count = redisTemplate.delete(keySet);
+                log.debug("批量删除缓存数量：{}", count);
             }
         }
     }
@@ -236,13 +236,10 @@ public class RedisUtils {
             return null;
         }
         // 如果 value 不是目标类型，则尝试将其反序列化为 clazz 类型
-        if (!clazz.isInstance(value)) {
-            return JSON.parseObject(value.toString(), clazz);
-        } else if (clazz.isInstance(value)) {
+        if (clazz.isInstance(value)) {
             return clazz.cast(value);
-        } else {
-            return null;
         }
+        return JSON.parseObject(value.toString(), clazz);
     }
 
     /**
@@ -332,10 +329,9 @@ public class RedisUtils {
         try {
             if (time > 0) {
                 redisTemplate.opsForValue().set(key, value, time, TimeUnit.SECONDS);
-            } else {
-                set(key, value);
+                return true;
             }
-            return true;
+            return set(key, value);
         } catch (Exception e) {
             log.error(e.getMessage(), e);
             return false;
@@ -355,10 +351,9 @@ public class RedisUtils {
         try {
             if (time > 0) {
                 redisTemplate.opsForValue().set(key, value, time, timeUnit);
-            } else {
-                set(key, value);
+                return true;
             }
-            return true;
+            return set(key, value);
         } catch (Exception e) {
             log.error(e.getMessage(), e);
             return false;

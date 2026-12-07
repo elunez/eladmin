@@ -52,27 +52,35 @@ public class AnonTagUtils {
             HandlerMethod handlerMethod = infoEntry.getValue();
             AnonymousAccess anonymousAccess = handlerMethod.getMethodAnnotation(AnonymousAccess.class);
             if (null != anonymousAccess) {
-                List<RequestMethod> requestMethods = new ArrayList<>(infoEntry.getKey().getMethodsCondition().getMethods());
-                RequestMethodEnum request = RequestMethodEnum.find(requestMethods.isEmpty() ? RequestMethodEnum.ALL.getType() : requestMethods.get(0).name());
-                if (infoEntry.getKey().getPatternsCondition()!=null) {
+                Set<String> patterns = infoEntry.getKey().getPatternValues();
+                if (patterns.isEmpty()) {
+                    continue;
+                }
+                Set<RequestMethod> requestMethods = infoEntry.getKey().getMethodsCondition().getMethods();
+                if (requestMethods.isEmpty()) {
+                    all.addAll(patterns);
+                    continue;
+                }
+                for (RequestMethod requestMethod : requestMethods) {
+                    RequestMethodEnum request = RequestMethodEnum.find(requestMethod.name());
                     switch (Objects.requireNonNull(request)) {
                         case GET:
-                            get.addAll(infoEntry.getKey().getPatternsCondition().getPatterns());
+                            get.addAll(patterns);
                             break;
                         case POST:
-                            post.addAll(infoEntry.getKey().getPatternsCondition().getPatterns());
+                            post.addAll(patterns);
                             break;
                         case PUT:
-                            put.addAll(infoEntry.getKey().getPatternsCondition().getPatterns());
+                            put.addAll(patterns);
                             break;
                         case PATCH:
-                            patch.addAll(infoEntry.getKey().getPatternsCondition().getPatterns());
+                            patch.addAll(patterns);
                             break;
                         case DELETE:
-                            delete.addAll(infoEntry.getKey().getPatternsCondition().getPatterns());
+                            delete.addAll(patterns);
                             break;
                         default:
-                            all.addAll(infoEntry.getKey().getPatternsCondition().getPatterns());
+                            all.addAll(patterns);
                             break;
                     }
                 }

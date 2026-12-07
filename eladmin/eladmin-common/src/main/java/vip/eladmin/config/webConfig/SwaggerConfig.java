@@ -75,7 +75,6 @@ public class SwaggerConfig {
                 .apiInfo(apiInfo())
                 .select()
                 .paths(PathSelectors.regex("^(?!/error).*"))
-                .paths(PathSelectors.any())
                 .build()
                 //添加登陆认证
                 .securitySchemes(securitySchemes())

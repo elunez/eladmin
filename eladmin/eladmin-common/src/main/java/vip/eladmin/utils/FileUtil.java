@@ -68,9 +68,9 @@ public class FileUtil extends cn.hutool.core.io.FileUtil {
     private static final int KB = 1024;
 
     /**
-     * 格式化小数
+     * 线程安全的小数格式化器
      */
-    private static final DecimalFormat DF = new DecimalFormat("0.00");
+    private static final ThreadLocal<DecimalFormat> DF = ThreadLocal.withInitial(() -> new DecimalFormat("0.00"));
 
     public static final String IMAGE = "图片";
     public static final String TXT = "文档";
@@ -129,16 +129,17 @@ public class FileUtil extends cn.hutool.core.io.FileUtil {
      * 文件大小转换
      */
     public static String getSize(long size) {
+        DecimalFormat df = DF.get();
         String resultSize;
         if (size / GB >= 1) {
-            //如果当前Byte的值大于等于1GB
-            resultSize = DF.format(size / (float) GB) + "GB";
+            // 如果当前 Byte 的值大于等于 1GB
+            resultSize = df.format(size / (float) GB) + "GB";
         } else if (size / MB >= 1) {
-            //如果当前Byte的值大于等于1MB
-            resultSize = DF.format(size / (float) MB) + "MB";
+            // 如果当前 Byte 的值大于等于 1MB
+            resultSize = df.format(size / (float) MB) + "MB";
         } else if (size / KB >= 1) {
-            //如果当前Byte的值大于等于1KB
-            resultSize = DF.format(size / (float) KB) + "KB";
+            // 如果当前 Byte 的值大于等于 1KB
+            resultSize = df.format(size / (float) KB) + "KB";
         } else {
             resultSize = size + "B";
         }
@@ -146,31 +147,12 @@ public class FileUtil extends cn.hutool.core.io.FileUtil {
     }
 
     /**
-     * inputStream 转 File
+     * 上传文件到指定目录
+     *
+     * @param file     上传文件
+     * @param filePath 目标根目录
+     * @return 保存后的文件对象
      */
-    static File inputStreamToFile(InputStream ins, String name){
-        File file = new File(SYS_TEM_DIR + name);
-        if (file.exists()) {
-            return file;
-        }
-        OutputStream os = null;
-        try {
-            os = Files.newOutputStream(file.toPath());
-            int bytesRead;
-            int len = 8192;
-            byte[] buffer = new byte[len];
-            while ((bytesRead = ins.read(buffer, 0, len)) != -1) {
-                os.write(buffer, 0, bytesRead);
-            }
-        } catch (Exception e) {
-            log.error(e.getMessage(), e);
-        } finally {
-            CloseUtil.close(os);
-            CloseUtil.close(ins);
-        }
-        return file;
-    }
-
     public static File upload(MultipartFile file, String filePath) {
         return upload(file, filePath, null);
     }
@@ -272,15 +254,11 @@ public class FileUtil extends cn.hutool.core.io.FileUtil {
     }
 
     /**
-     * 导出 Excel（兼容历史动态 Map 调用，新业务请直接使用 {@link ExcelUtil#exportExcel(List, Class, HttpServletResponse)}）
+     * 根据扩展名归类文件类型
      *
-     * @deprecated 请改用 {@link ExcelUtil#exportExcel(List, Class, HttpServletResponse)} 配合 {@code @ExcelProperty} 模型导出
+     * @param type 文件扩展名
+     * @return 文件类型中文分类
      */
-    @Deprecated
-    public static void downloadExcel(List<Map<String, Object>> list, HttpServletResponse response) throws IOException {
-        ExcelUtil.exportDynamicExcel(list, response);
-    }
-
     public static String getFileType(String type) {
         if (type == null || type.isEmpty()) {
             return OTHER;
@@ -303,6 +281,12 @@ public class FileUtil extends cn.hutool.core.io.FileUtil {
         }
     }
 
+    /**
+     * 校验上传文件大小是否超过上限
+     *
+     * @param maxSize 最大允许体积（MB）
+     * @param size    当前文件体积（字节）
+     */
     public static void checkSize(long maxSize, long size) {
         // 1M
         int len = 1024 * 1024;
@@ -312,94 +296,26 @@ public class FileUtil extends cn.hutool.core.io.FileUtil {
     }
 
     /**
-     * 判断两个文件是否相同
-     */
-    public static boolean check(File file1, File file2) {
-        String img1Md5 = getMd5(file1);
-        String img2Md5 = getMd5(file2);
-        if(img1Md5 != null){
-            return img1Md5.equals(img2Md5);
-        }
-        return false;
-    }
-
-    /**
-     * 判断两个文件是否相同
-     */
-    public static boolean check(String file1Md5, String file2Md5) {
-        return file1Md5.equals(file2Md5);
-    }
-
-    private static byte[] getByte(File file) {
-        // 得到文件长度
-        byte[] b = new byte[(int) file.length()];
-        InputStream in = null;
-        try {
-            in = Files.newInputStream(file.toPath());
-            try {
-                System.out.println(in.read(b));
-            } catch (IOException e) {
-                log.error(e.getMessage(), e);
-            }
-        } catch (Exception e) {
-            log.error(e.getMessage(), e);
-            return null;
-        } finally {
-            CloseUtil.close(in);
-        }
-        return b;
-    }
-
-    private static String getMd5(byte[] bytes) {
-        // 16进制字符
-        char[] hexDigits = {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'a', 'b', 'c', 'd', 'e', 'f'};
-        try {
-            MessageDigest mdTemp = MessageDigest.getInstance("MD5");
-            mdTemp.update(bytes);
-            byte[] md = mdTemp.digest();
-            int j = md.length;
-            char[] str = new char[j * 2];
-            int k = 0;
-            // 移位 输出字符串
-            for (byte byte0 : md) {
-                str[k++] = hexDigits[byte0 >>> 4 & 0xf];
-                str[k++] = hexDigits[byte0 & 0xf];
-            }
-            return new String(str);
-        } catch (Exception e) {
-            log.error(e.getMessage(), e);
-        }
-        return null;
-    }
-
-    /**
-     * 下载文件
+     * 将本地文件以附件流形式写入 HTTP 响应，下载结束后按需立即删除临时文件
      *
-     * @param request  /
-     * @param response /
-     * @param file     /
+     * @param request      HTTP 请求
+     * @param response     HTTP 响应
+     * @param file         待下载文件
+     * @param deleteOnExit 下载完成后是否立即删除该临时文件
      */
     public static void downloadFile(HttpServletRequest request, HttpServletResponse response, File file, boolean deleteOnExit) {
         response.setCharacterEncoding(request.getCharacterEncoding());
         response.setContentType("application/octet-stream");
-        FileInputStream fis = null;
-        try {
-            fis = new FileInputStream(file);
-            response.setHeader("Content-Disposition", "attachment; filename=" + file.getName());
+        try (FileInputStream fis = new FileInputStream(file)) {
+            String encodedName = java.net.URLEncoder.encode(file.getName(), "UTF-8").replaceAll("\\+", "%20");
+            response.setHeader("Content-Disposition", "attachment; filename*=UTF-8''" + encodedName);
             copyStream(fis, response.getOutputStream());
             response.flushBuffer();
         } catch (Exception e) {
             log.error(e.getMessage(), e);
         } finally {
-            if (fis != null) {
-                try {
-                    fis.close();
-                    if (deleteOnExit) {
-                        file.deleteOnExit();
-                    }
-                } catch (IOException e) {
-                    log.error(e.getMessage(), e);
-                }
+            if (deleteOnExit && file != null && file.exists()) {
+                FileUtil.del(file);
             }
         }
     }
@@ -407,9 +323,12 @@ public class FileUtil extends cn.hutool.core.io.FileUtil {
     /**
      * 验证并过滤非法的文件名
      * @param fileName 文件名
-     * @return 文件名
+     * @return 安全文件名
      */
     public static String verifyFilename(String fileName) {
+        if (fileName == null) {
+            return "";
+        }
         // 过滤掉特殊字符
         fileName = fileName.replaceAll("[\\\\/:*?\"<>|~\\s]", "");
 
@@ -434,15 +353,71 @@ public class FileUtil extends cn.hutool.core.io.FileUtil {
         // 去掉文件名开头的 ".."
         fileName = fileName.replaceAll("^\\.+/", "");
 
-        // 保留文件名中最后一个 "." 字符，过滤掉其他 "."
-        fileName = fileName.replaceAll("^(.*)(\\.[^.]*)$", "$1").replaceAll("\\.", "") +
-                fileName.replaceAll("^(.*)(\\.[^.]*)$", "$2");
+        // 仅保留文件名中最后一个 "."（无扩展名时不重复拼接）
+        int lastDot = fileName.lastIndexOf('.');
+        if (lastDot > 0) {
+            String baseName = fileName.substring(0, lastDot).replace(".", "");
+            String ext = fileName.substring(lastDot);
+            fileName = baseName + ext;
+        }
 
         return fileName;
     }
 
+    /**
+     * 校验两个文件的内容 MD5 是否一致
+     *
+     * @param file1 文件 1
+     * @param file2 文件 2
+     * @return 内容一致返回 true
+     */
+    public static boolean check(File file1, File file2) {
+        String md51 = getMd5(file1);
+        String md52 = getMd5(file2);
+        return md51 != null && md51.equalsIgnoreCase(md52);
+    }
+
+    /**
+     * 校验两个 MD5 摘要字符串是否一致（忽略大小写）
+     *
+     * @param file1Md5 文件 1 的 MD5
+     * @param file2Md5 文件 2 的 MD5
+     * @return 一致返回 true
+     */
+    public static boolean check(String file1Md5, String file2Md5) {
+        return file1Md5 != null && file1Md5.equalsIgnoreCase(file2Md5);
+    }
+
+    /**
+     * 流式计算文件的 32 位小写 MD5 摘要，避免大文件一次性读入内存导致 OOM
+     *
+     * @param file 目标文件
+     * @return 32 位十六进制 MD5 字符串；文件无效或读取失败时返回 null
+     */
     public static String getMd5(File file) {
-        return getMd5(getByte(file));
+        if (file == null || !file.isFile()) {
+            return null;
+        }
+        try (InputStream in = Files.newInputStream(file.toPath())) {
+            MessageDigest md = MessageDigest.getInstance("MD5");
+            byte[] buffer = new byte[8192];
+            int bytesRead;
+            while ((bytesRead = in.read(buffer)) != -1) {
+                md.update(buffer, 0, bytesRead);
+            }
+            byte[] digest = md.digest();
+            char[] hexDigits = {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'a', 'b', 'c', 'd', 'e', 'f'};
+            char[] chars = new char[digest.length * 2];
+            int k = 0;
+            for (byte b : digest) {
+                chars[k++] = hexDigits[(b >>> 4) & 0xf];
+                chars[k++] = hexDigits[b & 0xf];
+            }
+            return new String(chars);
+        } catch (Exception e) {
+            log.error("计算文件 MD5 失败: {}", file.getAbsolutePath(), e);
+            return null;
+        }
     }
 
     private static void copyStream(InputStream input, OutputStream output) throws IOException {

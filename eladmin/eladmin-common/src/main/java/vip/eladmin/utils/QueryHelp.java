@@ -95,6 +95,18 @@ public class QueryHelp {
                         field.setAccessible(accessible);
                         continue;
                     }
+                    if ((q.type() == Query.Type.IN || q.type() == Query.Type.NOT_IN)
+                            && CollUtil.isEmpty((Collection<?>) val)) {
+                        field.setAccessible(accessible);
+                        continue;
+                    }
+                    if (q.type() == Query.Type.BETWEEN) {
+                        List<Object> betweenCheck = new ArrayList<>((List<Object>) val);
+                        if (betweenCheck.size() < 2 || betweenCheck.get(0) == null || betweenCheck.get(1) == null) {
+                            field.setAccessible(accessible);
+                            continue;
+                        }
+                    }
                     Join join = null;
                     // 模糊多字段
                     if (ObjectUtil.isNotEmpty(blurry)) {
@@ -161,7 +173,7 @@ public class QueryHelp {
                             break;
                         case BETWEEN:
                             List<Object> between = new ArrayList<>((List<Object>) val);
-                            if (between.size() == 2) {
+                            if (between.size() >= 2 && between.get(0) != null && between.get(1) != null) {
                                 list.add(cb.between(getExpression(attributeName, join, root)
                                                 .as((Class<? extends Comparable>) between.get(0).getClass()),
                                         (Comparable) between.get(0), (Comparable) between.get(1)));
@@ -178,7 +190,8 @@ public class QueryHelp {
                 field.setAccessible(accessible);
             }
         } catch (Exception e) {
-            log.error(e.getMessage(), e);
+            log.error("动态查询条件构建失败", e);
+            throw new vip.eladmin.exception.BadRequestException("查询条件解析失败");
         }
         int size = list.size();
         return cb.and(list.toArray(new Predicate[size]));

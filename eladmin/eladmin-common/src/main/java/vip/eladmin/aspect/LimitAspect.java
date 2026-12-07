@@ -36,23 +36,33 @@ import javax.servlet.http.HttpServletRequest;
 import java.lang.reflect.Method;
 
 /**
+ * 基于 Redis Lua 脚本的接口访问频率限流切面
+ *
  * @author /
  */
 @Aspect
 @Component
 public class LimitAspect {
 
-    private final RedisTemplate<Object,Object> redisTemplate;
     private static final Logger logger = LoggerFactory.getLogger(LimitAspect.class);
+    private static final RedisScript<Long> LIMIT_SCRIPT = new DefaultRedisScript<>(buildLuaScript(), Long.class);
 
-    public LimitAspect(RedisTemplate<Object,Object> redisTemplate) {
+    private final RedisTemplate<Object, Object> redisTemplate;
+
+    public LimitAspect(RedisTemplate<Object, Object> redisTemplate) {
         this.redisTemplate = redisTemplate;
     }
 
+    /**
+     * 声明标注 {@link Limit} 注解的方法切入点
+     */
     @Pointcut("@annotation(vip.eladmin.annotation.Limit)")
     public void pointcut() {
     }
 
+    /**
+     * 环绕拦截请求，通过 Redis 原子计数校验是否触发限流阈值
+     */
     @Around("pointcut()")
     public Object around(ProceedingJoinPoint joinPoint) throws Throwable {
         HttpServletRequest request = RequestHolder.getHttpServletRequest();
@@ -69,11 +79,9 @@ public class LimitAspect {
             }
         }
 
-        ImmutableList<Object> keys = ImmutableList.of(StringUtils.join(limit.prefix(), "_", key, "_", request.getRequestURI().replace("/","_")));
+        ImmutableList<Object> keys = ImmutableList.of(StringUtils.join(limit.prefix(), "_", key, "_", request.getRequestURI().replace("/", "_")));
 
-        String luaScript = buildLuaScript();
-        RedisScript<Long> redisScript = new DefaultRedisScript<>(luaScript, Long.class);
-        Long count = redisTemplate.execute(redisScript, keys, limit.count(), limit.period());
+        Long count = redisTemplate.execute(LIMIT_SCRIPT, keys, limit.count(), limit.period());
         if (ObjUtil.isNotNull(count) && count.intValue() <= limit.count()) {
             logger.info("第{}次访问key为 {}，描述为 [{}] 的接口", count, keys, limit.name());
             return joinPoint.proceed();
@@ -83,9 +91,9 @@ public class LimitAspect {
     }
 
     /**
-     * 限流脚本
+     * 构造固定窗口计数限流 Lua 脚本
      */
-    private String buildLuaScript() {
+    private static String buildLuaScript() {
         return "local c" +
                 "\nc = redis.call('get',KEYS[1])" +
                 "\nif c and tonumber(c) > tonumber(ARGV[1]) then" +

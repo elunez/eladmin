@@ -21,38 +21,26 @@ import org.springframework.beans.factory.DisposableBean;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.ApplicationContextAware;
 import org.springframework.core.env.Environment;
+
 import java.util.ArrayList;
 import java.util.List;
 
 /**
+ * Spring ApplicationContext 静态持有工具类，用于在非 Spring 托管类中获取 Bean、读取配置与注册上下文就绪回调
+ *
  * @author Jie
  * @date 2019-01-07
  */
 @Slf4j
-@SuppressWarnings({"unchecked","all"})
+@SuppressWarnings({"unchecked", "all"})
 public class SpringBeanHolder implements ApplicationContextAware, DisposableBean {
 
-    private static ApplicationContext applicationContext = null;
-    private static final List<SpringBeanHolder.CallBack> CALL_BACKS = new ArrayList<>();
+    private static volatile ApplicationContext applicationContext = null;
+    private static final List<CallBack> CALL_BACKS = new ArrayList<>();
     private static boolean addCallback = true;
 
     /**
-     * 针对 某些初始化方法，在SpringContextHolder 未初始化时 提交回调方法。
-     * 在SpringContextHolder 初始化后，进行回调使用
-     *
-     * @param callBack 回调函数
-     */
-    public synchronized static void addCallBacks(SpringBeanHolder.CallBack callBack) {
-        if (addCallback) {
-            SpringBeanHolder.CALL_BACKS.add(callBack);
-        } else {
-            log.warn("CallBack：{} 已无法添加！立即执行", callBack.getCallBackName());
-            callBack.executor();
-        }
-    }
-
-    /**
-     * 从静态变量applicationContext中取得Bean, 自动转型为所赋值对象的类型.
+     * 按 Bean 名称从 ApplicationContext 中获取 Bean
      */
     public static <T> T getBean(String name) {
         assertContextInjected();
@@ -60,7 +48,7 @@ public class SpringBeanHolder implements ApplicationContextAware, DisposableBean
     }
 
     /**
-     * 从静态变量applicationContext中取得Bean, 自动转型为所赋值对象的类型.
+     * 按类型从 ApplicationContext 中获取 Bean
      */
     public static <T> T getBean(Class<T> requiredType) {
         assertContextInjected();
@@ -68,59 +56,85 @@ public class SpringBeanHolder implements ApplicationContextAware, DisposableBean
     }
 
     /**
-     * 获取SpringBoot 配置信息
+     * 获取 SpringBoot 配置信息，属性不存在时回退为默认值
      *
-     * @param property     属性key
+     * @param property     属性 key
      * @param defaultValue 默认值
      * @param requiredType 返回类型
-     * @return /
+     * @return 配置值或默认值
      */
     public static <T> T getProperties(String property, T defaultValue, Class<T> requiredType) {
-        T result = defaultValue;
         try {
-            result = getBean(Environment.class).getProperty(property, requiredType);
-        } catch (Exception ignored) {}
-        return result;
+            return getBean(Environment.class).getProperty(property, requiredType, defaultValue);
+        } catch (Exception ignored) {
+            return defaultValue;
+        }
     }
 
     /**
-     * 获取SpringBoot 配置信息
+     * 获取 SpringBoot 字符串配置信息
      *
-     * @param property 属性key
-     * @return /
+     * @param property 属性 key
+     * @return 配置值
      */
     public static String getProperties(String property) {
         return getProperties(property, null, String.class);
     }
 
     /**
-     * 获取SpringBoot 配置信息
+     * 获取指定类型的 SpringBoot 配置信息
      *
-     * @param property     属性key
+     * @param property     属性 key
      * @param requiredType 返回类型
-     * @return /
+     * @return 配置值
      */
     public static <T> T getProperties(String property, Class<T> requiredType) {
         return getProperties(property, null, requiredType);
     }
 
     /**
-     * 检查ApplicationContext不为空.
+     * 注册 Spring 容器就绪后的回调；若容器已完成初始化则立即执行
+     *
+     * @param callBack 回调实例
      */
-    private static void assertContextInjected() {
-        if (applicationContext == null) {
-            throw new IllegalStateException("applicaitonContext属性未注入, 请在applicationContext" +
-                    ".xml中定义SpringContextHolder或在SpringBoot启动类中注册SpringContextHolder.");
+    public static void addCallBacks(CallBack callBack) {
+        if (callBack == null) {
+            return;
+        }
+        boolean executeNow = false;
+        synchronized (SpringBeanHolder.class) {
+            if (addCallback) {
+                log.debug("SpringBeanHolder 暂存回调: {}", callBack.getCallBackName());
+                CALL_BACKS.add(callBack);
+            } else {
+                executeNow = true;
+            }
+        }
+        if (executeNow) {
+            log.debug("ApplicationContext 已就绪，立即执行回调: {}", callBack.getCallBackName());
+            callBack.executor();
         }
     }
 
     /**
-     * 清除SpringContextHolder中的ApplicationContext为Null.
+     * 检查 ApplicationContext 是否已注入
+     */
+    private static void assertContextInjected() {
+        if (applicationContext == null) {
+            throw new IllegalStateException("applicationContext 属性未注入，请在 Spring 容器中注册 SpringBeanHolder。");
+        }
+    }
+
+    /**
+     * 清除静态持有的 ApplicationContext 与回调状态
      */
     private static void clearHolder() {
-        log.debug("清除SpringContextHolder中的ApplicationContext:"
-                + applicationContext);
-        applicationContext = null;
+        log.debug("清除 SpringBeanHolder 中的 ApplicationContext: {}", applicationContext);
+        synchronized (SpringBeanHolder.class) {
+            applicationContext = null;
+            CALL_BACKS.clear();
+            addCallback = true;
+        }
     }
 
     @Override
@@ -130,20 +144,29 @@ public class SpringBeanHolder implements ApplicationContextAware, DisposableBean
 
     @Override
     public void setApplicationContext(ApplicationContext applicationContext) throws BeansException {
-        if (SpringBeanHolder.applicationContext != null) {
-            log.warn("SpringContextHolder中的ApplicationContext被覆盖, 原有ApplicationContext为:" + SpringBeanHolder.applicationContext);
-        }
-        SpringBeanHolder.applicationContext = applicationContext;
-        if (addCallback) {
-            for (SpringBeanHolder.CallBack callBack : SpringBeanHolder.CALL_BACKS) {
-                callBack.executor();
+        List<CallBack> pendingCallbacks;
+        synchronized (SpringBeanHolder.class) {
+            if (SpringBeanHolder.applicationContext != null) {
+                log.warn("SpringBeanHolder 中的 ApplicationContext 被覆盖，原有上下文为: {}", SpringBeanHolder.applicationContext);
             }
+            SpringBeanHolder.applicationContext = applicationContext;
+            pendingCallbacks = new ArrayList<>(CALL_BACKS);
             CALL_BACKS.clear();
+            addCallback = false;
         }
-        SpringBeanHolder.addCallback = false;
+        for (CallBack callBack : pendingCallbacks) {
+            try {
+                callBack.executor();
+            } catch (Exception e) {
+                log.error("执行 SpringBeanHolder 回调失败: {}", callBack.getCallBackName(), e);
+            }
+        }
     }
 
-    interface CallBack {
+    /**
+     * Spring 上下文初始化完成后的回调接口
+     */
+    public interface CallBack {
 
         /**
          * 回调执行方法
@@ -151,8 +174,9 @@ public class SpringBeanHolder implements ApplicationContextAware, DisposableBean
         void executor();
 
         /**
-         * 本回调任务名称
-         * @return /
+         * 获取本回调任务名称
+         *
+         * @return 回调标识
          */
         default String getCallBackName() {
             return Thread.currentThread().getId() + ":" + this.getClass().getName();

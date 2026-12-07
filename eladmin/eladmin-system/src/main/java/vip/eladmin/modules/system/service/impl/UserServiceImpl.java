@@ -120,7 +120,6 @@ public class UserServiceImpl implements UserService {
      * @return 用户 DTO
      */
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public UserDto findById(long id) {
         String key = CacheKey.USER_ID + id;
         User user = redisUtils.get(key, User.class);
@@ -249,6 +248,7 @@ public class UserServiceImpl implements UserService {
     @Transactional(rollbackFor = Exception.class)
     public void updateCenter(User resources) {
         User user = userRepository.findById(resources.getId()).orElseGet(User::new);
+        ValidationUtil.isNull(user.getId(), "User", "id", resources.getId());
         User user1 = userRepository.findByPhone(resources.getPhone());
         if (user1 != null && !user.getId().equals(user1.getId())) {
             throw new EntityExistException(User.class, "phone", resources.getPhone());

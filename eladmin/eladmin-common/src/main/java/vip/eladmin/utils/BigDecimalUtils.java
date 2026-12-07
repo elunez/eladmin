@@ -1,17 +1,17 @@
 /*
- * Copyright 2019-2020 the original author or authors.
+ *  Copyright 2019-2025 Zheng Jie
  *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
+ *  Licensed under the Apache License, Version 2.0 (the "License");
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
  *
- *      http://www.apache.org/licenses/LICENSE-2.0
+ *  http://www.apache.org/licenses/LICENSE-2.0
  *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
  */
 package vip.eladmin.utils;
 
@@ -19,33 +19,62 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 
 /**
+ * 高精度数值与金额计算工具类
+ *
  * @author Zheng Jie
- * @description 计算类
  * @date 2024-12-27
- **/
+ */
 public class BigDecimalUtils {
 
     /**
-     * 将对象转换为 BigDecimal
-     * @param obj 输入对象
+     * 将常见数值或数字字符串安全转换为 BigDecimal
+     *
+     * @param obj 输入对象（支持 BigDecimal、Long、Integer、Short、Byte、Double、Float、数字 String）
      * @return 转换后的 BigDecimal
      */
     private static BigDecimal toBigDecimal(Object obj) {
+        if (obj == null) {
+            throw new IllegalArgumentException("计算参数不能为空");
+        }
         if (obj instanceof BigDecimal) {
             return (BigDecimal) obj;
-        } else if (obj instanceof Long) {
-            return BigDecimal.valueOf((Long) obj);
-        } else if (obj instanceof Integer) {
-            return BigDecimal.valueOf((Integer) obj);
-        } else if (obj instanceof Double) {
-            return new BigDecimal(String.valueOf(obj));
-        } else {
-            throw new IllegalArgumentException("Unsupported type");
         }
+        if (obj instanceof Long) {
+            return BigDecimal.valueOf((Long) obj);
+        }
+        if (obj instanceof Integer) {
+            return BigDecimal.valueOf((Integer) obj);
+        }
+        if (obj instanceof Short || obj instanceof Byte) {
+            return BigDecimal.valueOf(((Number) obj).longValue());
+        }
+        if (obj instanceof Double) {
+            double val = (Double) obj;
+            if (Double.isNaN(val) || Double.isInfinite(val)) {
+                throw new IllegalArgumentException("不支持非有限浮点数: " + obj);
+            }
+            return BigDecimal.valueOf(val);
+        }
+        if (obj instanceof Float) {
+            float val = (Float) obj;
+            if (Float.isNaN(val) || Float.isInfinite(val)) {
+                throw new IllegalArgumentException("不支持非有限浮点数: " + obj);
+            }
+            return new BigDecimal(Float.toString(val));
+        }
+        if (obj instanceof String) {
+            String text = ((String) obj).trim();
+            if (text.isEmpty()) {
+                throw new IllegalArgumentException("数值字符串不能为空");
+            }
+            return new BigDecimal(text);
+        }
+        throw new IllegalArgumentException("不支持的计算参数类型: " + obj.getClass().getName());
     }
 
     /**
-     * 加法
+     * 加法运算，结果保留两位小数（四舍五入）
+     *
      * @param a 加数
      * @param b 加数
      * @return 两个加数的和，保留两位小数
@@ -57,7 +86,8 @@ public class BigDecimalUtils {
     }
 
     /**
-     * 减法
+     * 减法运算，结果保留两位小数（四舍五入）
+     *
      * @param a 被减数
      * @param b 减数
      * @return 两数的差，保留两位小数
@@ -69,7 +99,8 @@ public class BigDecimalUtils {
     }
 
     /**
-     * 乘法
+     * 乘法运算，结果保留两位小数（四舍五入）
+     *
      * @param a 乘数
      * @param b 乘数
      * @return 两个乘数的积，保留两位小数
@@ -81,33 +112,40 @@ public class BigDecimalUtils {
     }
 
     /**
-     * 除法
+     * 除法运算，结果保留两位小数（四舍五入）
+     *
      * @param a 被除数
-     * @param b 除数
+     * @param b 除数（不能为 0）
      * @return 两数的商，保留两位小数
      */
     public static BigDecimal divide(Object a, Object b) {
-        BigDecimal bdA = toBigDecimal(a);
-        BigDecimal bdB = toBigDecimal(b);
-        return bdA.divide(bdB, 2, RoundingMode.HALF_UP);
+        return divide(a, b, 2);
     }
 
     /**
-     * 除法
-     * @param a 被除数
-     * @param b 除数
-     * @param scale 保留小数位数
-     * @return 两数的商，保留两位小数
+     * 除法运算，按指定小数位数四舍五入
+     *
+     * @param a     被除数
+     * @param b     除数（不能为 0）
+     * @param scale 保留小数位数（不能小于 0）
+     * @return 两数的商
      */
     public static BigDecimal divide(Object a, Object b, int scale) {
+        if (scale < 0) {
+            throw new IllegalArgumentException("保留小数位数不能小于 0");
+        }
         BigDecimal bdA = toBigDecimal(a);
         BigDecimal bdB = toBigDecimal(b);
+        if (bdB.compareTo(BigDecimal.ZERO) == 0) {
+            throw new IllegalArgumentException("除数不能为 0");
+        }
         return bdA.divide(bdB, scale, RoundingMode.HALF_UP);
     }
 
     /**
-     * 分转元
-     * @param obj 分的金额
+     * 金额分转元，保留两位小数
+     *
+     * @param obj 金额（分）
      * @return 转换后的元，保留两位小数
      */
     public static BigDecimal centsToYuan(Object obj) {
@@ -116,28 +154,13 @@ public class BigDecimalUtils {
     }
 
     /**
-     * 元转分
-     * @param obj 元的金额
+     * 金额元转分，四舍五入取整
+     *
+     * @param obj 金额（元）
      * @return 转换后的分
      */
     public static Long yuanToCents(Object obj) {
         BigDecimal yuan = toBigDecimal(obj);
         return yuan.multiply(BigDecimal.valueOf(100)).setScale(0, RoundingMode.HALF_UP).longValue();
-    }
-    
-    public static void main(String[] args) {
-        BigDecimal num1 = new BigDecimal("10.123");
-        BigDecimal num2 = new BigDecimal("2.456");
-
-        System.out.println("加法结果: " + add(num1, num2));
-        System.out.println("减法结果: " + subtract(num1, num2));
-        System.out.println("乘法结果: " + multiply(num1, num2));
-        System.out.println("除法结果: " + divide(num1, num2));
-
-        Long cents = 12345L;
-        System.out.println("分转元结果: " + centsToYuan(cents));
-
-        BigDecimal yuan = new BigDecimal("123.45");
-        System.out.println("元转分结果: " + yuanToCents(yuan));
     }
 }

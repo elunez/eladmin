@@ -233,8 +233,21 @@ public class DeptServiceImpl implements DeptService {
     public void update(Dept resources) {
         Long oldPid = findById(resources.getId()).getPid();
         Long newPid = resources.getPid();
-        if (resources.getPid() != null && resources.getId().equals(resources.getPid())) {
+        if (newPid != null && resources.getId().equals(newPid)) {
             throw new BadRequestException("上级不能为自己");
+        }
+        // 多级成环校验：防止将上级设置为自身任意后代节点导致递归栈溢出
+        Long parentId = newPid;
+        Set<Long> visited = new HashSet<>();
+        while (parentId != null) {
+            if (parentId.equals(resources.getId()) || !visited.add(parentId)) {
+                throw new BadRequestException("部门上级不能形成循环");
+            }
+            Dept parent = deptRepository.findById(parentId).orElse(null);
+            if (parent == null) {
+                break;
+            }
+            parentId = parent.getPid();
         }
         Dept dept = deptRepository.findById(resources.getId()).orElseGet(Dept::new);
         ValidationUtil.isNull(dept.getId(), "Dept", "id", resources.getId());
@@ -243,6 +256,12 @@ public class DeptServiceImpl implements DeptService {
         updateSubCnt(oldPid);
         updateSubCnt(newPid);
         delCaches(resources.getId());
+        if (oldPid != null) {
+            delCaches(oldPid);
+        }
+        if (newPid != null && !newPid.equals(oldPid)) {
+            delCaches(newPid);
+        }
     }
 
     /**
@@ -297,27 +316,6 @@ public class DeptServiceImpl implements DeptService {
             }
         }
         return deptDtos;
-    }
-
-    /**
-     * 递归收集所有处于启用状态的部门及后代部门 ID
-     *
-     * @param deptList 起始部门列表
-     * @return 启用状态的部门 ID 列表
-     */
-    @Override
-    public List<Long> getDeptChildren(List<Dept> deptList) {
-        List<Long> list = new ArrayList<>();
-        deptList.forEach(dept -> {
-            if (dept != null && Boolean.TRUE.equals(dept.getEnabled())) {
-                List<Dept> depts = deptRepository.findByPid(dept.getId());
-                if (CollUtil.isNotEmpty(depts)) {
-                    list.addAll(getDeptChildren(depts));
-                }
-                list.add(dept.getId());
-            }
-        });
-        return list;
     }
 
     /**
