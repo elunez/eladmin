@@ -18,17 +18,21 @@ package vip.eladmin.modules.system.rest;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
+import vip.eladmin.annotation.Limit;
 import vip.eladmin.domain.vo.EmailVo;
+import vip.eladmin.exception.BadRequestException;
 import vip.eladmin.service.EmailService;
 import vip.eladmin.modules.system.service.VerifyService;
+import vip.eladmin.utils.ValidationUtil;
 import vip.eladmin.utils.enums.CodeBiEnum;
 import vip.eladmin.utils.enums.CodeEnum;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import java.util.Objects;
 
 /**
+ * 邮箱验证码发送与校验接口
+ *
  * @author Zheng Jie
  * @date 2018-12-26
  */
@@ -43,17 +47,25 @@ public class VerifyController {
 
     @PostMapping(value = "/resetEmail")
     @ApiOperation("重置邮箱，发送验证码")
+    @Limit(key = "email_reset_code", period = 60, count = 3, name = "发送重置邮箱验证码", prefix = "limit")
     public ResponseEntity<Object> resetEmail(@RequestParam String email){
+        if (!ValidationUtil.isEmail(email)) {
+            throw new BadRequestException("邮箱格式不正确");
+        }
         EmailVo emailVo = verificationCodeService.sendEmail(email, CodeEnum.EMAIL_RESET_EMAIL_CODE.getKey());
-        emailService.send(emailVo,emailService.find());
+        emailService.send(emailVo, emailService.find());
         return new ResponseEntity<>(HttpStatus.OK);
     }
 
     @PostMapping(value = "/email/resetPass")
     @ApiOperation("重置密码，发送验证码")
+    @Limit(key = "email_pwd_code", period = 60, count = 3, name = "发送重置密码验证码", prefix = "limit")
     public ResponseEntity<Object> resetPass(@RequestParam String email){
+        if (!ValidationUtil.isEmail(email)) {
+            throw new BadRequestException("邮箱格式不正确");
+        }
         EmailVo emailVo = verificationCodeService.sendEmail(email, CodeEnum.EMAIL_RESET_PWD_CODE.getKey());
-        emailService.send(emailVo,emailService.find());
+        emailService.send(emailVo, emailService.find());
         return new ResponseEntity<>(HttpStatus.OK);
     }
 
@@ -61,15 +73,18 @@ public class VerifyController {
     @ApiOperation("验证码验证")
     public ResponseEntity<Object> validated(@RequestParam String email, @RequestParam String code, @RequestParam Integer codeBi){
         CodeBiEnum biEnum = CodeBiEnum.find(codeBi);
-        switch (Objects.requireNonNull(biEnum)){
+        if (biEnum == null) {
+            throw new BadRequestException("无效的验证码业务类型");
+        }
+        switch (biEnum){
             case ONE:
-                verificationCodeService.validated(CodeEnum.EMAIL_RESET_EMAIL_CODE.getKey() + email ,code);
+                verificationCodeService.validated(CodeEnum.EMAIL_RESET_EMAIL_CODE.getKey() + email, code);
                 break;
             case TWO:
-                verificationCodeService.validated(CodeEnum.EMAIL_RESET_PWD_CODE.getKey() + email ,code);
+                verificationCodeService.validated(CodeEnum.EMAIL_RESET_PWD_CODE.getKey() + email, code);
                 break;
             default:
-                break;
+                throw new BadRequestException("无效的验证码业务类型");
         }
         return new ResponseEntity<>(HttpStatus.OK);
     }

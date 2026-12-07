@@ -56,8 +56,11 @@ public class SysLogServiceImpl implements SysLogService {
     private final LogRepository logRepository;
     private final LogErrorMapper logErrorMapper;
     private final LogSmallMapper logSmallMapper;
-    // 定义敏感字段常量数组
-    private static final String[] SENSITIVE_KEYS = {"password", "pwd", "jdbcUrl"};
+    // 定义敏感字段集合（按小写匹配并递归脱敏）
+    private static final Set<String> SENSITIVE_KEYS = new HashSet<>(Arrays.asList(
+            "password", "pwd", "pass", "oldpass", "newpass",
+            "privatekey", "secretkey", "accesskey", "token", "jdbcurl"
+    ));
 
     @Override
     public Object queryAll(SysLogQueryCriteria criteria, Pageable pageable) {
@@ -143,23 +146,41 @@ public class SysLogServiceImpl implements SysLogService {
                 Object json = JSON.toJSON(args[i]);
                 if (json instanceof JSONArray) {
                     params.put("reqBodyList", json);
-                } else {
+                } else if (json instanceof JSONObject) {
                     params.putAll((JSONObject) json);
+                } else if (json != null) {
+                    params.put(parameters[i].getName(), json);
                 }
             } else {
                 String key = parameters[i].getName();
-                params.put(key, args[i]);
+                params.put(key, JSON.toJSON(args[i]));
             }
         }
-        // 遍历敏感字段数组并替换值
-        Set<String> keys = params.keySet();
-        for (String key : SENSITIVE_KEYS) {
-            if (keys.contains(key)) {
-                params.put(key, "******");
-            }
-        }
+        // 递归脱敏所有敏感字段
+        maskSensitiveFields(params);
         // 返回参数
         return params;
+    }
+
+    /**
+     * 递归脱敏 JSON 对象和数组中的敏感凭据字段
+     */
+    private void maskSensitiveFields(Object node) {
+        if (node instanceof JSONObject) {
+            JSONObject obj = (JSONObject) node;
+            for (String key : new ArrayList<>(obj.keySet())) {
+                if (key != null && SENSITIVE_KEYS.contains(key.toLowerCase(Locale.ROOT))) {
+                    obj.put(key, "******");
+                } else {
+                    maskSensitiveFields(obj.get(key));
+                }
+            }
+        } else if (node instanceof JSONArray) {
+            JSONArray array = (JSONArray) node;
+            for (Object item : array) {
+                maskSensitiveFields(item);
+            }
+        }
     }
 
     @Override

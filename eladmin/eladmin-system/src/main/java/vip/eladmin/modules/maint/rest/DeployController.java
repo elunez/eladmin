@@ -21,6 +21,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import vip.eladmin.annotation.AllowedSortFields;
 import vip.eladmin.annotation.Log;
+import vip.eladmin.exception.BadRequestException;
 import vip.eladmin.modules.maint.domain.Deploy;
 import vip.eladmin.modules.maint.service.DeployService;
 import vip.eladmin.modules.maint.service.dto.DeployDto;
@@ -61,7 +62,7 @@ public class DeployController {
 
 	@ApiOperation("导出部署数据")
 	@GetMapping(value = "/download")
-	@PreAuthorize("@el.check('database:list')")
+	@PreAuthorize("@el.check('deploy:list')")
 	public void exportDeployData(HttpServletResponse response, DeployQueryCriteria criteria) throws IOException {
 		deployService.download(deployService.queryAll(criteria), response);
 	}
@@ -106,23 +107,29 @@ public class DeployController {
 	@ApiOperation(value = "上传文件部署")
 	@PostMapping(value = "/upload")
 	@PreAuthorize("@el.check('deploy:edit')")
-	public ResponseEntity<Object> uploadDeploy(@RequestBody MultipartFile file, HttpServletRequest request)throws Exception{
-		Long id = Long.valueOf(request.getParameter("id"));
-		String fileName = "";
-		if(file != null){
-			fileName = FileUtil.verifyFilename(file.getOriginalFilename());
-			File deployFile = new File(fileSavePath + fileName);
-			FileUtil.del(deployFile);
-			file.transferTo(deployFile);
-			//文件下一步要根据文件名字来
-			deployService.deploy(fileSavePath + fileName ,id);
-		}else{
-			log.warn("没有找到相对应的文件");
+	public ResponseEntity<Object> uploadDeploy(@RequestParam("file") MultipartFile file, HttpServletRequest request) throws Exception {
+		if (file == null || file.isEmpty()) {
+			throw new BadRequestException("请上传部署文件");
 		}
-		Map<String,Object> map = new HashMap<>(2);
-		map.put("error",0);
-		map.put("id",fileName);
-		return new ResponseEntity<>(map,HttpStatus.OK);
+		String idParam = request.getParameter("id");
+		if (idParam == null || idParam.trim().isEmpty()) {
+			throw new BadRequestException("缺少部署 ID");
+		}
+		Long id = Long.valueOf(idParam.trim());
+		String fileName = FileUtil.verifyFilename(file.getOriginalFilename());
+		File deployFile = new File(fileSavePath + fileName);
+		FileUtil.del(deployFile);
+		try {
+			file.transferTo(deployFile);
+			// 下一步根据文件名执行远程部署
+			deployService.deploy(fileSavePath + fileName, id);
+		} finally {
+			FileUtil.del(deployFile);
+		}
+		Map<String, Object> map = new HashMap<>(2);
+		map.put("error", 0);
+		map.put("id", fileName);
+		return new ResponseEntity<>(map, HttpStatus.OK);
 	}
 
 	@Log("系统还原")

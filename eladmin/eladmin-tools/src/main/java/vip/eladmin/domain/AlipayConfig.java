@@ -15,6 +15,7 @@
  */
 package vip.eladmin.domain;
 
+import com.alibaba.fastjson2.annotation.JSONField;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 import javax.persistence.*;
@@ -40,9 +41,13 @@ public class AlipayConfig implements Serializable {
     @ApiModelProperty(value = "应用ID")
     private String appId;
 
-    @NotBlank
+    @JSONField(serialize = false)
     @ApiModelProperty(value = "商户私钥")
     private String privateKey;
+
+    @Transient
+    @ApiModelProperty(value = "商户私钥是否已配置", hidden = true)
+    private Boolean privateKeyConfigured;
 
     @NotBlank
     @ApiModelProperty(value = "支付宝公钥")

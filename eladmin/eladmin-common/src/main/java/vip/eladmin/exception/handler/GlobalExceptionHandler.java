@@ -22,6 +22,7 @@ import vip.eladmin.exception.EntityNotFoundException;
 import vip.eladmin.utils.ThrowableUtil;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.validation.FieldError;
 import org.springframework.validation.ObjectError;
@@ -31,6 +32,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import static org.springframework.http.HttpStatus.*;
 
 /**
+ * 全局异常处理器，统一拦截控制器异常并转换为标准 ApiError 响应
+ *
  * @author Zheng Jie
  * @date 2018-11-23
  */
@@ -39,13 +42,22 @@ import static org.springframework.http.HttpStatus.*;
 public class GlobalExceptionHandler {
 
     /**
-     * 处理所有不可知的异常
+     * 处理权限不足异常，返回 403 状态码避免被兜底异常处理吞掉
+     */
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ApiError> handleAccessDeniedException(AccessDeniedException e) {
+        log.warn("权限不足: {}", e.getMessage());
+        return buildResponseEntity(ApiError.error(FORBIDDEN.value(), "无访问权限"));
+    }
+
+    /**
+     * 处理所有不可知的异常，隐藏内部错误明细防止敏感信息泄露
      */
     @ExceptionHandler(Throwable.class)
     public ResponseEntity<ApiError> handleException(Throwable e){
         // 打印堆栈信息
         log.error(ThrowableUtil.getStackTrace(e));
-        return buildResponseEntity(ApiError.error(e.getMessage()));
+        return buildResponseEntity(ApiError.error(INTERNAL_SERVER_ERROR.value(), "服务器内部错误，请联系管理员"));
     }
 
     /**

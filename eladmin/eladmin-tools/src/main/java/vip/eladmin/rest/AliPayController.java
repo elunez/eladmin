@@ -37,9 +37,10 @@ import springfox.documentation.annotations.ApiIgnore;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.nio.charset.StandardCharsets;
-import java.util.Map;
 
 /**
+ * 支付宝支付与配置管理控制器
+ *
  * @author Zheng Jie
  * @date 2018-12-31
  */
@@ -54,9 +55,23 @@ public class AliPayController {
     private final AliPayService alipayService;
 
     @GetMapping
+    @ApiOperation("查询支付宝配置")
     @PreAuthorize("@el.check('alipay:manage')")
     public ResponseEntity<AlipayConfig> queryAliConfig() {
-        return new ResponseEntity<>(alipayService.find(), HttpStatus.OK);
+        AlipayConfig saved = alipayService.find();
+        AlipayConfig view = new AlipayConfig();
+        view.setId(saved.getId());
+        view.setAppId(saved.getAppId());
+        view.setPublicKey(saved.getPublicKey());
+        view.setSignType(saved.getSignType());
+        view.setGatewayUrl(saved.getGatewayUrl());
+        view.setCharset(saved.getCharset());
+        view.setNotifyUrl(saved.getNotifyUrl());
+        view.setReturnUrl(saved.getReturnUrl());
+        view.setFormat(saved.getFormat());
+        view.setSysServiceProviderId(saved.getSysServiceProviderId());
+        view.setPrivateKeyConfigured(saved.getPrivateKey() != null && !saved.getPrivateKey().trim().isEmpty());
+        return new ResponseEntity<>(view, HttpStatus.OK);
     }
 
     @Log("配置支付宝")
@@ -96,18 +111,13 @@ public class AliPayController {
     public ResponseEntity<String> returnPage(HttpServletRequest request, HttpServletResponse response) {
         AlipayConfig alipay = alipayService.find();
         response.setContentType("text/html;charset=" + alipay.getCharset());
-        //内容验签，防止黑客篡改参数
+        // 内容验签，防止黑客篡改参数
         if (alipayUtils.rsaCheck(request, alipay)) {
-            //商户订单号
-            String outTradeNo = new String(request.getParameter("out_trade_no").getBytes(StandardCharsets.ISO_8859_1), StandardCharsets.UTF_8);
-            //支付宝交易号
-            String tradeNo = new String(request.getParameter("trade_no").getBytes(StandardCharsets.ISO_8859_1), StandardCharsets.UTF_8);
-            System.out.println("商户订单号" + outTradeNo + "  " + "第三方交易号" + tradeNo);
-
-            // 根据业务需要返回数据，这里统一返回OK
+            String outTradeNo = decodeParam(request, "out_trade_no");
+            String tradeNo = decodeParam(request, "trade_no");
+            log.info("支付宝同步回调验签通过，商户订单号={}，第三方交易号={}", outTradeNo, tradeNo);
             return new ResponseEntity<>("payment successful", HttpStatus.OK);
         } else {
-            // 根据业务需要返回数据
             return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
         }
     }
@@ -116,25 +126,31 @@ public class AliPayController {
     @RequestMapping("/notify")
     @AnonymousAccess
     @ApiOperation("支付异步通知(要公网访问)，接收异步通知，检查通知内容app_id、out_trade_no、total_amount是否与请求中的一致，根据trade_status进行后续业务处理")
-    public ResponseEntity<Object> notify(HttpServletRequest request) {
+    public ResponseEntity<String> notify(HttpServletRequest request) {
         AlipayConfig alipay = alipayService.find();
-        Map<String, String[]> parameterMap = request.getParameterMap();
-        //内容验签，防止黑客篡改参数
+        // 内容验签，防止黑客篡改参数
         if (alipayUtils.rsaCheck(request, alipay)) {
-            //交易状态
-            String tradeStatus = new String(request.getParameter("trade_status").getBytes(StandardCharsets.ISO_8859_1), StandardCharsets.UTF_8);
-            // 商户订单号
-            String outTradeNo = new String(request.getParameter("out_trade_no").getBytes(StandardCharsets.ISO_8859_1), StandardCharsets.UTF_8);
-            //支付宝交易号
-            String tradeNo = new String(request.getParameter("trade_no").getBytes(StandardCharsets.ISO_8859_1), StandardCharsets.UTF_8);
-            //付款金额
-            String totalAmount = new String(request.getParameter("total_amount").getBytes(StandardCharsets.ISO_8859_1), StandardCharsets.UTF_8);
-            //验证
-            if (tradeStatus.equals(AliPayStatusEnum.SUCCESS.getValue()) || tradeStatus.equals(AliPayStatusEnum.FINISHED.getValue())) {
-                // 验证通过后应该根据业务需要处理订单
+            String tradeStatus = decodeParam(request, "trade_status");
+            String outTradeNo = decodeParam(request, "out_trade_no");
+            String tradeNo = decodeParam(request, "trade_no");
+            String totalAmount = decodeParam(request, "total_amount");
+            if (AliPayStatusEnum.SUCCESS.getValue().equals(tradeStatus)
+                    || AliPayStatusEnum.FINISHED.getValue().equals(tradeStatus)) {
+                log.info("支付宝异步通知验签通过，订单号={}，交易号={}，金额={}", outTradeNo, tradeNo, totalAmount);
             }
-            return new ResponseEntity<>(HttpStatus.OK);
+            return new ResponseEntity<>("success", HttpStatus.OK);
         }
-        return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
+        return new ResponseEntity<>("failure", HttpStatus.BAD_REQUEST);
+    }
+
+    /**
+     * 安全解码支付宝回调参数，防止参数缺失触发空指针
+     */
+    private String decodeParam(HttpServletRequest request, String name) {
+        String value = request.getParameter(name);
+        if (value == null) {
+            return "";
+        }
+        return new String(value.getBytes(StandardCharsets.ISO_8859_1), StandardCharsets.UTF_8);
     }
 }

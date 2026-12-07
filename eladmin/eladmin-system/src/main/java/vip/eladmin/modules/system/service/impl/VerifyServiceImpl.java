@@ -16,7 +16,6 @@
 package vip.eladmin.modules.system.service.impl;
 
 import cn.hutool.core.lang.Dict;
-import cn.hutool.core.util.RandomUtil;
 import cn.hutool.extra.template.Template;
 import cn.hutool.extra.template.TemplateConfig;
 import cn.hutool.extra.template.TemplateEngine;
@@ -28,10 +27,12 @@ import vip.eladmin.modules.system.service.VerifyService;
 import vip.eladmin.utils.RedisUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import java.security.SecureRandom;
 import java.util.Collections;
 
 /**
+ * 邮箱验证码生成、缓存与校验服务实现
+ *
  * @author Zheng Jie
  * @date 2018-12-26
  */
@@ -39,42 +40,40 @@ import java.util.Collections;
 @RequiredArgsConstructor
 public class VerifyServiceImpl implements VerifyService {
 
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+    private static final TemplateEngine TEMPLATE_ENGINE = TemplateUtil.createEngine(
+            new TemplateConfig("template", TemplateConfig.ResourceMode.CLASSPATH));
+
     @Value("${code.expiration}")
     private Long expiration;
     private final RedisUtils redisUtils;
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public EmailVo sendEmail(String email, String key) {
-        EmailVo emailVo;
         String content;
         String redisKey = key + email;
-        // 如果不存在有效的验证码，就创建一个新的
-        TemplateEngine engine = TemplateUtil.createEngine(new TemplateConfig("template", TemplateConfig.ResourceMode.CLASSPATH));
-        Template template = engine.getTemplate("email.ftl");
-        String oldCode =  redisUtils.get(redisKey, String.class);
-        if(oldCode == null){
-            String code = RandomUtil.randomNumbers (6);
+        Template template = TEMPLATE_ENGINE.getTemplate("email.ftl");
+        String oldCode = redisUtils.get(redisKey, String.class);
+        if (oldCode == null) {
+            String code = String.format("%06d", SECURE_RANDOM.nextInt(1_000_000));
             // 存入缓存
-            if(!redisUtils.set(redisKey, code, expiration)){
+            if (!redisUtils.set(redisKey, code, expiration)) {
                 throw new BadRequestException("服务异常，请联系网站负责人");
             }
-            content = template.render(Dict.create().set("code",code));
-            // 存在就再次发送原来的验证码
+            content = template.render(Dict.create().set("code", code));
         } else {
-            content = template.render(Dict.create().set("code",oldCode));
+            // 存在有效验证码时复用原验证码重新发送
+            content = template.render(Dict.create().set("code", oldCode));
         }
-        emailVo = new EmailVo(Collections.singletonList(email),"ELADMIN后台管理系统",content);
-        return emailVo;
+        return new EmailVo(Collections.singletonList(email), "ELADMIN后台管理系统", content);
     }
 
     @Override
     public void validated(String key, String code) {
         String value = redisUtils.get(key, String.class);
-        if(!code.equals(value)){
+        if (value == null || code == null || !value.equals(code)) {
             throw new BadRequestException("无效验证码");
-        } else {
-            redisUtils.del(key);
         }
+        redisUtils.del(key);
     }
 }

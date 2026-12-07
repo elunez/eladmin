@@ -79,10 +79,18 @@ public class AuthController {
     @ApiOperation("登录授权")
     @AnonymousPostMapping(value = "/login")
     public ResponseEntity<Object> login(@Validated @RequestBody AuthUserDto authUser, HttpServletRequest request) throws Exception {
+        // 校验验证码键前缀，防止匿名请求删除任意 Redis 键
+        String captchaKey = authUser.getUuid();
+        String codeKeyPrefix = properties.getCodeKey();
+        if (StringUtils.isBlank(captchaKey) || StringUtils.isBlank(codeKeyPrefix)
+                || !captchaKey.startsWith(codeKeyPrefix)
+                || captchaKey.length() <= codeKeyPrefix.length()) {
+            throw new BadRequestException("验证码不存在或已过期");
+        }
         // 查询验证码
-        String code = redisUtils.get(authUser.getUuid(), String.class);
+        String code = redisUtils.get(captchaKey, String.class);
         // 清除验证码
-        redisUtils.del(authUser.getUuid());
+        redisUtils.del(captchaKey);
         if (StringUtils.isBlank(code)) {
             throw new BadRequestException("验证码不存在或已过期");
         }
