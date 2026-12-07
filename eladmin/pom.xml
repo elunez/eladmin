@@ -124,7 +124,7 @@
         <dependency>
             <groupId>org.redisson</groupId>
             <artifactId>redisson</artifactId>
-            <version>3.17.1</version>
+            <version>3.22.0</version>
         </dependency>
 
         <!--spring boot 集成redis所需common-pool2-->
