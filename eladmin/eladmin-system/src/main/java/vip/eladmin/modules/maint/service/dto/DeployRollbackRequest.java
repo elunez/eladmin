@@ -20,6 +20,9 @@ import lombok.Setter;
 
 import javax.validation.constraints.NotBlank;
 
+/**
+ * 运维部署回滚请求参数（仅接收部署历史记录 ID）
+ */
 @Getter
 @Setter
 public class DeployRollbackRequest {

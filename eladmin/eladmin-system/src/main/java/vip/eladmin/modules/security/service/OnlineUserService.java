@@ -112,6 +112,9 @@ public class OnlineUserService {
         return users;
     }
 
+    /**
+     * 注销当前 Token 对应的在线会话
+     */
     public void logout(String token) {
         String loginKey = tokenProvider.loginKey(token);
         if (loginKey != null && matchesToken(loginKey, token)) {
@@ -119,6 +122,9 @@ public class OnlineUserService {
         }
     }
 
+    /**
+     * 校验给定 Token 与 Redis 中在线会话摘要是否一致
+     */
     public boolean matchesToken(String loginKey, String token) {
         OnlineSession session = redisUtils.get(loginKey, OnlineSession.class);
         String savedHash = session == null ? null : session.getTokenHash();
@@ -126,6 +132,9 @@ public class OnlineUserService {
                 DigestUtil.sha256Hex(token).getBytes(StandardCharsets.US_ASCII));
     }
 
+    /**
+     * 按会话标识集合批量踢出在线用户
+     */
     public void kickOutSessions(Set<String> sessionIds) {
         List<String> keys = sessionIds.stream().map(tokenProvider::sessionKey).collect(Collectors.toList());
         keys.forEach(redisUtils::del);
@@ -152,6 +161,9 @@ public class OnlineUserService {
         ExcelUtil.exportExcel(list, OnlineUserExportVo.class, response);
     }
 
+    /**
+     * 强制下线指定用户名的全部在线会话
+     */
     public void kickOutForUsername(String username) {
         if (StringUtils.isBlank(username)) {
             return;

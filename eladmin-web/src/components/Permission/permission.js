@@ -1,3 +1,6 @@
+/**
+ * 自定义按钮权限指令 v-permission，按当前用户角色权限决定是否移除 DOM 节点
+ */
 import store from '@/store'
 
 export default {

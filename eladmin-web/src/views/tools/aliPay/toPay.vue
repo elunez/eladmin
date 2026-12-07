@@ -69,9 +69,8 @@ export default {
           toAliPay(url, this.form).then(res => {
             this.loading = false
             this.url = res
-          }).catch(err => {
+          }).catch(() => {
             this.loading = false
-            console.log(err.response.data.message)
           })
         } else {
           return false

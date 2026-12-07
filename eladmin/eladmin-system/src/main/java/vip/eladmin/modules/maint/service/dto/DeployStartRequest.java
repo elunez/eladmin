@@ -18,6 +18,9 @@ package vip.eladmin.modules.maint.service.dto;
 import lombok.Getter;
 import lombok.Setter;
 
+/**
+ * 运维部署启动请求参数（仅接收部署配置 ID）
+ */
 @Getter
 @Setter
 public class DeployStartRequest {

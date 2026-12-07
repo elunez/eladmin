@@ -97,6 +97,9 @@
 <script>
 import ThemePicker from '@/components/ThemePicker'
 
+/**
+ * 右侧系统主题与界面布局偏好设置面板
+ */
 export default {
   components: { ThemePicker },
   data() {

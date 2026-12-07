@@ -29,6 +29,9 @@ import java.util.Locale;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
+/**
+ * 数据库运维 JDBC 连接目标白名单校验策略（防 SSRF 与未授权内网探测）
+ */
 @Component
 public class JdbcTargetPolicy {
 
@@ -41,6 +44,9 @@ public class JdbcTargetPolicy {
         targets = entries(allowedTargets).stream().map(Target::new).collect(Collectors.toList());
     }
 
+    /**
+     * 校验解析后的 MySQL ConnectionUrl 中全部主机和端口是否命中白名单
+     */
     public void validate(ConnectionUrl url) {
         if (targets.isEmpty()) {
             throw new BadRequestException("请先配置数据库运维连接目标允许列表");

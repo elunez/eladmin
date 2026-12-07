@@ -400,6 +400,9 @@ function hexToRgba(hex, alpha) {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`
 }
 
+/**
+ * 服务器硬件与 JVM 实时监控页（支持定时轮询、暂停与主题自适应折线图）
+ */
 export default {
   name: 'ServerMonitor',
   components: {

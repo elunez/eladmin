@@ -1,5 +1,9 @@
+/**
+ * 数据字典明细项查询与增删改接口模块
+ */
 import request from '@/utils/request'
 
+/** 获取当前配置详情 */
 export function get(dictName) {
   const params = {
     dictName,
@@ -13,6 +17,7 @@ export function get(dictName) {
   })
 }
 
+/** 按字典名称批量获取字典明细映射 */
 export function getDictMap(dictName) {
   const params = {
     dictName
@@ -24,6 +29,7 @@ export function getDictMap(dictName) {
   })
 }
 
+/** 新增记录 */
 export function add(data) {
   return request({
     url: 'api/dictDetail',
@@ -32,6 +38,7 @@ export function add(data) {
   })
 }
 
+/** 批量删除记录 */
 export function del(id) {
   return request({
     url: 'api/dictDetail/' + id,
@@ -39,6 +46,7 @@ export function del(id) {
   })
 }
 
+/** 修改记录 */
 export function edit(data) {
   return request({
     url: 'api/dictDetail',

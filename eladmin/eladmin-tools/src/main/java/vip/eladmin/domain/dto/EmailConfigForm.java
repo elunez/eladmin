@@ -22,6 +22,9 @@ import vip.eladmin.domain.EmailConfig;
 
 import javax.validation.constraints.NotBlank;
 
+/**
+ * 邮件配置脱敏表单 DTO（防止向前端回显加密或明文 SMTP 密码）
+ */
 @Getter
 @Setter
 public class EmailConfigForm {
@@ -41,6 +44,9 @@ public class EmailConfigForm {
     @NotBlank
     private String fromUser;
 
+    /**
+     * 从邮件配置实体转换为不含密码字段的表单对象
+     */
     public static EmailConfigForm from(EmailConfig config) {
         EmailConfigForm form = new EmailConfigForm();
         form.setHost(config.getHost());

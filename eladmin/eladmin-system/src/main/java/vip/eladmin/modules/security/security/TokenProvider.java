@@ -37,6 +37,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
 /**
+ * JWT 令牌签发、验签、会话键管理与自动续期核心组件
+ *
  * @author /
  */
 @Slf4j
@@ -113,12 +115,18 @@ public class TokenProvider implements InitializingBean {
         return new UsernamePasswordAuthenticationToken(principal, token, new ArrayList<>());
     }
 
+    /**
+     * 校验签名并解析 JWT Claims 载荷
+     */
     public Claims getClaims(String token) {
         return jwtParser
                 .parseClaimsJws(token)
                 .getBody();
     }
 
+    /**
+     * 检查在线会话剩余有效期，临近过期阈值时自动续期
+     */
     public void checkRenewal(String loginKey) {
         long ttl = redisUtils.getExpire(loginKey);
         if (ttl >= 0 && ttl * 1000 <= properties.getDetect()) {
@@ -126,12 +134,18 @@ public class TokenProvider implements InitializingBean {
         }
     }
 
+    /**
+     * 从 HTTP 请求头中提取去除前缀后的裸 JWT 字符串
+     */
     public String getToken(HttpServletRequest request) {
         String requestHeader = request.getHeader(properties.getHeader());
         String prefix = properties.getTokenStartWith();
         return requestHeader != null && requestHeader.startsWith(prefix) ? requestHeader.substring(prefix.length()) : null;
     }
 
+    /**
+     * 根据合法 Token 计算其在 Redis 中对应的完整会话键
+     */
     public String loginKey(String token) {
         if (!StringUtils.hasText(token)) {
             return null;
@@ -143,6 +157,9 @@ public class TokenProvider implements InitializingBean {
         }
     }
 
+    /**
+     * 从已验签 Token 中派生会话唯一标识（sha256(username):jti）
+     */
     public String getSessionId(String token) {
         Claims claims = getClaims(token);
         String username = claims.getSubject();
@@ -156,6 +173,9 @@ public class TokenProvider implements InitializingBean {
         return sessionId;
     }
 
+    /**
+     * 校验会话标识格式并拼装完整 Redis 会话键
+     */
     public String sessionKey(String sessionId) {
         if (sessionId == null || !SESSION_ID.matcher(sessionId).matches()) {
             throw new BadRequestException("无效的会话标识");
@@ -163,11 +183,17 @@ public class TokenProvider implements InitializingBean {
         return sessionKeyPrefix() + sessionId;
     }
 
+    /**
+     * 获取全局在线会话 Redis 键空间前缀
+     */
     public String sessionKeyPrefix() {
         // 使用独立的键空间，升级前的会话只随原有效期过期。
         return "online_session:v2:" + properties.getOnlineKey();
     }
 
+    /**
+     * 获取指定用户专属的在线会话 Redis 键前缀
+     */
     public String sessionKeyPrefix(String username) {
         return sessionKeyPrefix() + userSessionSegment(username);
     }

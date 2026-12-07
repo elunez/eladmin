@@ -180,6 +180,9 @@ const TAG_TYPE_OPTIONS = [
   { value: 'info', label: '信息' }
 ]
 
+/**
+ * 数据字典明细管理子面板（联动主表选中字典展示与维护键值对）
+ */
 export default {
   name: 'DictDetailDrawer',
   components: { pagination, udOperation },

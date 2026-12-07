@@ -1,3 +1,6 @@
+/**
+ * Quartz 定时任务启停、立即执行与增删改接口模块
+ */
 import request from '@/utils/request'
 
 export function getAll() {
@@ -11,6 +14,7 @@ export function getAll() {
   })
 }
 
+/** 新增记录 */
 export function add(data) {
   return request({
     url: 'api/jobs',
@@ -19,6 +23,7 @@ export function add(data) {
   })
 }
 
+/** 批量删除记录 */
 export function del(ids) {
   return request({
     url: 'api/jobs',
@@ -27,6 +32,7 @@ export function del(ids) {
   })
 }
 
+/** 修改记录 */
 export function edit(data) {
   return request({
     url: 'api/jobs',
@@ -35,6 +41,7 @@ export function edit(data) {
   })
 }
 
+/** 切换定时任务暂停/恢复状态 */
 export function updateIsPause(id) {
   return request({
     url: 'api/jobs/' + id,
@@ -42,6 +49,7 @@ export function updateIsPause(id) {
   })
 }
 
+/** 立即触发执行一次指定定时任务 */
 export function execution(id) {
   return request({
     url: 'api/jobs/exec/' + id,

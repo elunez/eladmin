@@ -306,6 +306,9 @@ function hexToRgba(hex, alpha) {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`
 }
 
+/**
+ * Redis 缓存状态实时监控页（展示内存、命令统计与命中率趋势）
+ */
 export default {
   name: 'CacheMonitor',
   components: {

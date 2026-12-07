@@ -10,6 +10,9 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.regex.Pattern;
 
+/**
+ * 代码生成器路径与标识符安全校验工具类（防止路径穿越与符号链接越界）
+ */
 public final class GeneratorPaths {
 
     public static final String FRONTEND_API_PATH = "src/api";
@@ -21,6 +24,9 @@ public final class GeneratorPaths {
     private GeneratorPaths() {
     }
 
+    /**
+     * 校验表名是否符合合法标识符规范
+     */
     public static void validateTableName(String tableName) {
         validateIdentifier(tableName, "表名只能使用字母、数字和下划线，且不能以数字开头");
     }
@@ -31,6 +37,9 @@ public final class GeneratorPaths {
         }
     }
 
+    /**
+     * 校验代码生成配置中的表名、模块名与 Java 包路径
+     */
     public static void validateConfig(GenConfig config) {
         validateTableName(config.getTableName());
         if (config.getModuleName() == null || !MODULE.matcher(config.getModuleName()).matches()) {

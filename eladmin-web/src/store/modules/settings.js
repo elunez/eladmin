@@ -1,3 +1,6 @@
+/**
+ * 系统主题色、CSS 变量动态注入与偏好持久化 Store
+ */
 import Cookies from 'js-cookie'
 import variables from '@/assets/styles/element-variables.scss'
 import defaultSettings from '@/settings'

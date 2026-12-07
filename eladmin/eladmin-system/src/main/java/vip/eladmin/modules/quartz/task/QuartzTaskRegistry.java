@@ -26,6 +26,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Callable;
 
+/**
+ * Quartz 允许执行的任务方法白名单注册中心（替代任意反射调用）
+ */
 @Component
 public class QuartzTaskRegistry {
 
@@ -42,14 +45,23 @@ public class QuartzTaskRegistry {
         }
     }
 
+    /**
+     * 判断定时任务配置是否已在白名单注册中心登记
+     */
     public boolean isRegistered(QuartzJob job) {
         return find(job.getBeanName(), job.getMethodName(), job.getParams()) != null;
     }
 
+    /**
+     * 校验定时任务是否已注册，未注册或参数不匹配时抛出业务异常
+     */
     public void validate(QuartzJob job) {
         requireRegistration(job.getBeanName(), job.getMethodName(), job.getParams());
     }
 
+    /**
+     * 将定时任务解析为可执行的 Callable 回调
+     */
     public Callable<Void> resolve(QuartzJob job) {
         String params = job.getParams();
         QuartzTaskRegistration registration = requireRegistration(job.getBeanName(), job.getMethodName(), params);

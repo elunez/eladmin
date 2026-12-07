@@ -1,5 +1,9 @@
+/**
+ * 本地文件存储记录编辑与删除接口模块
+ */
 import request from '@/utils/request'
 
+/** 新增记录 */
 export function add(data) {
   return request({
     url: 'api/localStorage',
@@ -8,6 +12,7 @@ export function add(data) {
   })
 }
 
+/** 批量删除记录 */
 export function del(ids) {
   return request({
     url: 'api/localStorage/',
@@ -16,6 +21,7 @@ export function del(ids) {
   })
 }
 
+/** 修改记录 */
 export function edit(data) {
   return request({
     url: 'api/localStorage',

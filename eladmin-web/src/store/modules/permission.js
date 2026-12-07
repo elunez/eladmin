@@ -1,3 +1,6 @@
+/**
+ * 动态路由权限 Store（负责后端菜单树递归转换与多级路由扁平化）
+ */
 import { constantRouterMap } from '@/router/routers'
 import Layout from '@/layout/index'
 import ParentView from '@/components/ParentView'

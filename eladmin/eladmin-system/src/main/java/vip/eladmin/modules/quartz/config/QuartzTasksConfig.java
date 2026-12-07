@@ -20,19 +20,31 @@ import vip.eladmin.modules.quartz.task.TestTask;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+/**
+ * Quartz 定时任务显式白名单注册配置
+ */
 @Configuration(proxyBeanMethods = false)
 public class QuartzTasksConfig {
 
+    /**
+     * 注册无参示例任务 testTask.run
+     */
     @Bean
     public QuartzTaskRegistration testTaskRun(TestTask task) {
         return QuartzTaskRegistration.withoutArguments("testTask", "run", task::run);
     }
 
+    /**
+     * 注册单字符串参数示例任务 testTask.run1
+     */
     @Bean
     public QuartzTaskRegistration testTaskRun1(TestTask task) {
         return QuartzTaskRegistration.withStringArgument("testTask", "run1", task::run1);
     }
 
+    /**
+     * 注册无参示例任务 testTask.run2
+     */
     @Bean
     public QuartzTaskRegistration testTaskRun2(TestTask task) {
         return QuartzTaskRegistration.withoutArguments("testTask", "run2", task::run2);

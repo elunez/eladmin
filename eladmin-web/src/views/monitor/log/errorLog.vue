@@ -106,9 +106,8 @@ export default {
           this.crud.dleChangePage(1)
           this.crud.delSuccessNotify()
           this.crud.toQuery()
-        }).catch(err => {
+        }).catch(() => {
           this.crud.delAllLoading = false
-          console.log(err.response.data.message)
         })
       }).catch(() => {
       })

@@ -259,9 +259,8 @@ export default {
       save(this.data).then(res => {
         this.notify('保存成功', 'success')
         this.columnLoading = false
-      }).catch(err => {
+      }).catch(() => {
         this.columnLoading = false
-        console.log(err.response.data.message)
       })
     },
     doSubmit() {
@@ -273,9 +272,8 @@ export default {
             this.form = res
             this.form.cover = this.form.cover.toString()
             this.configLoading = false
-          }).catch(err => {
+          }).catch(() => {
             this.configLoading = false
-            console.log(err.response.data.message)
           })
         }
       })
@@ -298,13 +296,11 @@ export default {
         generator(this.tableName, 0).then(data => {
           this.genLoading = false
           this.notify('生成成功', 'success')
-        }).catch(err => {
+        }).catch(() => {
           this.genLoading = false
-          console.log(err.response.data.message)
         })
-      }).catch(err => {
+      }).catch(() => {
         this.genLoading = false
-        console.log(err.response.data.message)
       })
     }
   }

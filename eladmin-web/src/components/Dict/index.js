@@ -1,3 +1,6 @@
+/**
+ * 数据字典 Vue 全局插件，自动在组件创建时加载 dicts 声明的字典数据并触发 dictReady
+ */
 import Dict from './Dict'
 
 const install = function(Vue) {

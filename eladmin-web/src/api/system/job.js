@@ -1,5 +1,9 @@
+/**
+ * 岗位信息查询与增删改接口模块
+ */
 import request from '@/utils/request'
 
+/** 查询全部启用岗位 */
 export function getAllJob() {
   const params = {
     page: 0,
@@ -13,6 +17,7 @@ export function getAllJob() {
   })
 }
 
+/** 新增记录 */
 export function add(data) {
   return request({
     url: 'api/job',
@@ -21,6 +26,7 @@ export function add(data) {
   })
 }
 
+/** 批量删除记录 */
 export function del(ids) {
   return request({
     url: 'api/job',
@@ -29,6 +35,7 @@ export function del(ids) {
   })
 }
 
+/** 修改记录 */
 export function edit(data) {
   return request({
     url: 'api/job',

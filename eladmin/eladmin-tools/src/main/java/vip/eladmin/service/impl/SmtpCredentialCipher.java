@@ -29,6 +29,9 @@ import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
 import java.util.Base64;
 
+/**
+ * SMTP 邮件凭据 AES-GCM 加解密组件
+ */
 @Component
 public class SmtpCredentialCipher {
 
@@ -46,6 +49,9 @@ public class SmtpCredentialCipher {
         this.encodedKey = encodedKey;
     }
 
+    /**
+     * 使用 AES-GCM 加密明文 SMTP 密码并返回带版本前缀的密文
+     */
     public String encrypt(String password) {
         byte[] passwordBytes = password.getBytes(StandardCharsets.UTF_8);
         if (passwordBytes.length > MAX_PASSWORD_BYTES) {
@@ -64,6 +70,9 @@ public class SmtpCredentialCipher {
         }
     }
 
+    /**
+     * 校验格式并解密数据库中存储的 SMTP 密文凭据
+     */
     public String decrypt(String stored) {
         if (stored == null || !stored.startsWith(PREFIX) || stored.length() > MAX_STORED_LENGTH) {
             throw new BadRequestException("请在邮件配置中重新填写并保存 SMTP 密码");

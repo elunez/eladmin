@@ -44,6 +44,7 @@ public class EmailController {
     private final EmailService emailService;
 
     @GetMapping
+    @ApiOperation("查询邮件配置")
     public ResponseEntity<EmailConfigForm> queryEmailConfig() {
         return ResponseEntity.ok(EmailConfigForm.from(emailService.find()));
     }

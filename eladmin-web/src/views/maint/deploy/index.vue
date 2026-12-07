@@ -199,25 +199,19 @@ export default {
       crudDeploy.startServer(this.selectIndex)
         .then(res => {
         })
-        .catch(err => {
-          console.log('error:' + err.response.data.message)
-        })
+        .catch(() => {})
     },
     stopServer() {
       crudDeploy.stopServer(JSON.stringify(this.currentRow))
         .then(res => {
         })
-        .catch(err => {
-          console.log('error:' + err.response.data.message)
-        })
+        .catch(() => {})
     },
     serverStatus() {
       crudDeploy.serverStatus(JSON.stringify(this.currentRow))
         .then(res => {
         })
-        .catch(err => {
-          console.log('error:' + err.response.data.message)
-        })
+        .catch(() => {})
     },
     initSelect() {
       crudDeploy.getApps().then(res => {

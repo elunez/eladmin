@@ -139,9 +139,8 @@ export default {
       s3Storage.download(id).then(res => {
         this.downloadLoading = false
         this.url = res.url
-      }).catch(err => {
+      }).catch(() => {
         this.downloadLoading = false
-        console.log(err.response.data.message)
       })
     },
     // 同步数据
@@ -156,9 +155,8 @@ export default {
           duration: 1500
         })
         this.crud.toQuery()
-      }).catch(err => {
+      }).catch(() => {
         this.icon = 'el-icon-refresh'
-        console.log(err.response.data.message)
       })
     }
   }

@@ -1,3 +1,6 @@
+/**
+ * 应用布局状态 Store（侧边栏折叠、设备类型、全局组件尺寸）
+ */
 import Cookies from 'js-cookie'
 
 const state = {

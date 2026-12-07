@@ -234,6 +234,9 @@ const SCOPE_TAG_TYPE = {
   SELF: 'info'
 }
 
+/**
+ * 角色与菜单/数据权限管理页（支持懒加载菜单树勾选同步与级别权限约束）
+ */
 export default {
   name: 'Role',
   components: { Treeselect, pagination, crudOperation, rrOperation, udOperation, DateRangePicker },

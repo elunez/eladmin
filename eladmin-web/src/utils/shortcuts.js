@@ -1,3 +1,6 @@
+/**
+ * 日期范围选择器快捷预设选项配置（今日/近7天/近30天等）
+ */
 import Date from './datetime.js'
 
 export const calendarBaseShortcuts = [{
