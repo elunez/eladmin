@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <parent>
+        <artifactId>eladmin</artifactId>
+        <groupId>vip.eladmin</groupId>
+        <version>3.0</version>
+    </parent>
+    <modelVersion>4.0.0</modelVersion>
+
+    <artifactId>eladmin-server</artifactId>
+    <name>启动服务模块</name>
+
+    <properties>
+        <!-- oshi监控需要指定jna版本, 问题详见 https://github.com/oshi/oshi/issues/1040 -->
+        <jna.version>5.8.0</jna.version>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>vip.eladmin</groupId>
+            <artifactId>eladmin-system</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>vip.eladmin</groupId>
+            <artifactId>eladmin-gen</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>vip.eladmin</groupId>
+            <artifactId>eladmin-quartz</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>vip.eladmin</groupId>
+            <artifactId>eladmin-maint</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>vip.eladmin</groupId>
+            <artifactId>eladmin-tools</artifactId>
+        </dependency>
+
+        <!-- 获取系统信息 -->
+        <dependency>
+            <groupId>com.github.oshi</groupId>
+            <artifactId>oshi-core</artifactId>
+            <version>6.6.5</version>
+        </dependency>
+    </dependencies>
+
+    <!-- 打包 -->
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+            <!--
+                本模块的测试需要真实启动应用（MySQL / Redis），不参与根 pom 的
+                -DskipTests=false 开关，否则本地无中间件时构建会直接失败。
+            -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <skipTests>true</skipTests>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

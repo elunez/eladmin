@@ -6,8 +6,8 @@
 
 1. 准备 JDK 8、Maven、MySQL 和 Redis，在 IDE 中打开本目录的 [pom.xml](pom.xml)。
 2. 初始化 MySQL 数据库，使用 [eladmin.sql](../sql/eladmin.sql)。启用 Quartz 集群时，再导入 [quartz.sql](../sql/quartz.sql)。
-3. 默认启用 `dev` 环境。按本地环境配置 MySQL 和 Redis，分别见 [application-dev.yml](eladmin-system/src/main/resources/config/application-dev.yml) 和 [application.yml](eladmin-system/src/main/resources/config/application.yml)。
-4. 运行 `eladmin-system` 模块的 [AppRun](eladmin-system/src/main/java/vip/eladmin/AppRun.java)。
+3. 默认启用 `dev` 环境。按本地环境配置 MySQL 和 Redis，分别见 [application-dev.yml](eladmin-server/src/main/resources/config/application-dev.yml) 和 [application.yml](eladmin-server/src/main/resources/config/application.yml)。
+4. 运行 `eladmin-server` 模块的 [EladminApplication](eladmin-server/src/main/java/vip/eladmin/EladminApplication.java)。
 
 启用 `prod` 环境前，按[生产环境 JWT 密钥说明](../README.md#生产环境-jwt-密钥)设置 `JWT_BASE64_SECRET`。
 
@@ -15,7 +15,7 @@
 
 前端路径填写相对于 `eladmin-web/src/views` 的目录，例如 `system/report`。旧配置中的绝对路径只用于提取 `src/views` 下的相对目录。页面生成到该目录的 `index.vue`，API 文件生成到 `eladmin-web/src/api`。ZIP 下载沿用相同的前后端目录结构。
 
-未配置的表可以直接预览和下载 ZIP。生成器默认使用表注释作为接口名称，注释为空时使用表名。后端模块为 `eladmin-system`，Java 包为 `vip.eladmin.modules.generated`，前端视图目录为 `generated/<表名>`。作者默认为 `ELADMIN`，可通过 `generator.default-author` 配置。生成到项目目录前需先保存生成配置。
+未配置的表可以直接预览和下载 ZIP。生成器默认使用表注释作为接口名称，注释为空时使用表名。后端模块为 `eladmin-system`，Java 包为 `vip.eladmin.generated`，前端视图目录为 `generated/<表名>`。作者默认为 `ELADMIN`，可通过 `generator.default-author` 配置。生成到项目目录前需先保存生成配置。
 
 在表列表中勾选需要导出的表，点击「批量下载」，即可下载包含所有选中表前后端代码的 ZIP。支持跨页选择，每次最多下载 100 张表。遇到生成校验失败或输出路径冲突时，页面会提示原因，修正后可以重新下载。
 
@@ -72,8 +72,10 @@ public QuartzTaskRegistration reportTaskRun(ReportTask task) {
 
 | 模块 | 用途 |
 | --- | --- |
-| `eladmin-system` | 应用启动入口，包含用户、角色、菜单、监控和运维功能 |
-| `eladmin-common` | 公共配置、工具类和基础类型 |
-| `eladmin-logging` | 操作日志和异常日志 |
-| `eladmin-tools` | 邮件、存储和支付 |
-| `eladmin-generator` | 前后端 CRUD 代码生成 |
+| `eladmin-server` | 应用启动与装配入口（`EladminApplication`、`AuthController`、`MonitorController`） |
+| `eladmin-common` | 公共底座（通用注解含 `@Log`、SPI 接口、切面、基础类型、全局异常、配置与工具类） |
+| `eladmin-system` | 系统核心（认证、用户、角色、菜单、部门、岗位、字典与操作日志） |
+| `eladmin-modules/eladmin-gen` | 前后端 CRUD 代码生成 |
+| `eladmin-modules/eladmin-quartz` | 定时任务调度与执行日志 |
+| `eladmin-modules/eladmin-maint` | 应用与服务器运维部署 |
+| `eladmin-modules/eladmin-tools` | 邮件、本地/S3 存储和支付宝 |

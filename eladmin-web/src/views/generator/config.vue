@@ -130,12 +130,12 @@
               <el-col :xs="24" :md="12">
                 <el-form-item label="模块名称" prop="moduleName">
                   <el-input v-model="form.moduleName" placeholder="请输入已存在的后端模块名" />
-                  <div class="config-hint">模块的名称，请选择项目中已存在的模块</div>
+                  <div class="config-hint">模块的名称，例如 eladmin-system 或 eladmin-modules/eladmin-biz</div>
                 </el-form-item>
               </el-col>
               <el-col :xs="24" :md="12">
                 <el-form-item label="项目包名" prop="pack">
-                  <el-input v-model="form.pack" placeholder="例如：vip.eladmin.modules.system" />
+                  <el-input v-model="form.pack" placeholder="例如：vip.eladmin.system" />
                   <div class="config-hint">项目包的名称，如：vip.eladmin</div>
                 </el-form-item>
               </el-col>

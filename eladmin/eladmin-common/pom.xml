@@ -3,7 +3,7 @@
     <parent>
         <artifactId>eladmin</artifactId>
         <groupId>vip.eladmin</groupId>
-        <version>2.9</version>
+        <version>3.0</version>
     </parent>
     <modelVersion>4.0.0</modelVersion>
     <properties>

@@ -3,7 +3,7 @@
     <parent>
         <artifactId>eladmin</artifactId>
         <groupId>vip.eladmin</groupId>
-        <version>2.9</version>
+        <version>3.0</version>
     </parent>
     <modelVersion>4.0.0</modelVersion>
 
@@ -12,43 +12,13 @@
 
     <properties>
         <jjwt.version>0.11.5</jjwt.version>
-        <!-- oshi监控需要指定jna版本, 问题详见 https://github.com/oshi/oshi/issues/1040 -->
-        <jna.version>5.8.0</jna.version>
     </properties>
 
     <dependencies>
-        <!-- 运维连接使用 Connector/J 的 URL 解析器 -->
-        <dependency>
-            <groupId>com.mysql</groupId>
-            <artifactId>mysql-connector-j</artifactId>
-            <version>${mysql-connector-j.version}</version>
-            <scope>compile</scope>
-        </dependency>
-
-        <!-- 代码生成模块 -->
+        <!-- 公共底座模块 -->
         <dependency>
             <groupId>vip.eladmin</groupId>
-            <artifactId>eladmin-generator</artifactId>
-            <version>2.9</version>
-            <exclusions>
-                <exclusion>
-                    <groupId>vip.eladmin</groupId>
-                    <artifactId>eladmin-common</artifactId>
-                </exclusion>
-            </exclusions>
-        </dependency>
-
-        <!-- tools 模块包含了 common 和 logging 模块 -->
-        <dependency>
-            <groupId>vip.eladmin</groupId>
-            <artifactId>eladmin-tools</artifactId>
-            <version>2.9</version>
-        </dependency>
-
-        <!-- quartz -->
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-quartz</artifactId>
+            <artifactId>eladmin-common</artifactId>
         </dependency>
 
         <!-- jwt -->
@@ -67,45 +37,5 @@
             <artifactId>jjwt-jackson</artifactId>
             <version>${jjwt.version}</version>
         </dependency>
-
-        <!-- linux的管理 -->
-        <dependency>
-            <groupId>ch.ethz.ganymed</groupId>
-            <artifactId>ganymed-ssh2</artifactId>
-            <version>build210</version>
-        </dependency>
-        <dependency>
-            <groupId>com.jcraft</groupId>
-            <artifactId>jsch</artifactId>
-            <version>0.1.55</version>
-        </dependency>
-
-        <!-- 获取系统信息 -->
-        <dependency>
-            <groupId>com.github.oshi</groupId>
-            <artifactId>oshi-core</artifactId>
-            <version>6.6.5</version>
-        </dependency>
     </dependencies>
-
-    <!-- 打包 -->
-    <build>
-        <plugins>
-            <plugin>
-                <groupId>org.springframework.boot</groupId>
-                <artifactId>spring-boot-maven-plugin</artifactId>
-            </plugin>
-            <!--
-                本模块的测试需要真实启动应用（MySQL / Redis），不参与根 pom 的
-                -DskipTests=false 开关，否则本地无中间件时构建会直接失败。
-            -->
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-surefire-plugin</artifactId>
-                <configuration>
-                    <skipTests>true</skipTests>
-                </configuration>
-            </plugin>
-        </plugins>
-    </build>
 </project>
