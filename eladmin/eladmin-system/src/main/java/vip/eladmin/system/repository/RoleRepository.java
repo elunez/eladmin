@@ -48,13 +48,12 @@ public interface RoleRepository extends JpaRepository<Role, Long>, JpaSpecificat
     Role findByCode(String code);
 
     /**
-     * 查询指定用户持有的角色集合
+     * 查询指定用户持有的角色集合（预抓取菜单权限，供鉴权使用）
      *
      * @param id 用户 ID
      * @return 角色集合
      */
-    @Query(value = "SELECT r.* FROM sys_role r, sys_users_roles u WHERE " +
-            "r.role_id = u.role_id AND u.user_id = ?1", nativeQuery = true)
+    @Query("SELECT DISTINCT r FROM Role r LEFT JOIN FETCH r.menus JOIN r.users u WHERE u.id = ?1")
     Set<Role> findByUserId(Long id);
 
     /**
@@ -86,13 +85,30 @@ public interface RoleRepository extends JpaRepository<Role, Long>, JpaSpecificat
     Set<Long> findDeptIdsByRoleIds(Set<Long> roleIds);
 
     /**
-     * 批量查询角色与自定义部门的关联对（[roleId, deptId]，用于角色列表一次性回显）
+     * 批量统计多个角色绑定的菜单数量（[roleId, menuCount]，用于角色列表页轻量展示）
      *
      * @param roleIds 角色 ID 集合
-     * @return 角色 ID 与部门 ID 二元组列表
+     * @return 角色 ID 与菜单数量二元组列表
      */
-    @Query("SELECT r.id, d.id FROM Role r JOIN r.depts d WHERE r.id IN ?1")
-    List<Object[]> findRoleDeptPairsByRoleIds(Set<Long> roleIds);
+    @Query("SELECT r.id, COUNT(m.id) FROM Role r JOIN r.menus m WHERE r.id IN ?1 GROUP BY r.id")
+    List<Object[]> countMenusByRoleIds(Set<Long> roleIds);
+
+    /**
+     * 按单个角色 ID 查询绑定的菜单 ID 列表（编辑回显用）
+     *
+     * @param roleId 角色 ID
+     * @return 菜单 ID 列表
+     */
+    @Query("SELECT m.id FROM Role r JOIN r.menus m WHERE r.id = ?1 ORDER BY m.id ASC")
+    List<Long> findMenuIdsByRoleId(Long roleId);
+
+    /**
+     * 查询系统内全部角色的 ID 与名称映射（用于可分配角色名称摘要回填）
+     *
+     * @return 角色 ID 与名称二元组列表
+     */
+    @Query("SELECT r.id, r.name FROM Role r ORDER BY r.id ASC")
+    List<Object[]> findAllIdAndName();
 
     /**
      * 按菜单 ID 列表查询关联角色

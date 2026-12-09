@@ -43,6 +43,9 @@ public class RoleDto extends BaseDTO implements Serializable {
     @ApiModelProperty(value = "菜单ID集合（用于一站式编辑回显）")
     private Set<Long> menuIds;
 
+    @ApiModelProperty(value = "已分配菜单数量（列表展示用）")
+    private Integer menuCount;
+
     @ApiModelProperty(value = "自定义数据权限部门ID集合（CUSTOM 时生效）")
     private Set<Long> deptIds;
 

@@ -32,7 +32,6 @@ import vip.eladmin.system.repository.MenuRepository;
 import vip.eladmin.system.repository.RoleRepository;
 import vip.eladmin.system.repository.UserRepository;
 import vip.eladmin.system.service.RoleService;
-import vip.eladmin.system.model.resp.MenuDto;
 import vip.eladmin.system.model.resp.RoleDto;
 import vip.eladmin.system.model.query.RoleQueryCriteria;
 import vip.eladmin.system.model.resp.RoleSmallDto;
@@ -80,7 +79,7 @@ public class RoleServiceImpl implements RoleService {
     private final UserCacheManager userCacheManager;
 
     /**
-     * 查询系统内全部角色（按 ID 升序）
+     * 查询系统内全部角色（轻量摘要，按 ID 升序）
      *
      * @return 全部角色 DTO 列表
      */
@@ -88,13 +87,11 @@ public class RoleServiceImpl implements RoleService {
     public List<RoleDto> queryAll() {
         Sort sort = Sort.by(Sort.Direction.ASC, "id");
         List<Role> roles = roleRepository.findAll(sort);
-        List<RoleDto> dtos = roleMapper.toDto(roles);
-        enrichRoleDetails(roles, dtos);
-        return dtos;
+        return roleMapper.toDto(roles);
     }
 
     /**
-     * 按条件查询全部角色并回填菜单、自定义部门及可分配角色详情
+     * 按条件查询全部角色并回填菜单数量及可分配角色摘要
      *
      * @param criteria 查询条件
      * @return 角色 DTO 列表
@@ -103,12 +100,12 @@ public class RoleServiceImpl implements RoleService {
     public List<RoleDto> queryAll(RoleQueryCriteria criteria) {
         List<Role> roles = roleRepository.findAll((root, criteriaQuery, criteriaBuilder) -> QueryHelp.getPredicate(root, criteria, criteriaBuilder));
         List<RoleDto> dtos = roleMapper.toDto(roles);
-        enrichRoleDetails(roles, dtos);
+        enrichRoleSummaries(roles, dtos);
         return dtos;
     }
 
     /**
-     * 按条件分页查询角色并回填角色明细
+     * 按条件分页查询角色并回填轻量列表摘要
      *
      * @param criteria 查询条件
      * @param pageable 分页与排序参数
@@ -119,7 +116,7 @@ public class RoleServiceImpl implements RoleService {
         Page<Role> page = roleRepository.findAll((root, criteriaQuery, criteriaBuilder) -> QueryHelp.getPredicate(root, criteria, criteriaBuilder), pageable);
         List<Role> entities = page.getContent();
         List<RoleDto> dtos = roleMapper.toDto(entities);
-        enrichRoleDetails(entities, dtos);
+        enrichRoleSummaries(entities, dtos);
         return PageUtil.toPage(dtos, page.getTotalElements());
     }
 
@@ -137,7 +134,7 @@ public class RoleServiceImpl implements RoleService {
             Role role = roleRepository.findById(id).orElseGet(Role::new);
             ValidationUtil.isNull(role.getId(), "Role", "id", id);
             dto = roleMapper.toDto(role);
-            enrichRoleDetails(Collections.singletonList(role), Collections.singletonList(dto));
+            enrichRoleDetail(role, dto);
             redisUtils.set(key, dto, 1, TimeUnit.DAYS);
         }
         return dto;
@@ -422,13 +419,13 @@ public class RoleServiceImpl implements RoleService {
     }
 
     /**
-     * 批量回填角色 DTO 的 menuIds、deptIds、assignableRoleIds 及 assignableRoleNames。
-     * 每条角色分配独立的集合实例，避免 Fastjson2 ReferenceDetection 产生 $ref。
+     * 批量回填角色列表页轻量摘要：menuCount 与 assignableRoleNames；
+     * 列表不返回 menus、menuIds、deptIds 与 assignableRoleIds，编辑时再按需查单条详情。
      *
      * @param entities 对应的 JPA 角色实体列表
      * @param dtos     待回填的角色 DTO 列表
      */
-    private void enrichRoleDetails(List<Role> entities, List<RoleDto> dtos) {
+    private void enrichRoleSummaries(List<Role> entities, List<RoleDto> dtos) {
         if (CollUtil.isEmpty(dtos)) {
             return;
         }
@@ -440,69 +437,131 @@ public class RoleServiceImpl implements RoleService {
                 }
             }
         }
-        Set<Long> roleIds = dtos.stream()
-                .map(RoleDto::getId)
-                .filter(Objects::nonNull)
-                .collect(Collectors.toCollection(LinkedHashSet::new));
-        if (roleIds.isEmpty()) {
-            return;
+        Set<Long> normalRoleIds = new LinkedHashSet<>();
+        boolean needRoleNameMap = false;
+        for (RoleDto dto : dtos) {
+            if (dto == null || dto.getId() == null) {
+                continue;
+            }
+            if (!Role.isSuperAdminCode(dto.getCode())) {
+                normalRoleIds.add(dto.getId());
+                Role entity = entityById.get(dto.getId());
+                if (entity != null && StringUtils.isNotBlank(entity.getAssignableRoleIdsRaw())) {
+                    needRoleNameMap = true;
+                }
+            }
         }
 
-        Map<Long, Set<Long>> deptMap = new HashMap<>();
-        List<Object[]> deptPairs = roleRepository.findRoleDeptPairsByRoleIds(roleIds);
-        if (deptPairs != null) {
-            for (Object[] pair : deptPairs) {
-                if (pair != null && pair.length >= 2) {
-                    Long roleId = toLong(pair[0]);
-                    Long deptId = toLong(pair[1]);
-                    if (roleId != null && deptId != null) {
-                        deptMap.computeIfAbsent(roleId, k -> new LinkedHashSet<>()).add(deptId);
+        Map<Long, Integer> menuCountMap = new HashMap<>();
+        if (!normalRoleIds.isEmpty()) {
+            List<Object[]> countRows = roleRepository.countMenusByRoleIds(normalRoleIds);
+            if (countRows != null) {
+                for (Object[] row : countRows) {
+                    if (row != null && row.length >= 2) {
+                        Long roleId = toLong(row[0]);
+                        Integer count = toInt(row[1]);
+                        if (roleId != null && count != null) {
+                            menuCountMap.put(roleId, count);
+                        }
                     }
                 }
             }
         }
 
-        Map<Long, String> roleNameMap = new HashMap<>();
-        List<Role> allRoles = roleRepository.findAll(Sort.by(Sort.Direction.ASC, "id"));
-        if (allRoles != null) {
-            for (Role item : allRoles) {
-                if (item != null && item.getId() != null) {
-                    roleNameMap.put(item.getId(), item.getName());
-                }
-            }
-        }
+        Map<Long, String> roleNameMap = needRoleNameMap ? loadRoleNameMap() : Collections.emptyMap();
 
         for (RoleDto dto : dtos) {
-            Set<Long> menuIds = new LinkedHashSet<>();
-            if (dto.getMenus() != null) {
-                dto.getMenus().stream()
-                        .filter(Objects::nonNull)
-                        .map(MenuDto::getId)
-                        .filter(Objects::nonNull)
-                        .forEach(menuIds::add);
-            }
-            dto.setMenuIds(menuIds);
-            dto.setDeptIds(new LinkedHashSet<>(deptMap.getOrDefault(dto.getId(), Collections.emptySet())));
-
+            dto.setMenus(null);
+            dto.setMenuIds(null);
+            dto.setDeptIds(null);
+            dto.setAssignableRoleIds(null);
             if (Role.isSuperAdminCode(dto.getCode())) {
-                dto.setAssignableRoleIds(new LinkedHashSet<>());
+                dto.setMenuCount(null);
                 dto.setAssignableRoleNames(new ArrayList<>());
             } else {
+                dto.setMenuCount(menuCountMap.getOrDefault(dto.getId(), 0));
                 Role entity = entityById.get(dto.getId());
                 Set<Long> targetRoleIds = entity == null
                         ? new LinkedHashSet<>()
                         : Role.parseIdList(entity.getAssignableRoleIdsRaw());
-                dto.setAssignableRoleIds(targetRoleIds);
-                List<String> targetRoleNames = new ArrayList<>();
-                for (Long targetId : targetRoleIds) {
-                    String name = roleNameMap.get(targetId);
-                    if (StringUtils.isNotBlank(name)) {
-                        targetRoleNames.add(name);
-                    }
-                }
-                dto.setAssignableRoleNames(targetRoleNames);
+                dto.setAssignableRoleNames(resolveRoleNames(targetRoleIds, roleNameMap));
             }
         }
+    }
+
+    /**
+     * 按需回填单条角色详情 DTO：menuIds、menuCount、deptIds（仅 CUSTOM 查询）、assignableRoleIds 与 assignableRoleNames。
+     * 不在详情中回填完整 menus 集合。
+     *
+     * @param entity 对应的 JPA 角色实体
+     * @param dto    待回填的角色 DTO
+     */
+    private void enrichRoleDetail(Role entity, RoleDto dto) {
+        if (dto == null) {
+            return;
+        }
+        dto.setMenus(null);
+        if (Role.isSuperAdminCode(dto.getCode())) {
+            dto.setMenuIds(new LinkedHashSet<>());
+            dto.setMenuCount(null);
+            dto.setDeptIds(new LinkedHashSet<>());
+            dto.setAssignableRoleIds(new LinkedHashSet<>());
+            dto.setAssignableRoleNames(new ArrayList<>());
+            return;
+        }
+
+        List<Long> menuIdList = dto.getId() == null ? Collections.emptyList() : roleRepository.findMenuIdsByRoleId(dto.getId());
+        Set<Long> menuIds = menuIdList == null ? new LinkedHashSet<>() : new LinkedHashSet<>(menuIdList);
+        dto.setMenuIds(menuIds);
+        dto.setMenuCount(menuIds.size());
+
+        if (DataScopeEnum.CUSTOM.getCode().equals(dto.getDataScope()) && dto.getId() != null) {
+            Set<Long> deptIds = roleRepository.findDeptIdsByRoleIds(Collections.singleton(dto.getId()));
+            dto.setDeptIds(deptIds == null ? new LinkedHashSet<>() : new LinkedHashSet<>(deptIds));
+        } else {
+            dto.setDeptIds(new LinkedHashSet<>());
+        }
+
+        Set<Long> targetRoleIds = entity == null
+                ? new LinkedHashSet<>()
+                : Role.parseIdList(entity.getAssignableRoleIdsRaw());
+        dto.setAssignableRoleIds(targetRoleIds);
+        if (targetRoleIds.isEmpty()) {
+            dto.setAssignableRoleNames(new ArrayList<>());
+        } else {
+            dto.setAssignableRoleNames(resolveRoleNames(targetRoleIds, loadRoleNameMap()));
+        }
+    }
+
+    private Map<Long, String> loadRoleNameMap() {
+        Map<Long, String> roleNameMap = new HashMap<>();
+        List<Object[]> rows = roleRepository.findAllIdAndName();
+        if (rows != null) {
+            for (Object[] row : rows) {
+                if (row != null && row.length >= 2) {
+                    Long id = toLong(row[0]);
+                    String name = row[1] == null ? null : row[1].toString();
+                    if (id != null && StringUtils.isNotBlank(name)) {
+                        roleNameMap.put(id, name);
+                    }
+                }
+            }
+        }
+        return roleNameMap;
+    }
+
+    private List<String> resolveRoleNames(Set<Long> targetRoleIds, Map<Long, String> roleNameMap) {
+        List<String> targetRoleNames = new ArrayList<>();
+        if (targetRoleIds == null || targetRoleIds.isEmpty()) {
+            return targetRoleNames;
+        }
+        for (Long targetId : targetRoleIds) {
+            String name = roleNameMap.get(targetId);
+            if (StringUtils.isNotBlank(name)) {
+                targetRoleNames.add(name);
+            }
+        }
+        return targetRoleNames;
     }
 
     /**
@@ -622,6 +681,22 @@ public class RoleServiceImpl implements RoleService {
             return ((Number) val).longValue();
         }
         return Long.valueOf(val.toString());
+    }
+
+    /**
+     * 将数据库聚合统计返回值安全转换为 {@link Integer}
+     *
+     * @param val 原始列值
+     * @return 转换后的整型值，{@code null} 时返回 {@code null}
+     */
+    private Integer toInt(Object val) {
+        if (val == null) {
+            return null;
+        }
+        if (val instanceof Number) {
+            return ((Number) val).intValue();
+        }
+        return Integer.valueOf(val.toString());
     }
 
     /**

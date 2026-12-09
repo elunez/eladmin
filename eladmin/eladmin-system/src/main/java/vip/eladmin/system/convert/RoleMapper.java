@@ -19,13 +19,21 @@ import vip.eladmin.common.base.BaseMapper;
 import vip.eladmin.system.model.entity.Role;
 import vip.eladmin.system.model.resp.RoleDto;
 import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
 import org.mapstruct.ReportingPolicy;
 
 /**
  * @author Zheng Jie
  * @date 2018-11-23
  */
-@Mapper(componentModel = "spring", uses = {MenuMapper.class}, unmappedTargetPolicy = ReportingPolicy.IGNORE)
+@Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.IGNORE)
 public interface RoleMapper extends BaseMapper<RoleDto, Role> {
 
+    @Override
+    @Mapping(target = "menus", ignore = true)
+    RoleDto toDto(Role entity);
+
+    @Override
+    @Mapping(target = "menus", ignore = true)
+    Role toEntity(RoleDto dto);
 }
