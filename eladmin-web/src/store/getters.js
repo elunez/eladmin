@@ -11,6 +11,7 @@ const getters = {
   visitedViews: state => state.tagsView.visitedViews,
   cachedViews: state => state.tagsView.cachedViews,
   roles: state => state.user.roles,
+  permissions: state => state.user.permissions,
   user: state => state.user.user,
   loadMenus: state => state.user.loadMenus,
   imagesUploadApi: state => state.api.imagesUploadApi,

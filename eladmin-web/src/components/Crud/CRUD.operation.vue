@@ -158,12 +158,18 @@ export default {
   watch: {
     'crud.props.table'() {
       this.updateTableColumns()
+      let hiddenCount = 0
       this.tableColumns.forEach(column => {
         if (this.hiddenColumns.indexOf(column.property) !== -1) {
           column.visible = false
           this.updateColumnVisible(column)
+          hiddenCount++
         }
       })
+      if (hiddenCount > 0) {
+        this.allColumnsSelected = false
+        this.allColumnsSelectedIndeterminate = hiddenCount < this.tableColumns.length
+      }
     },
     'crud.props.table.store.states.columns'() {
       this.updateTableColumns()

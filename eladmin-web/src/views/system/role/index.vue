@@ -4,7 +4,7 @@
     <div class="head-container">
       <div v-if="crud.props.searchToggle">
         <!-- 搜索 -->
-        <el-input v-model="query.blurry" size="small" clearable placeholder="输入名称或者描述搜索" style="width: 200px;" class="filter-item" @keyup.enter.native="crud.toQuery" />
+        <el-input v-model="query.blurry" size="small" clearable placeholder="输入名称、编码或者描述搜索" style="width: 220px;" class="filter-item" @keyup.enter.native="crud.toQuery" />
         <date-range-picker v-model="query.createTime" class="date-item" />
         <rrOperation />
       </div>
@@ -16,7 +16,10 @@
         :closable="false"
         style="margin-bottom: 10px;"
       />
-      <crudOperation :permission="isAdmin ? permission : readonlyPermission" />
+      <crudOperation
+        :permission="isAdmin ? permission : readonlyPermission"
+        :hidden-columns="['description']"
+      />
     </div>
 
     <!-- 一站式新增/编辑角色弹窗 -->
@@ -26,19 +29,38 @@
       :before-close="crud.cancelCU"
       :visible.sync="crud.status.cu > 0"
       :title="crud.status.title"
-      width="660px"
+      width="580px"
       top="6vh"
     >
-      <el-form ref="form" :model="form" :rules="rules" size="small" label-width="104px">
+      <el-form ref="form" :model="form" :rules="rules" size="small" label-width="84px" class="role-dialog-form">
         <el-tabs v-model="activeDialogTab" class="role-dialog-tabs">
           <!-- 基本信息与权限范围 -->
           <el-tab-pane label="基础与数据权限" name="basic">
+            <el-alert
+              v-if="isBuiltInSuperAdminForm"
+              title="内置超级管理员默认拥有全部权限，仅支持修改名称与描述。"
+              type="info"
+              show-icon
+              :closable="false"
+              style="margin-bottom: 14px;"
+            />
             <el-form-item label="角色名称" prop="name">
               <el-input v-model="form.name" placeholder="请输入角色名称" />
+            </el-form-item>
+            <el-form-item label="角色编码" prop="code">
+              <el-input
+                v-model="form.code"
+                :disabled="isBuiltInSuperAdminForm"
+                placeholder="如 finance_auditor（字母开头，允许字母、数字、下划线和连字符）"
+              />
+              <div class="form-field-hint">
+                后端可用 @el.hasRole('角色编码') 鉴权，内置超管编码固定为 super_admin。
+              </div>
             </el-form-item>
             <el-form-item label="数据范围" prop="dataScope">
               <el-select
                 v-model="form.dataScope"
+                :disabled="isBuiltInSuperAdminForm"
                 style="width: 100%;"
                 placeholder="请选择数据范围"
                 @change="handleScopeChange"
@@ -59,7 +81,7 @@
                 控制此角色可查看和操作的数据范围；账号有多个角色时，各角色权限互不影响。
               </div>
             </el-form-item>
-            <el-form-item v-if="form.dataScope === 'CUSTOM'" label="自定义部门" prop="deptIds" class="is-required">
+            <el-form-item v-if="form.dataScope === 'CUSTOM'" label="指定部门" prop="deptIds" class="is-required">
               <div class="custom-dept-toolbar">
                 <span class="custom-dept-tip">仅对明确勾选的部门生效</span>
                 <el-checkbox v-model="cascadeDeptChildren">父子联动</el-checkbox>
@@ -76,7 +98,7 @@
                 placeholder="请选择部门"
               />
             </el-form-item>
-            <el-form-item label="可分配角色" prop="assignableRoleIds">
+            <el-form-item v-if="!isBuiltInSuperAdminForm" label="可分配角色" prop="assignableRoleIds">
               <el-select
                 v-model="assignableRoleDatas"
                 multiple
@@ -85,14 +107,14 @@
                 placeholder="选填，不需要给别人分角色时留空"
               >
                 <el-option
-                  v-for="role in allRoles"
+                  v-for="role in assignableRoleOptions"
                   :key="role.id"
                   :label="role.name"
                   :value="role.id"
                 />
               </el-select>
               <div class="form-field-hint">
-                限制拥有此角色的管理员，最多只能把这里勾选的角色分给其他用户；普通角色留空即可。
+                限制该角色最多只能把所选角色分配给其他用户；普通角色留空即可。
               </div>
             </el-form-item>
             <el-form-item label="描述信息" prop="description" style="margin-bottom: 0;">
@@ -101,8 +123,16 @@
           </el-tab-pane>
 
           <!-- 菜单权限 -->
-          <el-tab-pane :label="`菜单权限 (${menuIds.length})`" name="menu">
-            <div class="menu-tab-toolbar">
+          <el-tab-pane :label="isBuiltInSuperAdminForm ? '菜单权限 (全部)' : `菜单权限 (${menuIds.length})`" name="menu">
+            <el-alert
+              v-if="isBuiltInSuperAdminForm"
+              title="内置超级管理员默认拥有全部菜单权限，当前仅支持只读查看。"
+              type="info"
+              show-icon
+              :closable="false"
+              style="margin-bottom: 10px;"
+            />
+            <div v-if="!isBuiltInSuperAdminForm" class="menu-tab-toolbar">
               <span class="form-field-hint" style="margin-top: 0;">
                 勾选角色可见的菜单与按钮功能权限，与基础配置一并保存
               </span>
@@ -121,7 +151,7 @@
                 :data="menus"
                 :default-checked-keys="menuIds"
                 :load="getMenuDatas"
-                :props="defaultProps"
+                :props="menuTreeProps"
                 check-strictly
                 accordion
                 show-checkbox
@@ -149,6 +179,7 @@
       <el-table-column :selectable="checkboxT" type="selection" width="48" />
       <el-table-column type="index" :index="crud.getRowIndex" label="序号" width="72" />
       <el-table-column :show-overflow-tooltip="true" prop="name" width="140" label="名称" />
+      <el-table-column :show-overflow-tooltip="true" prop="code" width="140" label="角色编码" />
       <el-table-column prop="dataScope" min-width="120" align="center" label="数据权限">
         <template slot-scope="scope">
           <el-tag size="small" :type="getScopeTagType(scope.row.dataScope)">
@@ -158,13 +189,15 @@
       </el-table-column>
       <el-table-column min-width="110" align="center" label="菜单权限">
         <template slot-scope="scope">
-          <span>{{ scope.row.menuIds ? scope.row.menuIds.length : 0 }} 项</span>
+          <el-tag v-if="scope.row.code === 'super_admin'" size="small">全部</el-tag>
+          <span v-else>{{ scope.row.menuIds ? scope.row.menuIds.length : 0 }} 项</span>
         </template>
       </el-table-column>
       <el-table-column min-width="120" align="center" label="可分配角色">
         <template slot-scope="scope">
+          <el-tag v-if="scope.row.code === 'super_admin'" size="small">全部</el-tag>
           <el-tooltip
-            v-if="scope.row.assignableRoleNames && scope.row.assignableRoleNames.length > 0"
+            v-else-if="scope.row.assignableRoleNames && scope.row.assignableRoleNames.length > 0"
             :content="formatAssignableNames(scope.row.assignableRoleNames)"
             placement="top"
           >
@@ -184,6 +217,7 @@
           <udOperation
             :data="scope.row"
             :permission="permission"
+            :disabled-dle="scope.row.code === 'super_admin'"
           />
         </template>
       </el-table-column>
@@ -211,6 +245,7 @@ import { mapGetters } from 'vuex'
 const defaultForm = {
   id: null,
   name: null,
+  code: null,
   dataScope: 'DEPT',
   deptIds: [],
   assignableRoleIds: [],
@@ -246,7 +281,6 @@ export default {
   mixins: [presenter(), header(), form(defaultForm), crud()],
   data() {
     return {
-      defaultProps: { children: 'children', label: 'label', isLeaf: 'leaf' },
       activeDialogTab: 'basic',
       menuTreeKey: 0,
       cascadeDeptChildren: false,
@@ -271,6 +305,24 @@ export default {
         name: [
           { required: true, message: '请输入角色名称', trigger: 'blur' }
         ],
+        code: [
+          { required: true, message: '请输入角色编码', trigger: 'blur' },
+          { pattern: /^[A-Za-z][A-Za-z0-9_-]{0,63}$/, message: '须以字母开头，最多 64 位，可包含字母、数字、下划线和连字符', trigger: 'blur' },
+          {
+            validator: (rule, value, callback) => {
+              if (!this.isBuiltInSuperAdminForm && value && value.trim().toLowerCase() === 'super_admin') {
+                callback(new Error('内置超级管理员编码不允许新建或复用'))
+                return
+              }
+              if (value && value.trim().toUpperCase().startsWith('ROLE_')) {
+                callback(new Error('角色编码不能以 ROLE_ 开头'))
+              } else {
+                callback()
+              }
+            },
+            trigger: 'blur'
+          }
+        ],
         dataScope: [
           { required: true, message: '请选择数据范围', trigger: 'change' }
         ]
@@ -280,7 +332,21 @@ export default {
   computed: {
     ...mapGetters(['user']),
     isAdmin() {
-      return Boolean(this.user && this.user.isAdmin) || this.checkPer(['admin'])
+      return Boolean(this.user && this.user.isAdmin) || this.checkRole(['super_admin'])
+    },
+    isBuiltInSuperAdminForm() {
+      return Boolean(this.form && this.form.id != null && this.form.code === 'super_admin')
+    },
+    menuTreeProps() {
+      return {
+        children: 'children',
+        label: 'label',
+        isLeaf: 'leaf',
+        disabled: () => this.isBuiltInSuperAdminForm
+      }
+    },
+    assignableRoleOptions() {
+      return (this.allRoles || []).filter(item => item && item.code !== 'super_admin')
     }
   },
   created() {
@@ -316,7 +382,19 @@ export default {
     getMenuDatas(node, resolve) {
       setTimeout(() => {
         getMenusTree(node.data.id ? node.data.id : 0).then(res => {
-          resolve(res)
+          const nodes = Array.isArray(res) ? res : []
+          resolve(nodes)
+          if (this.isBuiltInSuperAdminForm && nodes.length > 0) {
+            this.$nextTick(() => {
+              if (this.$refs.menu) {
+                nodes.forEach(item => {
+                  if (item && item.id != null) {
+                    this.$refs.menu.setChecked(item.id, true, false)
+                  }
+                })
+              }
+            })
+          }
         })
       }, 100)
     },
@@ -337,17 +415,23 @@ export default {
     [CRUD.HOOK.beforeToEdit](crud, form) {
       this.activeDialogTab = 'basic'
       this.cascadeDeptChildren = false
-      this.deptDatas = Array.isArray(form.deptIds) ? [...form.deptIds] : []
-      this.assignableRoleDatas = Array.isArray(form.assignableRoleIds) ? [...form.assignableRoleIds] : []
-      if (Array.isArray(form.menuIds)) {
-        this.menuIds = [...form.menuIds]
-      } else if (Array.isArray(form.menus)) {
-        this.menuIds = form.menus.map(item => item.id).filter(Boolean)
-      } else {
+      if (form.code === 'super_admin') {
+        this.deptDatas = []
+        this.assignableRoleDatas = []
         this.menuIds = []
+      } else {
+        this.deptDatas = Array.isArray(form.deptIds) ? [...form.deptIds] : []
+        this.assignableRoleDatas = Array.isArray(form.assignableRoleIds) ? [...form.assignableRoleIds] : []
+        if (Array.isArray(form.menuIds)) {
+          this.menuIds = [...form.menuIds]
+        } else if (Array.isArray(form.menus)) {
+          this.menuIds = form.menus.map(item => item.id).filter(Boolean)
+        } else {
+          this.menuIds = []
+        }
       }
       this.menuTreeKey += 1
-      if (form.dataScope === 'CUSTOM') {
+      if (form.code !== 'super_admin' && form.dataScope === 'CUSTOM') {
         if (this.deptDatas.length > 0) {
           this.getSupDepts(this.deptDatas)
         } else {
@@ -358,7 +442,7 @@ export default {
       this.loadAllRoles()
     },
     [CRUD.HOOK.afterValidateCU](crud) {
-      if (crud.form.dataScope === 'CUSTOM' && this.deptDatas.length === 0) {
+      if (!this.isBuiltInSuperAdminForm && crud.form.dataScope === 'CUSTOM' && this.deptDatas.length === 0) {
         this.activeDialogTab = 'basic'
         this.$message({
           message: '自定义数据权限至少需要选择一个部门',
@@ -366,10 +450,18 @@ export default {
         })
         return false
       }
-      crud.form.deptIds = crud.form.dataScope === 'CUSTOM' ? [...this.deptDatas] : []
-      crud.form.assignableRoleIds = [...this.assignableRoleDatas]
-      crud.form.menuIds = [...this.menuIds]
-      crud.form.menus = undefined
+      crud.form.code = (crud.form.code || '').trim()
+      if (this.isBuiltInSuperAdminForm) {
+        crud.form.deptIds = []
+        crud.form.assignableRoleIds = undefined
+        crud.form.menuIds = undefined
+        crud.form.menus = undefined
+      } else {
+        crud.form.deptIds = crud.form.dataScope === 'CUSTOM' ? [...this.deptDatas] : []
+        crud.form.assignableRoleIds = [...this.assignableRoleDatas]
+        crud.form.menuIds = [...this.menuIds]
+        crud.form.menus = undefined
+      }
       return true
     },
     handleScopeChange(val) {
@@ -382,6 +474,9 @@ export default {
       }
     },
     menuChange(menu) {
+      if (this.isBuiltInSuperAdminForm) {
+        return
+      }
       getChild(menu.id).then(childIds => {
         if (this.menuIds.indexOf(menu.id) !== -1) {
           for (let i = 0; i < childIds.length; i++) {
@@ -451,14 +546,18 @@ export default {
         })
       }
     },
-    checkboxT() {
-      return this.isAdmin
+    checkboxT(row) {
+      return this.isAdmin && (!row || row.code !== 'super_admin')
     }
   }
 }
 </script>
 
 <style rel="stylesheet/scss" lang="scss" scoped>
+.role-dialog-form ::v-deep .el-form-item__label {
+  padding-right: 10px;
+}
+
 .role-dialog-tabs {
   margin-top: -10px;
 }

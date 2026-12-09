@@ -24,7 +24,7 @@
     </div>
     <!--表单组件-->
     <el-dialog append-to-body :close-on-click-modal="false" :before-close="crud.cancelCU" :visible.sync="crud.status.cu > 0" :title="crud.status.title" width="800px">
-      <el-form ref="form" :model="form" :rules="rules" size="small" label-width="100px">
+      <el-form ref="form" :model="form" :rules="rules" size="small" label-width="82px">
         <el-form-item label="应用名称" prop="name">
           <el-input v-model="form.name" placeholder="部署后的文件或者目录名称，用于备份" />
         </el-form-item>
@@ -119,17 +119,17 @@ export default {
           { required: true, message: '请输入备份目录', trigger: 'blur' }
         ],
         startScript: [
-          { required: this.checkPer(['admin']), message: '请输入启动脚本', trigger: 'blur' }
+          { required: this.checkRole(['super_admin']), message: '请输入启动脚本', trigger: 'blur' }
         ],
         deployScript: [
-          { required: this.checkPer(['admin']), message: '请输入部署脚本', trigger: 'blur' }
+          { required: this.checkRole(['super_admin']), message: '请输入部署脚本', trigger: 'blur' }
         ]
       }
     }
   },
   computed: {
     canEditScripts() {
-      return this.checkPer(['admin'])
+      return this.checkRole(['super_admin'])
     }
   },
   methods: {

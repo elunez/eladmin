@@ -6,6 +6,7 @@ const user = {
     token: getToken(),
     user: {},
     roles: [],
+    permissions: [],
     // 第一次加载菜单时用到
     loadMenus: false
   },
@@ -19,6 +20,9 @@ const user = {
     },
     SET_ROLES: (state, roles) => {
       state.roles = roles
+    },
+    SET_PERMISSIONS: (state, permissions) => {
+      state.permissions = permissions
     },
     SET_LOAD_MENUS: (state, loadMenus) => {
       state.loadMenus = loadMenus
@@ -76,16 +80,16 @@ const user = {
 export const logOut = (commit) => {
   commit('SET_TOKEN', '')
   commit('SET_ROLES', [])
+  commit('SET_PERMISSIONS', [])
   removeToken()
 }
 
 export const setUserInfo = (res, commit) => {
-  // 如果没有任何权限，则赋予一个默认的权限，避免请求死循环
-  if (res.roles.length === 0) {
-    commit('SET_ROLES', ['ROLE_SYSTEM_DEFAULT'])
-  } else {
-    commit('SET_ROLES', res.roles)
-  }
+  const roles = Array.isArray(res.roles) ? res.roles : []
+  const permissions = Array.isArray(res.permissions) ? res.permissions : []
+  // 如果没有任何角色编码，则赋予默认占位值，避免路由守卫循环拉取用户信息
+  commit('SET_ROLES', roles.length === 0 ? ['ROLE_SYSTEM_DEFAULT'] : roles)
+  commit('SET_PERMISSIONS', permissions)
   commit('SET_USER', res.user)
 }
 

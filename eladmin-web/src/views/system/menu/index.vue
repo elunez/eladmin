@@ -8,7 +8,15 @@
         <date-range-picker v-model="query.createTime" class="date-item" />
         <rrOperation />
       </div>
-      <crudOperation :permission="permission" />
+      <el-alert
+        v-if="!isAdmin"
+        title="菜单结构与权限标识定义仅超级管理员可维护（当前为只读视角）。"
+        type="info"
+        show-icon
+        :closable="false"
+        style="margin-bottom: 10px;"
+      />
+      <crudOperation :permission="isAdmin ? permission : readonlyPermission" />
     </div>
     <!--表单渲染-->
     <el-dialog append-to-body :close-on-click-modal="false" :before-close="crud.cancelCU" :visible.sync="crud.status.cu > 0" :title="crud.status.title" width="600px">
@@ -162,7 +170,7 @@
         </template>
       </el-table-column>
       <el-table-column :show-overflow-tooltip="true" prop="createTime" label="创建日期" width="165" />
-      <el-table-column v-if="checkPer(['admin','menu:edit','menu:del'])" label="操作" width="134" align="center" fixed="right">
+      <el-table-column v-if="isAdmin && checkPer(['admin','menu:edit','menu:del'])" label="操作" width="134" align="center" fixed="right">
         <template slot-scope="scope">
           <udOperation
             :data="scope.row"
@@ -186,6 +194,7 @@ import rrOperation from '@crud/RR.operation'
 import crudOperation from '@crud/CRUD.operation'
 import udOperation from '@crud/UD.operation'
 import DateRangePicker from '@/components/DateRangePicker'
+import { mapGetters } from 'vuex'
 
 // crud交由presenter持有
 const defaultForm = { id: null, title: null, menuSort: 999, path: null, component: null, componentName: null, iFrame: false, roles: [], pid: 0, icon: null, cache: false, hidden: false, type: 0, permission: null }
@@ -204,6 +213,11 @@ export default {
         edit: ['admin', 'menu:edit'],
         del: ['admin', 'menu:del']
       },
+      readonlyPermission: {
+        add: ['__DISABLED__'],
+        edit: ['__DISABLED__'],
+        del: ['__DISABLED__']
+      },
       rules: {
         title: [
           { required: true, message: '请输入标题', trigger: 'blur' }
@@ -212,6 +226,12 @@ export default {
           { required: true, message: '请输入地址', trigger: 'blur' }
         ]
       }
+    }
+  },
+  computed: {
+    ...mapGetters(['user']),
+    isAdmin() {
+      return Boolean(this.user && this.user.isAdmin) || this.checkRole(['super_admin'])
     }
   },
   methods: {

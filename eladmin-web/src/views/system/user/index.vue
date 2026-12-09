@@ -130,7 +130,7 @@
         </div>
         <!--新增/编辑表单渲染-->
         <el-dialog append-to-body :close-on-click-modal="false" :before-close="crud.cancelCU" :visible.sync="crud.status.cu > 0" :title="crud.status.title" width="600px">
-          <el-form ref="form" :model="form" :rules="rules" size="small" label-width="76px">
+          <el-form ref="form" :model="form" :rules="rules" size="small" :label-width="form.id == null && canAssignInitialRoles ? '72px' : '70px'">
             <el-row :gutter="16" class="dialog-grid-row">
               <el-col :span="12">
                 <el-form-item label="用户名" prop="username">
@@ -138,7 +138,7 @@
                 </el-form-item>
               </el-col>
               <el-col :span="12">
-                <el-form-item label="电话" prop="phone">
+                <el-form-item label="电话" prop="phone" label-width="56px">
                   <el-input v-model.number="form.phone" />
                 </el-form-item>
               </el-col>
@@ -148,7 +148,7 @@
                 </el-form-item>
               </el-col>
               <el-col :span="12">
-                <el-form-item label="邮箱" prop="email">
+                <el-form-item label="邮箱" prop="email" label-width="56px">
                   <el-input v-model="form.email" />
                 </el-form-item>
               </el-col>
@@ -165,7 +165,7 @@
                 </el-form-item>
               </el-col>
               <el-col :span="12">
-                <el-form-item label="岗位" prop="jobDatas" class="is-required">
+                <el-form-item label="岗位" prop="jobDatas" class="is-required" label-width="56px">
                   <el-select
                     v-model="jobDatas"
                     style="width: 100%"
@@ -190,7 +190,7 @@
                 </el-form-item>
               </el-col>
               <el-col :span="12">
-                <el-form-item label="状态">
+                <el-form-item label="状态" label-width="56px">
                   <el-radio-group v-model="form.enabled" :disabled="form.id === user.id">
                     <el-radio
                       v-for="item in dict.user_status"
@@ -240,7 +240,7 @@
           title="分配角色"
           width="480px"
         >
-          <el-form label-width="76px" size="small">
+          <el-form label-width="72px" size="small">
             <el-form-item label="目标用户">
               <span>{{ assignTarget.username }}</span>
               <span v-if="assignTarget.dept && assignTarget.dept.name" class="assign-dept-tag">
@@ -482,7 +482,7 @@ export default {
       'user'
     ]),
     isAdmin() {
-      return Boolean(this.user && this.user.isAdmin) || this.checkPer(['admin'])
+      return Boolean(this.user && this.user.isAdmin) || this.checkRole(['super_admin'])
     },
     canAssignInitialRoles() {
       return this.checkPer(this.permission.assignRole)
