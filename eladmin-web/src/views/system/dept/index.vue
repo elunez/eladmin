@@ -38,7 +38,7 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="状态" prop="enabled">
+            <el-form-item label="状态" prop="enabled" label-width="56px">
               <el-radio v-for="item in dict.dept_status" :key="item.id" v-model="form.enabled" :label="item.value">{{ item.label }}</el-radio>
             </el-form-item>
           </el-col>

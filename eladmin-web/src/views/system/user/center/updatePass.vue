@@ -1,7 +1,7 @@
 <template>
   <div style="display: inline-block">
     <el-dialog :visible.sync="dialog" :close-on-click-modal="false" :before-close="cancel" :title="title" append-to-body width="500px">
-      <el-form ref="form" :model="form" :rules="rules" size="small" label-width="88px">
+      <el-form ref="form" :model="form" :rules="rules" size="small" label-width="82px">
         <el-form-item label="旧密码" prop="oldPass">
           <el-input v-model="form.oldPass" type="password" auto-complete="on" style="width: 370px;" />
         </el-form-item>

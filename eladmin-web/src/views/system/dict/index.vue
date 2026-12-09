@@ -63,7 +63,7 @@
           {{ scope.row.description || '-' }}
         </template>
       </el-table-column>
-      <el-table-column min-width="290" label="字典项预览">
+      <el-table-column min-width="340" label="字典项预览">
         <template slot-scope="scope">
           <el-popover
             placement="top-start"
@@ -272,7 +272,7 @@ export default {
 .dict-preview-tag {
   margin: 0;
   border-radius: 4px;
-  max-width: 84px;
+  max-width: 120px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

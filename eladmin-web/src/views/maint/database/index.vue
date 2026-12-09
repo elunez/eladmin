@@ -26,7 +26,7 @@
     <!--表单组件-->
     <eForm ref="execute" :database-info="currentRow" />
     <el-dialog append-to-body :close-on-click-modal="false" :before-close="crud.cancelCU" :visible.sync="crud.status.cu > 0" :title="crud.status.title" width="530px">
-      <el-form ref="form" :model="form" :rules="rules" size="small" label-width="100px">
+      <el-form ref="form" :model="form" :rules="rules" size="small" label-width="90px">
         <el-form-item label="连接名称" prop="name">
           <el-input v-model="form.name" />
         </el-form-item>

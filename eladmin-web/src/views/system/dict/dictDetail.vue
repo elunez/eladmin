@@ -5,7 +5,7 @@
       :with-header="true"
       :wrapper-closable="true"
       append-to-body
-      size="680px"
+      size="760px"
       custom-class="dict-detail-drawer"
     >
       <div slot="title" class="drawer-title-bar">
@@ -23,7 +23,7 @@
               clearable
               size="small"
               placeholder="输入字典标签搜索"
-              style="width: 180px;"
+              style="width: 200px;"
               @keyup.enter.native="crud.toQuery"
             />
             <el-select
@@ -58,7 +58,7 @@
           style="width: 100%;"
         >
           <el-table-column type="index" :index="crud.getRowIndex" label="序号" width="72" />
-          <el-table-column :show-overflow-tooltip="true" prop="label" min-width="130" label="字典标签">
+          <el-table-column :show-overflow-tooltip="true" prop="label" min-width="150" label="字典标签">
             <template slot-scope="scope">
               <el-tag
                 v-if="scope.row.tagType"
@@ -69,7 +69,7 @@
               <span v-else :class="{ 'is-disabled-label': scope.row.enabled === false }">{{ scope.row.label }}</span>
             </template>
           </el-table-column>
-          <el-table-column :show-overflow-tooltip="true" prop="value" min-width="105" label="字典值">
+          <el-table-column :show-overflow-tooltip="true" prop="value" min-width="160" label="字典值">
             <template slot-scope="scope">
               <span class="dict-value-code">{{ scope.row.value }}</span>
             </template>
@@ -147,7 +147,7 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="状态" prop="enabled" style="margin-bottom: 0;">
+            <el-form-item label="状态" prop="enabled" label-width="56px" style="margin-bottom: 0;">
               <el-radio-group v-model="form.enabled">
                 <el-radio :label="true">启用</el-radio>
                 <el-radio :label="false">停用</el-radio>

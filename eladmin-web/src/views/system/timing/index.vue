@@ -32,7 +32,7 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="任务描述" prop="description">
+            <el-form-item label="任务描述" prop="description" label-width="82px">
               <el-input v-model="form.description" />
             </el-form-item>
           </el-col>
@@ -42,7 +42,7 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="执行方法" prop="methodName">
+            <el-form-item label="执行方法" prop="methodName" label-width="82px">
               <el-input v-model="form.methodName" placeholder="已注册的任务方法" />
             </el-form-item>
           </el-col>
@@ -52,7 +52,7 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="子任务">
+            <el-form-item label="子任务" label-width="82px">
               <el-select
                 v-model="subTaskIds"
                 multiple
@@ -81,7 +81,7 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="告警邮箱" prop="email">
+            <el-form-item label="告警邮箱" prop="email" label-width="82px">
               <el-input v-model="form.email" placeholder="多个邮箱用逗号隔开" />
             </el-form-item>
           </el-col>
@@ -94,7 +94,7 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="任务状态">
+            <el-form-item label="任务状态" label-width="82px">
               <el-radio-group v-model="form.isPause">
                 <el-radio :label="false">启用</el-radio>
                 <el-radio :label="true">暂停</el-radio>

@@ -119,7 +119,7 @@
             <span>生成配置</span>
             <el-tag v-if="hasMissingGenConfig" size="mini" type="warning" effect="plain" class="tab-badge">待完善</el-tag>
           </span>
-          <el-form ref="form" :model="form" :rules="rules" size="small" label-width="100px" class="gen-config-form">
+          <el-form ref="form" :model="form" :rules="rules" size="small" label-width="82px" class="gen-config-form">
             <el-row :gutter="28">
               <el-col :xs="24" :md="12">
                 <el-form-item label="作者名称" prop="author">

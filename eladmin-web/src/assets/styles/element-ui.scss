@@ -655,6 +655,10 @@ body .vue-treeselect {
 .el-drawer {
   box-shadow: -8px 0 28px rgba(15, 23, 42, 0.12);
 
+  &.dict-detail-drawer {
+    max-width: 92vw;
+  }
+
   .el-drawer__header {
     margin-bottom: 0;
     padding: 16px 24px;
