@@ -95,8 +95,8 @@ public class AppServiceImpl implements AppService {
     }
 
     private void checkScriptPermission(boolean scriptsChanged) {
-        if (scriptsChanged && !authorityConfig.check("admin")) {
-            throw new BadRequestException(HttpStatus.FORBIDDEN, "只有管理员可以新增或修改部署脚本和启动脚本");
+        if (scriptsChanged && !authorityConfig.isSuperAdmin()) {
+            throw new BadRequestException(HttpStatus.FORBIDDEN, "只有超级管理员可以新增或修改部署脚本和启动脚本");
         }
     }
 

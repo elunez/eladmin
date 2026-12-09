@@ -55,6 +55,9 @@ public class RoleDto extends BaseDTO implements Serializable {
     @ApiModelProperty(value = "名称")
     private String name;
 
+    @ApiModelProperty(value = "角色编码")
+    private String code;
+
     @ApiModelProperty(value = "数据范围：ALL/DEPT_AND_CHILD/DEPT/CUSTOM/SELF")
     private String dataScope;
 

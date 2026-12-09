@@ -33,6 +33,9 @@ public class RoleExportVo {
     @ExcelProperty("角色名称")
     private String name;
 
+    @ExcelProperty("角色编码")
+    private String code;
+
     @ExcelProperty("数据权限")
     private String dataScope;
 

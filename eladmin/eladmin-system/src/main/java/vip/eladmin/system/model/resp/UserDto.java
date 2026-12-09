@@ -74,10 +74,6 @@ public class UserDto extends BaseDTO implements Serializable {
     @ApiModelProperty(value = "是否启用")
     private Boolean enabled;
 
-    @ApiModelProperty(value = "管理员")
-    @JSONField(serialize = false)
-    private Boolean isAdmin = false;
-
     @ApiModelProperty(value = "密码重置时间")
     private Date pwdResetTime;
 

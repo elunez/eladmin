@@ -29,7 +29,7 @@ import java.util.List;
 public class RoleQueryCriteria {
 
     @ApiModelProperty(value = "模糊查询")
-    @Query(blurry = "name,description")
+    @Query(blurry = "name,code,description")
     private String blurry;
 
     @ApiModelProperty(value = "创建时间")

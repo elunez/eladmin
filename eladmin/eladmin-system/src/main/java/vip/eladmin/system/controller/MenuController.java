@@ -23,8 +23,8 @@ import vip.eladmin.common.annotation.Log;
 import vip.eladmin.system.model.entity.Menu;
 import vip.eladmin.common.exception.BadRequestException;
 import vip.eladmin.system.model.resp.MenuVo;
+import vip.eladmin.system.service.AuthorizationService;
 import vip.eladmin.system.service.MenuService;
-import vip.eladmin.system.model.resp.DeptDto;
 import vip.eladmin.system.model.resp.MenuDto;
 import vip.eladmin.system.model.query.MenuQueryCriteria;
 import vip.eladmin.system.convert.MenuMapper;
@@ -52,6 +52,7 @@ public class MenuController {
 
     private final MenuService menuService;
     private final MenuMapper menuMapper;
+    private final AuthorizationService authorizationService;
     private static final String ENTITY_NAME = "menu";
 
     @ApiOperation("导出菜单数据")
@@ -120,10 +121,11 @@ public class MenuController {
     }
 
     @Log("新增菜单")
-    @ApiOperation("新增菜单")
+    @ApiOperation("新增菜单（仅超级管理员维护）")
     @PostMapping
     @PreAuthorize("@el.check('menu:add')")
     public ResponseEntity<Object> createMenu(@Validated @RequestBody Menu resources){
+        authorizationService.requireAdmin(authorizationService.getCurrentOperator());
         if (resources.getId() != null) {
             throw new BadRequestException("A new "+ ENTITY_NAME +" cannot already have an ID");
         }
@@ -132,19 +134,24 @@ public class MenuController {
     }
 
     @Log("修改菜单")
-    @ApiOperation("修改菜单")
+    @ApiOperation("修改菜单（仅超级管理员维护）")
     @PutMapping
     @PreAuthorize("@el.check('menu:edit')")
     public ResponseEntity<Object> updateMenu(@Validated(Menu.Update.class) @RequestBody Menu resources){
+        authorizationService.requireAdmin(authorizationService.getCurrentOperator());
         menuService.update(resources);
         return new ResponseEntity<>(HttpStatus.NO_CONTENT);
     }
 
     @Log("删除菜单")
-    @ApiOperation("删除菜单")
+    @ApiOperation("删除菜单（仅超级管理员维护）")
     @DeleteMapping
     @PreAuthorize("@el.check('menu:del')")
     public ResponseEntity<Object> deleteMenu(@RequestBody Set<Long> ids){
+        authorizationService.requireAdmin(authorizationService.getCurrentOperator());
+        if (ids == null || ids.isEmpty()) {
+            throw new BadRequestException("请选择需要删除的菜单");
+        }
         Set<Menu> menuSet = new HashSet<>();
         for (Long id : ids) {
             List<MenuDto> menuList = menuService.getMenus(id);

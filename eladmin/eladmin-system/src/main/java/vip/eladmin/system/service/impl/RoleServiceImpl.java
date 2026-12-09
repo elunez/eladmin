@@ -40,6 +40,7 @@ import vip.eladmin.system.model.resp.UserDto;
 import vip.eladmin.system.convert.RoleMapper;
 import vip.eladmin.system.convert.RoleSmallMapper;
 import vip.eladmin.common.constant.CacheKey;
+import vip.eladmin.common.constant.ElConstant;
 import vip.eladmin.common.utils.ExcelUtil;
 import vip.eladmin.common.model.PageResult;
 import vip.eladmin.common.utils.PageUtil;
@@ -153,11 +154,19 @@ public class RoleServiceImpl implements RoleService {
         if (roleRepository.findByName(resources.getName()) != null) {
             throw new EntityExistException(Role.class, "name", resources.getName());
         }
+        String code = normalizeAndValidateCode(resources.getCode());
+        if (Role.isSuperAdminCode(code)) {
+            throw new BadRequestException("系统内置超级管理员角色编码不允许新建");
+        }
+        if (roleRepository.findByCode(code) != null) {
+            throw new EntityExistException(Role.class, "code", code);
+        }
         DataScopeEnum scopeEnum = DataScopeEnum.require(resources.getDataScope());
         Set<Dept> customDepts = validateCustomDepts(scopeEnum, resources.getDeptIds());
         Set<Long> assignableRoleIds = validateAssignableRoleIds(resources.getAssignableRoleIds());
         Set<Menu> menus = resolveMenus(resources);
 
+        resources.setCode(code);
         resources.setDataScope(scopeEnum.getCode());
         resources.setAssignableRoleIdsRaw(Role.joinIdList(assignableRoleIds));
         resources.setDepts(customDepts);
@@ -166,7 +175,7 @@ public class RoleServiceImpl implements RoleService {
     }
 
     /**
-     * 一站式更新角色基础信息、数据范围、自定义部门、可分配角色白名单及菜单权限，并清理相关缓存
+     * 一站式更新角色基础信息、编码、数据范围、自定义部门、可分配角色白名单及菜单权限，并清理相关缓存
      *
      * @param resources 待更新的角色信息
      */
@@ -181,12 +190,39 @@ public class RoleServiceImpl implements RoleService {
         if (role1 != null && !role1.getId().equals(role.getId())) {
             throw new EntityExistException(Role.class, "name", resources.getName());
         }
+        String code = normalizeAndValidateCode(resources.getCode());
         DataScopeEnum scopeEnum = DataScopeEnum.require(resources.getDataScope());
+        boolean builtInSuperAdmin = Role.isSuperAdminCode(role.getCode());
+        if (builtInSuperAdmin) {
+            if (!Role.isSuperAdminCode(code)) {
+                throw new BadRequestException("系统内置超级管理员角色编码不允许修改");
+            }
+            if (scopeEnum != DataScopeEnum.ALL) {
+                throw new BadRequestException("系统内置超级管理员数据范围固定为全部");
+            }
+            role.setName(resources.getName());
+            role.setCode(code);
+            role.setDataScope(scopeEnum.getCode());
+            role.setDescription(resources.getDescription());
+            role.setAssignableRoleIdsRaw(null);
+            role.setDepts(new LinkedHashSet<>());
+            roleRepository.save(role);
+            delCaches(role.getId(), null);
+            return;
+        }
+        if (Role.isSuperAdminCode(code)) {
+            throw new BadRequestException("普通角色不允许使用内置超级管理员编码");
+        }
+        Role roleByCode = roleRepository.findByCode(code);
+        if (roleByCode != null && !roleByCode.getId().equals(role.getId())) {
+            throw new EntityExistException(Role.class, "code", code);
+        }
         Set<Dept> customDepts = validateCustomDepts(scopeEnum, resources.getDeptIds());
         Set<Long> assignableRoleIds = validateAssignableRoleIds(resources.getAssignableRoleIds());
         Set<Menu> menus = resolveMenus(resources);
 
         role.setName(resources.getName());
+        role.setCode(code);
         role.setDataScope(scopeEnum.getCode());
         role.setDescription(resources.getDescription());
         if (resources.getAssignableRoleIds() != null) {
@@ -219,10 +255,17 @@ public class RoleServiceImpl implements RoleService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void delete(Set<Long> ids) {
+        List<Role> toDelete = roleRepository.findAllById(ids);
+        if (CollUtil.isNotEmpty(toDelete)) {
+            for (Role role : toDelete) {
+                if (role != null && Role.isSuperAdminCode(role.getCode())) {
+                    throw new BadRequestException("系统内置超级管理员角色不允许删除");
+                }
+            }
+        }
         for (Long id : ids) {
             delCaches(id, null);
         }
-        List<Role> toDelete = roleRepository.findAllById(ids);
         if (CollUtil.isNotEmpty(toDelete)) {
             roleRepository.deleteAll(toDelete);
             roleRepository.flush();
@@ -272,7 +315,7 @@ public class RoleServiceImpl implements RoleService {
     }
 
     /**
-     * 汇总用户全部角色对应的菜单权限标识，用于 Spring Security 鉴权（超管返回 {@code admin}）
+     * 汇总用户全部角色编码（带 {@code ROLE_} 前缀）与菜单权限标识，用于 Spring Security 鉴权
      *
      * @param user 目标用户 DTO
      * @return 权限标识列表
@@ -282,21 +325,40 @@ public class RoleServiceImpl implements RoleService {
         String key = CacheKey.ROLE_AUTH + user.getId();
         List<AuthorityDto> authorityDtos = redisUtils.getList(key, AuthorityDto.class);
         if (CollUtil.isEmpty(authorityDtos)) {
-            Set<String> permissions = new HashSet<>();
-            if (Boolean.TRUE.equals(user.getIsAdmin())) {
-                permissions.add("admin");
-                return permissions.stream().map(AuthorityDto::new)
-                        .collect(Collectors.toList());
-            }
             Set<Role> roles = roleRepository.findByUserId(user.getId());
-            permissions = roles.stream()
-                    .filter(role -> role.getMenus() != null)
-                    .flatMap(role -> role.getMenus().stream())
-                    .map(Menu::getPermission)
-                    .filter(StringUtils::isNotBlank)
-                    .collect(Collectors.toSet());
-            authorityDtos = permissions.stream().map(AuthorityDto::new)
-                    .collect(Collectors.toList());
+            Set<String> authorities = new LinkedHashSet<>();
+            boolean superAdmin = false;
+            if (roles != null) {
+                for (Role role : roles) {
+                    if (role == null || StringUtils.isBlank(role.getCode())) {
+                        continue;
+                    }
+                    String roleCode = role.getCode().trim();
+                    authorities.add(ElConstant.ROLE_PREFIX + roleCode);
+                    if (Role.isSuperAdminCode(roleCode)) {
+                        superAdmin = true;
+                    }
+                }
+                if (!superAdmin) {
+                    for (Role role : roles) {
+                        if (role == null || role.getMenus() == null) {
+                            continue;
+                        }
+                        for (Menu menu : role.getMenus()) {
+                            if (menu == null || StringUtils.isBlank(menu.getPermission())) {
+                                continue;
+                            }
+                            String perm = menu.getPermission().trim();
+                            if (!"admin".equalsIgnoreCase(perm)
+                                    && !ElConstant.SUPER_ADMIN_ROLE.equalsIgnoreCase(perm)
+                                    && !perm.toUpperCase(Locale.ROOT).startsWith(ElConstant.ROLE_PREFIX)) {
+                                authorities.add(perm);
+                            }
+                        }
+                    }
+                }
+            }
+            authorityDtos = authorities.stream().map(AuthorityDto::new).collect(Collectors.toList());
             redisUtils.set(key, authorityDtos, 1, TimeUnit.HOURS);
         }
         return authorityDtos;
@@ -316,8 +378,11 @@ public class RoleServiceImpl implements RoleService {
             DataScopeEnum scopeEnum = DataScopeEnum.find(role.getDataScope());
             RoleExportVo vo = new RoleExportVo();
             vo.setName(role.getName());
+            vo.setCode(role.getCode());
             vo.setDataScope(scopeEnum == null ? role.getDataScope() : scopeEnum.getLabel());
-            vo.setAssignableRoles(role.getAssignableRoleNames() == null ? "" : String.join("、", role.getAssignableRoleNames()));
+            vo.setAssignableRoles(Role.isSuperAdminCode(role.getCode())
+                    ? "全部"
+                    : (role.getAssignableRoleNames() == null ? "" : String.join("、", role.getAssignableRoleNames())));
             vo.setDescription(role.getDescription());
             vo.setCreateTime(role.getCreateTime());
             list.add(vo);
@@ -326,12 +391,20 @@ public class RoleServiceImpl implements RoleService {
     }
 
     /**
-     * 删除角色前校验所选角色是否仍被用户绑定
+     * 删除角色前校验是否包含内置超级管理员角色以及是否仍被用户绑定
      *
      * @param ids 待删除的角色 ID 集合
      */
     @Override
     public void verification(Set<Long> ids) {
+        List<Role> roles = roleRepository.findAllById(ids);
+        if (CollUtil.isNotEmpty(roles)) {
+            for (Role role : roles) {
+                if (role != null && Role.isSuperAdminCode(role.getCode())) {
+                    throw new BadRequestException("系统内置超级管理员角色不允许删除");
+                }
+            }
+        }
         if (userRepository.countByRoles(ids) > 0) {
             throw new BadRequestException("所选角色存在用户关联，请解除关联再试！");
         }
@@ -411,19 +484,24 @@ public class RoleServiceImpl implements RoleService {
             dto.setMenuIds(menuIds);
             dto.setDeptIds(new LinkedHashSet<>(deptMap.getOrDefault(dto.getId(), Collections.emptySet())));
 
-            Role entity = entityById.get(dto.getId());
-            Set<Long> targetRoleIds = entity == null
-                    ? new LinkedHashSet<>()
-                    : Role.parseIdList(entity.getAssignableRoleIdsRaw());
-            dto.setAssignableRoleIds(targetRoleIds);
-            List<String> targetRoleNames = new ArrayList<>();
-            for (Long targetId : targetRoleIds) {
-                String name = roleNameMap.get(targetId);
-                if (StringUtils.isNotBlank(name)) {
-                    targetRoleNames.add(name);
+            if (Role.isSuperAdminCode(dto.getCode())) {
+                dto.setAssignableRoleIds(new LinkedHashSet<>());
+                dto.setAssignableRoleNames(new ArrayList<>());
+            } else {
+                Role entity = entityById.get(dto.getId());
+                Set<Long> targetRoleIds = entity == null
+                        ? new LinkedHashSet<>()
+                        : Role.parseIdList(entity.getAssignableRoleIdsRaw());
+                dto.setAssignableRoleIds(targetRoleIds);
+                List<String> targetRoleNames = new ArrayList<>();
+                for (Long targetId : targetRoleIds) {
+                    String name = roleNameMap.get(targetId);
+                    if (StringUtils.isNotBlank(name)) {
+                        targetRoleNames.add(name);
+                    }
                 }
+                dto.setAssignableRoleNames(targetRoleNames);
             }
-            dto.setAssignableRoleNames(targetRoleNames);
         }
     }
 
@@ -450,7 +528,27 @@ public class RoleServiceImpl implements RoleService {
     }
 
     /**
-     * 校验可分配角色白名单 ID 集合无空值且均存在于数据库
+     * 规范化并校验角色编码（非空、不得以 {@code ROLE_} 开头、仅允许字母开头的 64 位字母数字下划线连字符）
+     *
+     * @param rawCode 原始角色编码
+     * @return 去除首尾空白后的合法角色编码
+     */
+    private String normalizeAndValidateCode(String rawCode) {
+        if (StringUtils.isBlank(rawCode)) {
+            throw new BadRequestException("角色编码不能为空");
+        }
+        String code = rawCode.trim();
+        if (code.toUpperCase(Locale.ROOT).startsWith(ElConstant.ROLE_PREFIX)) {
+            throw new BadRequestException("角色编码不能以 ROLE_ 开头");
+        }
+        if (!code.matches("[A-Za-z][A-Za-z0-9_-]{0,63}")) {
+            throw new BadRequestException("角色编码须以字母开头，最多 64 位，可包含字母、数字、下划线和连字符");
+        }
+        return code;
+    }
+
+    /**
+     * 校验可分配角色白名单 ID 集合无空值、均存在于数据库，且不包含内置超级管理员角色
      *
      * @param assignableRoleIds 提交的可分配角色 ID 集合
      * @return 去重校验后的角色 ID 集合
@@ -466,6 +564,11 @@ public class RoleServiceImpl implements RoleService {
         List<Role> existingRoles = roleRepository.findAllById(cleanIds);
         if (existingRoles == null || existingRoles.size() != cleanIds.size()) {
             throw new BadRequestException("可分配角色白名单包含不存在的角色");
+        }
+        for (Role item : existingRoles) {
+            if (item != null && Role.isSuperAdminCode(item.getCode())) {
+                throw new BadRequestException("可分配角色白名单不允许包含系统内置超级管理员角色");
+            }
         }
         return cleanIds;
     }

@@ -20,10 +20,13 @@ import io.swagger.annotations.ApiModelProperty;
 import lombok.Getter;
 import lombok.Setter;
 import vip.eladmin.common.base.BaseEntity;
+import vip.eladmin.common.constant.ElConstant;
 import vip.eladmin.common.enums.DataScopeEnum;
 import javax.persistence.*;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
+import javax.validation.constraints.Pattern;
+import javax.validation.groups.Default;
 import java.io.Serializable;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -92,6 +95,13 @@ public class Role extends BaseEntity implements Serializable {
     @ApiModelProperty(value = "名称")
     private String name;
 
+    @NotBlank(groups = {Default.class, Update.class}, message = "角色编码不能为空")
+    @Pattern(regexp = "[A-Za-z][A-Za-z0-9_-]{0,63}", groups = {Default.class, Update.class},
+            message = "角色编码须以字母开头，最多 64 位，可包含字母、数字、下划线和连字符")
+    @Column(name = "code", nullable = false, unique = true, length = 64)
+    @ApiModelProperty(value = "角色编码")
+    private String code;
+
     @Column(name = "data_scope", nullable = false, length = 32)
     @ApiModelProperty(value = "数据范围：ALL/DEPT_AND_CHILD/DEPT/CUSTOM/SELF")
     private String dataScope = DataScopeEnum.DEPT.getCode();
@@ -136,6 +146,16 @@ public class Role extends BaseEntity implements Serializable {
                 .map(String::valueOf)
                 .collect(Collectors.joining(","));
         return joined.isEmpty() ? null : joined;
+    }
+
+    /**
+     * 判断给定角色编码是否为系统内置超级管理员编码
+     *
+     * @param code 角色编码
+     * @return 为内置超级管理员编码返回 true
+     */
+    public static boolean isSuperAdminCode(String code) {
+        return code != null && ElConstant.SUPER_ADMIN_ROLE.equals(code.trim());
     }
 
     @Override

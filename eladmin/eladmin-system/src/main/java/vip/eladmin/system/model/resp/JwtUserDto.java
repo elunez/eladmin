@@ -20,9 +20,13 @@ import io.swagger.annotations.ApiModelProperty;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import org.springframework.security.core.userdetails.UserDetails;
+import vip.eladmin.common.constant.ElConstant;
+import vip.eladmin.common.utils.StringUtils;
+
+import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * @author Zheng Jie
@@ -38,8 +42,63 @@ public class JwtUserDto implements UserDetails {
     @ApiModelProperty(value = "角色权限")
     private final List<AuthorityDto> authorities;
 
+    /**
+     * 获取当前用户的角色编码集合（从带 {@code ROLE_} 前缀的 Authority 中提取）
+     *
+     * @return 角色编码集合（不含 {@code ROLE_} 前缀）
+     */
+    @JSONField(serialize = false)
     public Set<String> getRoles() {
-        return authorities.stream().map(AuthorityDto::getAuthority).collect(Collectors.toSet());
+        if (authorities == null || authorities.isEmpty()) {
+            return Collections.emptySet();
+        }
+        Set<String> result = new LinkedHashSet<>();
+        for (AuthorityDto dto : authorities) {
+            if (dto == null || StringUtils.isBlank(dto.getAuthority())) {
+                continue;
+            }
+            String auth = dto.getAuthority();
+            if (auth.startsWith(ElConstant.ROLE_PREFIX)) {
+                String code = auth.substring(ElConstant.ROLE_PREFIX.length());
+                if (StringUtils.isNotBlank(code)) {
+                    result.add(code);
+                }
+            }
+        }
+        return result;
+    }
+
+    /**
+     * 获取当前用户的菜单/按钮权限标识集合（不含角色 Authority）
+     *
+     * @return 菜单权限码集合
+     */
+    @JSONField(serialize = false)
+    public Set<String> getPermissions() {
+        if (authorities == null || authorities.isEmpty()) {
+            return Collections.emptySet();
+        }
+        Set<String> result = new LinkedHashSet<>();
+        for (AuthorityDto dto : authorities) {
+            if (dto == null || StringUtils.isBlank(dto.getAuthority())) {
+                continue;
+            }
+            String auth = dto.getAuthority();
+            if (!auth.startsWith(ElConstant.ROLE_PREFIX)) {
+                result.add(auth);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * 判断当前用户是否持有内置超级管理员角色（{@code super_admin}）
+     *
+     * @return 为超级管理员返回 true
+     */
+    @JSONField(serialize = false)
+    public boolean isSuperAdmin() {
+        return getRoles().contains(ElConstant.SUPER_ADMIN_ROLE);
     }
 
     @Override

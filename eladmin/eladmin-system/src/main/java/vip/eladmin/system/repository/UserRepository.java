@@ -116,4 +116,28 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
     @Modifying
     @Query(value = "update sys_user set password = ?2, pwd_reset_time = ?3 where user_id = ?1", nativeQuery = true)
     int resetPwd(Long id, String password, Date resetTime);
+
+    /**
+     * 统计持有指定角色编码且处于启用状态的用户数量（用于禁止禁用或移除最后一个超级管理员）
+     *
+     * @param roleCode 角色编码
+     * @return 启用用户数量
+     */
+    @Query(value = "SELECT COUNT(DISTINCT u.user_id) FROM sys_user u " +
+            "JOIN sys_users_roles ur ON u.user_id = ur.user_id " +
+            "JOIN sys_role r ON ur.role_id = r.role_id " +
+            "WHERE r.code = ?1 AND u.enabled = b'1'", nativeQuery = true)
+    int countEnabledByRoleCode(String roleCode);
+
+    /**
+     * 按角色编码查询关联的用户 ID 列表（用于超管菜单缓存清理）
+     *
+     * @param roleCode 角色编码
+     * @return 用户 ID 列表
+     */
+    @Query(value = "SELECT DISTINCT u.user_id FROM sys_user u " +
+            "JOIN sys_users_roles ur ON u.user_id = ur.user_id " +
+            "JOIN sys_role r ON ur.role_id = r.role_id " +
+            "WHERE r.code = ?1", nativeQuery = true)
+    List<Long> findIdsByRoleCode(String roleCode);
 }

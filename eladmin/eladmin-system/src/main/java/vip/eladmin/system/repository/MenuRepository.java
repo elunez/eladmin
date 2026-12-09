@@ -68,6 +68,14 @@ public interface MenuRepository extends JpaRepository<Menu, Long>, JpaSpecificat
     LinkedHashSet<Menu> findByRoleIdsAndTypeNot(Set<Long> roleIds, int type);
 
     /**
+     * 查询全部非指定类型的菜单（供超级管理员免角色关联直接构建全部导航菜单）
+     *
+     * @param type 需排除的菜单类型（如按钮类型 2）
+     * @return 按排序号升序排列的菜单列表
+     */
+    List<Menu> findByTypeNotOrderByMenuSortAsc(int type);
+
+    /**
      * 获取节点数量
      * @param id /
      * @return /

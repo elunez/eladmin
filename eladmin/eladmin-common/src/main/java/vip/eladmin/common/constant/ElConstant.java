@@ -31,4 +31,19 @@ public class ElConstant {
      * mac 系统
      */
     public static final String MAC = "mac";
+
+    /**
+     * 内置超级管理员角色编码
+     */
+    public static final String SUPER_ADMIN_ROLE = "super_admin";
+
+    /**
+     * Spring Security 角色权威前缀（与菜单权限码命名空间隔离）
+     */
+    public static final String ROLE_PREFIX = "ROLE_";
+
+    /**
+     * 内置超级管理员在 GrantedAuthority 中的完整标识
+     */
+    public static final String SUPER_ADMIN_AUTHORITY = ROLE_PREFIX + SUPER_ADMIN_ROLE;
 }

@@ -53,6 +53,7 @@ import javax.servlet.http.HttpServletRequest;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -143,12 +144,15 @@ public class AuthController {
         profile.put("phone", user.getPhone());
         profile.put("email", user.getEmail());
         profile.put("avatarName", user.getAvatarName());
-        profile.put("isAdmin", Boolean.TRUE.equals(user.getIsAdmin()) || principal.getRoles().contains("admin"));
+        Set<String> roleCodes = principal.getRoles();
+        Set<String> permissions = principal.getPermissions();
+        profile.put("isAdmin", principal.isSuperAdmin());
         profile.put("dept", Collections.singletonMap("name", user.getDept() == null ? "" : user.getDept().getName()));
 
         Map<String, Object> info = new HashMap<>();
         info.put("user", profile);
-        info.put("roles", principal.getRoles());
+        info.put("roles", roleCodes);
+        info.put("permissions", permissions);
         info.put("authorities", principal.getAuthorities());
         return info;
     }

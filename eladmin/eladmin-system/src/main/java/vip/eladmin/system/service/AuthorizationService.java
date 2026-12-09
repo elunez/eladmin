@@ -45,7 +45,15 @@ public interface AuthorizationService {
     boolean isAdmin(User operator);
 
     /**
-     * 校验必须为超级管理员（角色定义维护首版约束）
+     * 判断指定角色集合中是否包含超级管理员角色（{@code super_admin}）
+     *
+     * @param roles 角色集合
+     * @return 包含超级管理员角色返回 true
+     */
+    boolean isAdminRoles(Collection<Role> roles);
+
+    /**
+     * 校验必须为超级管理员（角色、菜单定义维护约束）
      *
      * @param operator 当前操作人
      */

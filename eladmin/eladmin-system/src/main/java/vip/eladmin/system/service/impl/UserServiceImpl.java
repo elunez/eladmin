@@ -163,7 +163,6 @@ public class UserServiceImpl implements UserService {
         if (userRepository.findByPhone(resources.getPhone()) != null) {
             throw new EntityExistException(User.class, "phone", resources.getPhone());
         }
-        resources.setIsAdmin(false);
         if (resources.getRoles() == null) {
             resources.setRoles(new LinkedHashSet<>());
         }
@@ -648,7 +647,6 @@ public class UserServiceImpl implements UserService {
             newUser.setJobs(jobs);
             newUser.setRoles(roles);
             newUser.setPassword(defaultEncodedPassword);
-            newUser.setIsAdmin(false);
 
             authorizationService.checkUserCreate(operator, newUser);
             if (userRepository.findByEmail(email) != null) {
@@ -668,7 +666,8 @@ public class UserServiceImpl implements UserService {
         if (!updateSupport) {
             throw new BadRequestException("用户名 [" + username + "] 已存在，如需覆盖更新请勾选对应选项");
         }
-        if (Boolean.TRUE.equals(existing.getIsAdmin())) {
+        Set<Role> targetRoles = roleRepository.findByUserId(existing.getId());
+        if (authorizationService.isAdminRoles(targetRoles)) {
             throw new BadRequestException("不允许通过批量导入覆盖超级管理员账号");
         }
         if (operator != null && Objects.equals(operator.getId(), existing.getId())) {
@@ -686,7 +685,6 @@ public class UserServiceImpl implements UserService {
         candidate.setDept(dept);
         candidate.setJobs(jobs);
 
-        Set<Role> targetRoles = roleRepository.findByUserId(existing.getId());
         authorizationService.checkUserUpdate(operator, existing, targetRoles, candidate);
 
         User emailOwner = userRepository.findByEmail(email);

@@ -40,6 +40,14 @@ public interface RoleRepository extends JpaRepository<Role, Long>, JpaSpecificat
     Role findByName(String name);
 
     /**
+     * 按角色编码精确查询角色
+     *
+     * @param code 角色编码
+     * @return 角色实体
+     */
+    Role findByCode(String code);
+
+    /**
      * 查询指定用户持有的角色集合
      *
      * @param id 用户 ID

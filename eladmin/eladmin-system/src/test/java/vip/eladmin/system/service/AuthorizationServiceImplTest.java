@@ -20,6 +20,7 @@ import vip.eladmin.system.model.entity.Dept;
 import vip.eladmin.system.model.entity.Menu;
 import vip.eladmin.system.model.entity.Role;
 import vip.eladmin.system.model.entity.User;
+import vip.eladmin.common.constant.ElConstant;
 import vip.eladmin.system.repository.DeptRepository;
 import vip.eladmin.system.repository.RoleRepository;
 import vip.eladmin.system.repository.UserRepository;
@@ -131,6 +132,31 @@ class AuthorizationServiceImplTest {
     }
 
     @Test
+    void preventsDisablingDemotingOrDeletingLastEnabledSuperAdmin() {
+        User superAdmin = buildUser(1L, "admin", 7L, true);
+        superAdmin.setEnabled(true);
+        Role superAdminRole = buildRoleWithCode(1L, ElConstant.SUPER_ADMIN_ROLE, DataScopeEnum.ALL.getCode(), null);
+        Role normalRole = buildRoleWithCode(2L, "user", DataScopeEnum.DEPT.getCode(), null);
+
+        User disableReq = buildUser(1L, "admin", 7L, true);
+        disableReq.setEnabled(false);
+        when(userRepository.countEnabledByRoleCode(ElConstant.SUPER_ADMIN_ROLE)).thenReturn(1);
+        assertThrows(BadRequestException.class, () ->
+                authorizationService.checkUserUpdate(superAdmin, superAdmin, Collections.singleton(superAdminRole), disableReq));
+
+        User anotherAdmin = buildUser(9L, "admin2", 7L, true);
+        anotherAdmin.setEnabled(true);
+        when(roleRepository.findAllById(Collections.singleton(2L))).thenReturn(Collections.singletonList(normalRole));
+        assertThrows(BadRequestException.class, () ->
+                authorizationService.checkUserAssignRoles(superAdmin, anotherAdmin,
+                        Collections.singleton(superAdminRole), Collections.singleton(2L)));
+
+        when(roleRepository.findByUserId(9L)).thenReturn(Collections.singleton(superAdminRole));
+        assertThrows(BadRequestException.class, () ->
+                authorizationService.checkUserDelete(superAdmin, Collections.singletonList(anotherAdmin)));
+    }
+
+    @Test
     void populateUserActionFlagsComputesPerRowPermissionsAccurately() {
         User operator = buildUser(10L, "subadmin", 7L, false);
         Role readAllRole = buildRole(2L, DataScopeEnum.ALL.getCode(), null, "user:list");
@@ -164,11 +190,14 @@ class AuthorizationServiceImplTest {
         User user = new User();
         user.setId(id);
         user.setUsername(username);
-        user.setIsAdmin(isAdmin);
+        user.setEnabled(true);
         if (deptId != null) {
             Dept dept = new Dept();
             dept.setId(deptId);
             user.setDept(dept);
+        }
+        if (isAdmin) {
+            user.setRoles(Collections.singleton(buildRoleWithCode(1L, ElConstant.SUPER_ADMIN_ROLE, DataScopeEnum.ALL.getCode(), null)));
         }
         return user;
     }
@@ -176,16 +205,22 @@ class AuthorizationServiceImplTest {
     private UserDto buildUserDto(Long id, Long deptId, boolean isAdmin, Long... roleIds) {
         UserDto dto = new UserDto();
         dto.setId(id);
-        dto.setIsAdmin(isAdmin);
         if (deptId != null) {
             DeptSmallDto dept = new DeptSmallDto();
             dept.setId(deptId);
             dto.setDept(dept);
         }
         Set<RoleSmallDto> roles = new LinkedHashSet<>();
+        if (isAdmin && roleIds.length == 0) {
+            RoleSmallDto superAdminRole = new RoleSmallDto();
+            superAdminRole.setId(1L);
+            superAdminRole.setCode(ElConstant.SUPER_ADMIN_ROLE);
+            roles.add(superAdminRole);
+        }
         for (Long roleId : roleIds) {
             RoleSmallDto role = new RoleSmallDto();
             role.setId(roleId);
+            role.setCode(isAdmin && roleId == 1L ? ElConstant.SUPER_ADMIN_ROLE : "role_" + roleId);
             roles.add(role);
         }
         dto.setRoles(roles);
@@ -193,8 +228,13 @@ class AuthorizationServiceImplTest {
     }
 
     private Role buildRole(Long id, String dataScope, String assignableRoleIdsRaw, String... permissions) {
+        return buildRoleWithCode(id, "role_" + id, dataScope, assignableRoleIdsRaw, permissions);
+    }
+
+    private Role buildRoleWithCode(Long id, String code, String dataScope, String assignableRoleIdsRaw, String... permissions) {
         Role role = new Role();
         role.setId(id);
+        role.setCode(code);
         role.setDataScope(dataScope);
         role.setAssignableRoleIdsRaw(assignableRoleIdsRaw);
         Set<Menu> menus = new LinkedHashSet<>();

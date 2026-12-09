@@ -99,7 +99,7 @@ public class RoleController {
     @GetMapping
     @PreAuthorize("@el.check('roles:list')")
     public ResponseEntity<PageResult<RoleDto>> queryRole(RoleQueryCriteria criteria,
-            @AllowedSortFields({"id", "createTime", "updateTime", "name", "dataScope", "description"})
+            @AllowedSortFields({"id", "createTime", "updateTime", "name", "code", "dataScope", "description"})
             Pageable pageable) {
         return new ResponseEntity<>(roleService.queryAll(criteria, pageable), HttpStatus.OK);
     }

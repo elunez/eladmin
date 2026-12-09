@@ -37,6 +37,7 @@ import vip.eladmin.system.model.query.MenuQueryCriteria;
 import vip.eladmin.system.model.resp.RoleSmallDto;
 import vip.eladmin.system.convert.MenuMapper;
 import vip.eladmin.common.constant.CacheKey;
+import vip.eladmin.common.constant.ElConstant;
 import vip.eladmin.common.utils.ExcelUtil;
 import vip.eladmin.common.utils.QueryHelp;
 import vip.eladmin.common.utils.RedisUtils;
@@ -117,12 +118,18 @@ public class MenuServiceImpl implements MenuService {
         List<Menu> menus = redisUtils.getList(key, Menu.class);
         if (CollUtil.isEmpty(menus)){
             List<RoleSmallDto> roles = roleService.findByUsersId(currentUserId);
-            Set<Long> roleIds = roles.stream().map(RoleSmallDto::getId).collect(Collectors.toSet());
-            if (roleIds.isEmpty()) {
-                return Collections.emptyList();
+            boolean isSuperAdmin = roles != null && roles.stream()
+                    .anyMatch(role -> role != null && Role.isSuperAdminCode(role.getCode()));
+            if (isSuperAdmin) {
+                menus = menuRepository.findByTypeNotOrderByMenuSortAsc(2);
+            } else {
+                Set<Long> roleIds = roles.stream().map(RoleSmallDto::getId).collect(Collectors.toSet());
+                if (roleIds.isEmpty()) {
+                    return Collections.emptyList();
+                }
+                LinkedHashSet<Menu> data = menuRepository.findByRoleIdsAndTypeNot(roleIds, 2);
+                menus = new ArrayList<>(data);
             }
-            LinkedHashSet<Menu> data = menuRepository.findByRoleIdsAndTypeNot(roleIds, 2);
-            menus = new ArrayList<>(data);
             redisUtils.set(key, menus, 1, TimeUnit.DAYS);
         }
         return menus.stream().map(menuMapper::toDto).collect(Collectors.toList());
@@ -131,6 +138,7 @@ public class MenuServiceImpl implements MenuService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void create(Menu resources) {
+        validatePermission(resources.getPermission());
         if(menuRepository.findByTitle(resources.getTitle()) != null){
             throw new EntityExistException(Menu.class,"title",resources.getTitle());
         }
@@ -152,6 +160,7 @@ public class MenuServiceImpl implements MenuService {
         resources.setSubCount(0);
         // 更新父节点菜单数目
         updateSubCnt(resources.getPid());
+        clearSuperAdminMenuCaches();
     }
 
     @Override
@@ -160,6 +169,7 @@ public class MenuServiceImpl implements MenuService {
         if(resources.getId().equals(resources.getPid())) {
             throw new BadRequestException("上级不能为自己");
         }
+        validatePermission(resources.getPermission());
         Menu menu = menuRepository.findById(resources.getId()).orElseGet(Menu::new);
         ValidationUtil.isNull(menu.getId(),"Permission","id",resources.getId());
 
@@ -365,6 +375,32 @@ public class MenuServiceImpl implements MenuService {
         ExcelUtil.exportExcel(list, MenuExportVo.class, response);
     }
 
+    /**
+     * 校验菜单权限标识合法性，禁止使用系统内置超级管理员保留标识或 {@code ROLE_} 前缀
+     *
+     * @param permission 菜单权限标识
+     */
+    private void validatePermission(String permission) {
+        if (StringUtils.isNotBlank(permission)) {
+            String trimmed = permission.trim();
+            if ("admin".equalsIgnoreCase(trimmed)
+                    || ElConstant.SUPER_ADMIN_ROLE.equalsIgnoreCase(trimmed)
+                    || trimmed.toUpperCase(Locale.ROOT).startsWith(ElConstant.ROLE_PREFIX)) {
+                throw new BadRequestException("权限标识不能使用系统保留值或以 ROLE_ 开头");
+            }
+        }
+    }
+
+    /**
+     * 清理全部超级管理员用户的菜单缓存，确保新增/变更/删除菜单后超管侧边栏实时生效
+     */
+    private void clearSuperAdminMenuCaches() {
+        List<Long> superAdminIds = userRepository.findIdsByRoleCode(ElConstant.SUPER_ADMIN_ROLE);
+        if (CollUtil.isNotEmpty(superAdminIds)) {
+            redisUtils.delByKeys(CacheKey.MENU_USER, new HashSet<>(superAdminIds));
+        }
+    }
+
     private void updateSubCnt(Long menuId){
         if(menuId != null){
             int count = menuRepository.countByPid(menuId);
@@ -386,6 +422,7 @@ public class MenuServiceImpl implements MenuService {
         // 清除 Role 缓存
         List<Role> roles = roleService.findInMenuId(Collections.singletonList(id));
         redisUtils.delByKeys(CacheKey.ROLE_ID, roles.stream().map(Role::getId).collect(Collectors.toSet()));
+        clearSuperAdminMenuCaches();
     }
 
     /**
