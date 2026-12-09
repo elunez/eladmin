@@ -111,7 +111,7 @@ public class UserServiceImpl implements UserService {
     @Override
     public PageResult<UserDto> queryAll(UserQueryCriteria criteria, Pageable pageable) {
         Page<User> page = userRepository.findAll((root, criteriaQuery, criteriaBuilder) -> QueryHelp.getPredicate(root, criteria, criteriaBuilder), pageable);
-        return PageUtil.toPage(page.map(userMapper::toDto));
+        return PageUtil.toPage(page.map(user -> sanitizeUserDto(userMapper.toDto(user))));
     }
 
     /**
@@ -123,7 +123,27 @@ public class UserServiceImpl implements UserService {
     @Override
     public List<UserDto> queryAll(UserQueryCriteria criteria) {
         List<User> users = userRepository.findAll((root, criteriaQuery, criteriaBuilder) -> QueryHelp.getPredicate(root, criteria, criteriaBuilder));
-        return userMapper.toDto(users);
+        List<UserDto> dtos = userMapper.toDto(users);
+        if (dtos != null) {
+            for (UserDto dto : dtos) {
+                sanitizeUserDto(dto);
+            }
+        }
+        return dtos;
+    }
+
+    /**
+     * 清理用户列表与导出响应中的敏感字段（不影响登录缓存与改密路径）
+     *
+     * @param dto 用户 DTO
+     * @return 脱敏后的用户 DTO
+     */
+    private UserDto sanitizeUserDto(UserDto dto) {
+        if (dto != null) {
+            dto.setPassword(null);
+            dto.setAvatarPath(null);
+        }
+        return dto;
     }
 
     /**

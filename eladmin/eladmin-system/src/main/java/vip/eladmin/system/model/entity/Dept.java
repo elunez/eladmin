@@ -19,6 +19,7 @@ import com.alibaba.fastjson2.annotation.JSONField;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.BatchSize;
 import vip.eladmin.common.base.BaseEntity;
 import javax.persistence.*;
 import javax.validation.constraints.NotBlank;
@@ -32,6 +33,7 @@ import java.util.Set;
 * @date 2019-03-25
 */
 @Entity
+@BatchSize(size = 50)
 @Getter
 @Setter
 @Table(name="sys_dept")

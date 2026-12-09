@@ -54,12 +54,12 @@ public class DeptDto extends BaseDTO implements Serializable {
 
     @ApiModelProperty(value = "是否有子节点")
     public Boolean getHasChildren() {
-        return subCount > 0;
+        return subCount == null ? null : subCount > 0;
     }
 
     @ApiModelProperty(value = "是否为叶子")
     public Boolean getLeaf() {
-        return subCount <= 0;
+        return subCount == null ? null : subCount <= 0;
     }
 
     @ApiModelProperty(value = "部门全名")
