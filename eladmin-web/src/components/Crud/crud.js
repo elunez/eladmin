@@ -173,6 +173,7 @@ function CRUD(options) {
       crud.status.add = CRUD.STATUS.PREPARED
       callVmHook(crud, CRUD.HOOK.afterToAdd, crud.form)
       callVmHook(crud, CRUD.HOOK.afterToCU, crud.form)
+      crud.clearFormValidate()
     },
     /**
      * 启动编辑
@@ -187,6 +188,7 @@ function CRUD(options) {
       crud.getDataStatus(crud.getDataId(data)).edit = CRUD.STATUS.PREPARED
       callVmHook(crud, CRUD.HOOK.afterToEdit, crud.form)
       callVmHook(crud, CRUD.HOOK.afterToCU, crud.form)
+      crud.clearFormValidate()
     },
     /**
      * 启动删除
@@ -233,9 +235,7 @@ function CRUD(options) {
         callVmHook(crud, CRUD.HOOK.afterEditCancel, crud.form)
       }
       // 清除表单验证
-      if (crud.findVM('form').$refs['form']) {
-        crud.findVM('form').$refs['form'].clearValidate()
-      }
+      crud.clearFormValidate()
     },
     /**
      * 提交新增/编辑
@@ -432,9 +432,24 @@ function CRUD(options) {
         }
       }
       // add by ghl 2020-10-04  页面重复添加信息时，下拉框的校验会存在，需要找工取消
-      if (crud.findVM('form').$refs['form']) {
-        crud.findVM('form').$refs['form'].clearValidate()
+      crud.clearFormValidate()
+    },
+    /**
+     * 清理表单校验状态（同步 + nextTick，避免重置或钩子修改绑定值后异步触发的 change 校验残留在弹窗上）
+     */
+    clearFormValidate() {
+      const formVM = crud.findVM('form')
+      if (!formVM) {
+        return
       }
+      if (formVM.$refs['form']) {
+        formVM.$refs['form'].clearValidate()
+      }
+      formVM.$nextTick(() => {
+        if (formVM.$refs['form']) {
+          formVM.$refs['form'].clearValidate()
+        }
+      })
     },
     /**
      * 重置数据状态
