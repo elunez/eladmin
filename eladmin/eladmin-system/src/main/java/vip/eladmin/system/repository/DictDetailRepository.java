@@ -18,7 +18,9 @@ package vip.eladmin.system.repository;
 import vip.eladmin.system.model.entity.DictDetail;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Query;
 import java.util.List;
+import java.util.Set;
 
 /**
 * @author Zheng Jie
@@ -40,4 +42,22 @@ public interface DictDetailRepository extends JpaRepository<DictDetail, Long>, J
      * @return 字典详情
      */
     DictDetail findByDictIdAndValue(Long dictId, String value);
+
+    /**
+     * 批量统计多个字典下的字典项数量（[dictId, detailCount]，用于字典列表轻量展示）
+     *
+     * @param dictIds 字典 ID 集合
+     * @return 字典 ID 与字典项数量二元组列表
+     */
+    @Query("SELECT d.dict.id, COUNT(d.id) FROM DictDetail d WHERE d.dict.id IN ?1 GROUP BY d.dict.id")
+    List<Object[]> countByDictIds(Set<Long> dictIds);
+
+    /**
+     * 按字典 ID 集合批量查询字典详情（导出用，预抓取所属字典避免 N+1）
+     *
+     * @param dictIds 字典 ID 集合
+     * @return 排序后的字典详情列表
+     */
+    @Query("SELECT d FROM DictDetail d JOIN FETCH d.dict WHERE d.dict.id IN ?1 ORDER BY d.dict.id ASC, d.dictSort ASC, d.id ASC")
+    List<DictDetail> findByDictIds(Set<Long> dictIds);
 }

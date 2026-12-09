@@ -51,72 +51,33 @@
     >
       <el-table-column type="selection" width="48" />
       <el-table-column type="index" :index="crud.getRowIndex" label="序号" width="72" />
-      <el-table-column :show-overflow-tooltip="true" prop="name" min-width="135" label="字典编码">
+      <el-table-column :show-overflow-tooltip="true" prop="name" min-width="180" label="字典编码">
         <template slot-scope="scope">
           <span class="dict-code-link" @click="openDetailDrawer(scope.row)">
             {{ scope.row.name }}
           </span>
         </template>
       </el-table-column>
-      <el-table-column :show-overflow-tooltip="true" prop="description" min-width="110" label="字典名称">
+      <el-table-column :show-overflow-tooltip="true" prop="description" min-width="160" label="字典名称">
         <template slot-scope="scope">
           {{ scope.row.description || '-' }}
         </template>
       </el-table-column>
-      <el-table-column min-width="340" label="字典项预览">
+      <el-table-column min-width="110" label="字典项">
         <template slot-scope="scope">
-          <el-popover
-            placement="top-start"
-            width="340"
-            trigger="hover"
-            :open-delay="180"
-            :disabled="getDetails(scope.row).length <= maxPreviewCount"
+          <span
+            :class="getDetailCount(scope.row) > 0 ? 'dict-count-link' : 'dict-count-empty'"
+            @click="openDetailDrawer(scope.row)"
           >
-            <div class="dict-popover-content">
-              <div class="dict-popover-header">
-                <span class="dict-popover-title">{{ scope.row.description || scope.row.name }}</span>
-                <span class="dict-popover-count">共 {{ getDetails(scope.row).length }} 项</span>
-              </div>
-              <div class="dict-popover-tags">
-                <el-tag
-                  v-for="item in getDetails(scope.row)"
-                  :key="item.id || item.value"
-                  size="mini"
-                  :type="resolveTagType(item.tagType)"
-                  :effect="item.tagType ? 'light' : 'plain'"
-                  :class="['dict-popover-tag', { 'is-disabled-tag': item.enabled === false }]"
-                >
-                  {{ item.label }}
-                </el-tag>
-              </div>
-              <div class="dict-popover-tip">点击预览区可打开抽屉搜索与维护</div>
-            </div>
-            <div slot="reference" class="dict-preview-cell" @click="openDetailDrawer(scope.row)">
-              <template v-if="getDetails(scope.row).length > 0">
-                <el-tag
-                  v-for="item in getPreviewDetails(scope.row)"
-                  :key="item.id || item.value"
-                  size="mini"
-                  :type="resolveTagType(item.tagType)"
-                  :effect="item.tagType ? 'light' : 'plain'"
-                  :class="['dict-preview-tag', { 'is-disabled-tag': item.enabled === false }]"
-                >
-                  {{ item.label }}
-                </el-tag>
-                <span v-if="getDetails(scope.row).length > maxPreviewCount" class="dict-preview-more">
-                  +{{ getDetails(scope.row).length - maxPreviewCount }}
-                </span>
-              </template>
-              <span v-else class="dict-preview-empty">暂无字典项，点击配置</span>
-            </div>
-          </el-popover>
+            {{ getDetailCount(scope.row) }} 项
+          </span>
         </template>
       </el-table-column>
-      <el-table-column :show-overflow-tooltip="true" prop="createTime" width="180" label="创建日期" />
+      <el-table-column :show-overflow-tooltip="true" prop="createTime" min-width="190" label="创建日期" />
       <el-table-column
         v-if="checkPer(['admin','dict:list','dict:add','dict:edit','dict:del'])"
         label="操作"
-        width="210"
+        width="200"
         align="center"
         fixed="right"
       >
@@ -160,7 +121,7 @@ import pagination from '@crud/Pagination'
 import rrOperation from '@crud/RR.operation'
 import udOperation from '@crud/UD.operation'
 
-const defaultForm = { id: null, name: null, description: null, dictDetails: [] }
+const defaultForm = { id: null, name: null, description: null }
 
 export default {
   name: 'Dict',
@@ -173,7 +134,6 @@ export default {
   mixins: [presenter(), header(), form(defaultForm)],
   data() {
     return {
-      maxPreviewCount: 3,
       detailDrawerVisible: false,
       activeDict: null,
       rules: {
@@ -189,17 +149,11 @@ export default {
     }
   },
   methods: {
-    getDetails(row) {
-      return Array.isArray(row && row.dictDetails) ? row.dictDetails : []
-    },
-    getPreviewDetails(row) {
-      return this.getDetails(row).slice(0, this.maxPreviewCount)
-    },
-    resolveTagType(tagType) {
-      if (!tagType) {
-        return 'info'
+    getDetailCount(row) {
+      if (row && row.detailCount != null) {
+        return row.detailCount
       }
-      return tagType === 'primary' ? '' : tagType
+      return Array.isArray(row && row.dictDetails) ? row.dictDetails.length : 0
     },
     openDetailDrawer(row) {
       if (!row) {
@@ -214,10 +168,6 @@ export default {
     },
     handleDetailChanged() {
       this.crud.refresh()
-    },
-    // 编辑前将字典明细临时清空，避免操作日志入库数据过长
-    [CRUD.HOOK.beforeToEdit](crud, form) {
-      form.dictDetails = null
     },
     // 主表刷新后同步当前已打开抽屉的字典标题/编码
     [CRUD.HOOK.afterRefresh]() {
@@ -257,98 +207,23 @@ export default {
   }
 }
 
-.dict-preview-cell {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: nowrap;
-  gap: 6px;
-  max-width: 100%;
-  overflow: hidden;
+.dict-count-link {
   cursor: pointer;
-  min-height: 24px;
-  vertical-align: middle;
-}
-
-.dict-preview-tag {
-  margin: 0;
-  border-radius: 4px;
-  max-width: 120px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  flex-shrink: 0;
-
-  &.is-disabled-tag {
-    opacity: 0.55;
-    border-style: dashed;
-    text-decoration: line-through;
-  }
-}
-
-.dict-preview-more {
-  font-size: 12px;
   color: var(--theme-color, #1677ff);
-  background: var(--theme-color-light, #ecf5ff);
-  border-radius: 4px;
-  padding: 0 6px;
-  line-height: 20px;
-  flex-shrink: 0;
-  white-space: nowrap;
-}
+  border-bottom: 1px dashed currentColor;
+  padding-bottom: 1px;
+  transition: opacity 0.15s ease;
 
-.dict-popover-content {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.dict-popover-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.dict-popover-title {
-  font-size: 13px;
-  font-weight: 600;
-  color: #1f2937;
-}
-
-.dict-popover-count {
-  font-size: 12px;
-  color: #94a3b8;
-}
-
-.dict-popover-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  max-height: 180px;
-  overflow-y: auto;
-}
-
-.dict-popover-tag {
-  margin: 0;
-  border-radius: 4px;
-
-  &.is-disabled-tag {
-    opacity: 0.55;
-    border-style: dashed;
-    text-decoration: line-through;
+  &:hover {
+    opacity: 0.8;
   }
 }
 
-.dict-popover-tip {
-  font-size: 12px;
-  color: #94a3b8;
-  border-top: 1px solid #f0f2f5;
-  padding-top: 8px;
-}
-
-.dict-preview-empty {
+.dict-count-empty {
+  cursor: pointer;
   font-size: 12.5px;
   color: #94a3b8;
+  transition: color 0.15s ease;
 
   &:hover {
     color: var(--theme-color, #1677ff);

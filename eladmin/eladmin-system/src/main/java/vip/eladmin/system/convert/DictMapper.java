@@ -19,13 +19,21 @@ import vip.eladmin.common.base.BaseMapper;
 import vip.eladmin.system.model.entity.Dict;
 import vip.eladmin.system.model.resp.DictDto;
 import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
 import org.mapstruct.ReportingPolicy;
 
 /**
 * @author Zheng Jie
 * @date 2019-04-10
 */
-@Mapper(componentModel = "spring",unmappedTargetPolicy = ReportingPolicy.IGNORE)
+@Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.IGNORE)
 public interface DictMapper extends BaseMapper<DictDto, Dict> {
 
+    @Override
+    @Mapping(target = "dictDetails", ignore = true)
+    DictDto toDto(Dict entity);
+
+    @Override
+    @Mapping(target = "dictDetails", ignore = true)
+    Dict toEntity(DictDto dto);
 }

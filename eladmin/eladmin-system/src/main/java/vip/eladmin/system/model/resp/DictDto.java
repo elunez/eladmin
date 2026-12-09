@@ -36,6 +36,9 @@ public class DictDto extends BaseDTO implements Serializable {
     @ApiModelProperty(value = "字典详情")
     private List<DictDetailDto> dictDetails;
 
+    @ApiModelProperty(value = "字典项数量（列表展示用）")
+    private Integer detailCount;
+
     @ApiModelProperty(value = "名称")
     private String name;
 
