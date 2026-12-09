@@ -559,8 +559,10 @@ function CRUD(options) {
         if (!expanded) {
           return
         }
-        const lazyTreeNodeMap = table.store.states.lazyTreeNodeMap
-        row.children = lazyTreeNodeMap[crud.getDataId(row)]
+        if (table.lazy) {
+          const lazyTreeNodeMap = table.store.states.lazyTreeNodeMap
+          row.children = lazyTreeNodeMap[crud.getDataId(row)]
+        }
         if (row.children) {
           row.children.forEach(ele => {
             const id = crud.getDataId(ele)

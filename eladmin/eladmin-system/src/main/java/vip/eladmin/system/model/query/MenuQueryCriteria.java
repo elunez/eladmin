@@ -29,7 +29,7 @@ import java.util.List;
 public class MenuQueryCriteria {
 
     @ApiModelProperty(value = "模糊查询")
-    @Query(blurry = "title,component,permission")
+    @Query(blurry = "title,component,componentName,permission")
     private String blurry;
 
     @ApiModelProperty(value = "创建时间")
@@ -43,4 +43,8 @@ public class MenuQueryCriteria {
     @Query
     @ApiModelProperty(value = "PID")
     private Long pid;
+
+    @Query
+    @ApiModelProperty(value = "菜单类型")
+    private Integer type;
 }

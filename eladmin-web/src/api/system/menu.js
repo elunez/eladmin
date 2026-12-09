@@ -3,6 +3,14 @@
  */
 import request from '@/utils/request'
 
+/** 返回全部菜单树 */
+export function getMenusFullTree() {
+  return request({
+    url: 'api/menus/tree',
+    method: 'get'
+  })
+}
+
 /** 按父节点懒加载菜单树 */
 export function getMenusTree(pid) {
   return request({
@@ -73,4 +81,4 @@ export function edit(data) {
   })
 }
 
-export default { add, edit, del, getMenusTree, getMenuSuperior, getMenus, getChild }
+export default { add, edit, del, getMenusFullTree, getMenusTree, getMenuSuperior, getMenus, getChild }

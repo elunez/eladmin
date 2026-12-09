@@ -34,6 +34,7 @@ import vip.eladmin.system.model.entity.Menu;
 import vip.eladmin.system.model.entity.Role;
 import vip.eladmin.system.model.entity.User;
 import vip.eladmin.system.model.resp.AuthorityDto;
+import vip.eladmin.system.model.resp.MenuDto;
 import vip.eladmin.system.model.resp.UserDto;
 import vip.eladmin.system.repository.DeptRepository;
 import vip.eladmin.system.repository.MenuRepository;
@@ -179,6 +180,64 @@ class MenuControllerAuthorizationTest {
         assertEquals(2, authorities.size());
         assertEquals(ElConstant.ROLE_PREFIX + "dept_mgr", authorities.get(0).getAuthority());
         assertEquals("menu:list", authorities.get(1).getAuthority());
+    }
+
+    @Test
+    void rejectsMountingUnderButtonAndDowngradingParentToButton() {
+        Menu buttonParent = buildMenu(53L, "用户新增", "user:add", 2);
+        Menu childReq = buildMenu(null, "非法子项", "user:sub", 2);
+        childReq.setPid(53L);
+        when(menuRepository.findByTitle("非法子项")).thenReturn(null);
+        when(menuRepository.findById(53L)).thenReturn(Optional.of(buttonParent));
+
+        assertThrows(BadRequestException.class, () -> realMenuService.create(childReq));
+
+        Menu existingMenu = buildMenu(2L, "用户管理", "user:list", 1);
+        Menu toButtonReq = buildMenu(2L, "用户管理", "user:list", 2);
+        when(menuRepository.findById(2L)).thenReturn(Optional.of(existingMenu));
+        when(menuRepository.countByPid(2L)).thenReturn(3);
+
+        assertThrows(BadRequestException.class, () -> realMenuService.update(toButtonReq));
+    }
+
+    @Test
+    void normalizeButtonClearsRedundantFieldsAndBuildTreePreservesOrphanMatches() {
+        Menu buttonReq = buildMenu(null, " 测试按钮 ", " test:btn ", 2);
+        buttonReq.setIcon("user");
+        buttonReq.setPath("invalid-path");
+        buttonReq.setComponent("system/user/index");
+        buttonReq.setComponentName("User");
+        buttonReq.setIFrame(true);
+        buttonReq.setCache(true);
+        buttonReq.setHidden(true);
+        when(menuRepository.findByTitle("测试按钮")).thenReturn(null);
+
+        assertDoesNotThrow(() -> realMenuService.create(buttonReq));
+        assertNull(buttonReq.getIcon());
+        assertNull(buttonReq.getPath());
+        assertNull(buttonReq.getComponent());
+        assertNull(buttonReq.getComponentName());
+        assertEquals("test:btn", buttonReq.getPermission());
+        assertFalse(buttonReq.getIFrame());
+        assertFalse(buttonReq.getCache());
+        assertFalse(buttonReq.getHidden());
+
+        MenuDto rootDir = new MenuDto();
+        rootDir.setId(1L);
+        rootDir.setTitle("系统管理");
+        rootDir.setType(0);
+
+        MenuDto orphanBtn = new MenuDto();
+        orphanBtn.setId(53L);
+        orphanBtn.setPid(99L);
+        orphanBtn.setTitle("新增用户");
+        orphanBtn.setPermission("user:add");
+        orphanBtn.setType(2);
+
+        List<MenuDto> tree = realMenuService.buildTree(Arrays.asList(rootDir, orphanBtn));
+        assertEquals(2, tree.size());
+        assertEquals(1L, tree.get(0).getId());
+        assertEquals(53L, tree.get(1).getId());
     }
 
     private User buildUser(Long id, String username, boolean isAdmin) {

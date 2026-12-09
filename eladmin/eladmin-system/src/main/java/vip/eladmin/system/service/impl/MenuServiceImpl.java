@@ -138,7 +138,7 @@ public class MenuServiceImpl implements MenuService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void create(Menu resources) {
-        validatePermission(resources.getPermission());
+        normalizeMenuFields(resources);
         if(menuRepository.findByTitle(resources.getTitle()) != null){
             throw new EntityExistException(Menu.class,"title",resources.getTitle());
         }
@@ -147,17 +147,10 @@ public class MenuServiceImpl implements MenuService {
                 throw new EntityExistException(Menu.class,"componentName",resources.getComponentName());
             }
         }
-        if (Long.valueOf(0L).equals(resources.getPid())) {
-            resources.setPid(null);
-        }
-        if(resources.getIFrame()){
-            if (!(resources.getPath().toLowerCase().startsWith(HTTP_PRE)||resources.getPath().toLowerCase().startsWith(HTTPS_PRE))) {
-                throw new BadRequestException(BAD_REQUEST);
-            }
-        }
-        menuRepository.save(resources);
+        validateParentAndHierarchy(resources, null);
         // 计算子节点数目
         resources.setSubCount(0);
+        menuRepository.save(resources);
         // 更新父节点菜单数目
         updateSubCnt(resources.getPid());
         clearSuperAdminMenuCaches();
@@ -169,23 +162,14 @@ public class MenuServiceImpl implements MenuService {
         if(resources.getId().equals(resources.getPid())) {
             throw new BadRequestException("上级不能为自己");
         }
-        validatePermission(resources.getPermission());
+        normalizeMenuFields(resources);
         Menu menu = menuRepository.findById(resources.getId()).orElseGet(Menu::new);
         ValidationUtil.isNull(menu.getId(),"Permission","id",resources.getId());
+        validateParentAndHierarchy(resources, menu);
 
-        if(resources.getIFrame()){
-            if (!(resources.getPath().toLowerCase().startsWith(HTTP_PRE)||resources.getPath().toLowerCase().startsWith(HTTPS_PRE))) {
-                throw new BadRequestException(BAD_REQUEST);
-            }
-        }
         Menu menu1 = menuRepository.findByTitle(resources.getTitle());
-
         if(menu1 != null && !menu1.getId().equals(menu.getId())){
             throw new EntityExistException(Menu.class,"title",resources.getTitle());
-        }
-
-        if (Long.valueOf(0L).equals(resources.getPid())) {
-            resources.setPid(null);
         }
 
         Long parentId = resources.getPid();
@@ -285,24 +269,31 @@ public class MenuServiceImpl implements MenuService {
 
     @Override
     public List<MenuDto> buildTree(List<MenuDto> menuDtos) {
-        List<MenuDto> trees = new ArrayList<>();
-        Set<Long> ids = new HashSet<>();
+        if (CollUtil.isEmpty(menuDtos)) {
+            return Collections.emptyList();
+        }
+        Map<Long, MenuDto> nodeMap = new LinkedHashMap<>(menuDtos.size());
         for (MenuDto menuDTO : menuDtos) {
-            if (menuDTO.getPid() == null) {
-                trees.add(menuDTO);
-            }
-            for (MenuDto it : menuDtos) {
-                if (menuDTO.getId().equals(it.getPid())) {
-                    if (menuDTO.getChildren() == null) {
-                        menuDTO.setChildren(new ArrayList<>());
-                    }
-                    menuDTO.getChildren().add(it);
-                    ids.add(it.getId());
-                }
+            if (menuDTO != null && menuDTO.getId() != null) {
+                menuDTO.setChildren(null);
+                nodeMap.put(menuDTO.getId(), menuDTO);
             }
         }
-        if(trees.isEmpty()){
-            trees = menuDtos.stream().filter(s -> !ids.contains(s.getId())).collect(Collectors.toList());
+        List<MenuDto> trees = new ArrayList<>();
+        for (MenuDto menuDTO : menuDtos) {
+            if (menuDTO == null) {
+                continue;
+            }
+            Long pid = menuDTO.getPid();
+            MenuDto parent = pid == null ? null : nodeMap.get(pid);
+            if (parent != null && !Objects.equals(parent.getId(), menuDTO.getId())) {
+                if (parent.getChildren() == null) {
+                    parent.setChildren(new ArrayList<>());
+                }
+                parent.getChildren().add(menuDTO);
+            } else {
+                trees.add(menuDTO);
+            }
         }
         return trees;
     }
@@ -373,6 +364,96 @@ public class MenuServiceImpl implements MenuService {
             list.add(vo);
         }
         ExcelUtil.exportExcel(list, MenuExportVo.class, response);
+    }
+
+    /**
+     * 规范化菜单类型、空白及隐藏字段并校验外链格式与权限标识
+     *
+     * @param resources 待保存的菜单对象
+     */
+    private void normalizeMenuFields(Menu resources) {
+        if (resources.getType() == null) {
+            resources.setType(0);
+        }
+        int type = resources.getType();
+        if (type != 0 && type != 1 && type != 2) {
+            throw new BadRequestException("不支持的菜单类型");
+        }
+        if (Long.valueOf(0L).equals(resources.getPid())) {
+            resources.setPid(null);
+        }
+        resources.setTitle(trimToNull(resources.getTitle()));
+        resources.setPath(trimToNull(resources.getPath()));
+        resources.setComponent(trimToNull(resources.getComponent()));
+        resources.setComponentName(trimToNull(resources.getComponentName()));
+        resources.setPermission(trimToNull(resources.getPermission()));
+        resources.setIcon(trimToNull(resources.getIcon()));
+
+        if (type == 2) {
+            resources.setIcon(null);
+            resources.setPath(null);
+            resources.setComponent(null);
+            resources.setComponentName(null);
+            resources.setIFrame(false);
+            resources.setCache(false);
+            resources.setHidden(false);
+        } else {
+            boolean iFrame = Boolean.TRUE.equals(resources.getIFrame());
+            resources.setIFrame(iFrame);
+            resources.setHidden(Boolean.TRUE.equals(resources.getHidden()));
+            if (type == 0) {
+                resources.setPermission(null);
+                resources.setComponent(null);
+                resources.setComponentName(null);
+                resources.setCache(false);
+            } else {
+                resources.setCache(Boolean.TRUE.equals(resources.getCache()));
+                if (iFrame) {
+                    resources.setPermission(null);
+                    resources.setComponent(null);
+                    resources.setComponentName(null);
+                    resources.setCache(false);
+                }
+            }
+            if (iFrame) {
+                String path = resources.getPath();
+                if (StringUtils.isBlank(path)
+                        || !(path.toLowerCase(Locale.ROOT).startsWith(HTTP_PRE)
+                        || path.toLowerCase(Locale.ROOT).startsWith(HTTPS_PRE))) {
+                    throw new BadRequestException(BAD_REQUEST);
+                }
+            }
+        }
+        validatePermission(resources.getPermission());
+    }
+
+    /**
+     * 校验父节点存在性与层级合法性（禁止在按钮下挂载节点，且含子节点时禁止改设为按钮）
+     *
+     * @param resources 本次提交的菜单参数
+     * @param existing  已存在的菜单记录（新增时为 null）
+     */
+    private void validateParentAndHierarchy(Menu resources, Menu existing) {
+        if (resources.getPid() != null) {
+            Menu parent = menuRepository.findById(resources.getPid()).orElse(null);
+            if (parent == null) {
+                throw new BadRequestException("上级菜单不存在");
+            }
+            if (Integer.valueOf(2).equals(parent.getType())) {
+                throw new BadRequestException("按钮类型下不能挂载子菜单或按钮");
+            }
+        }
+        if (existing != null && Integer.valueOf(2).equals(resources.getType())
+                && menuRepository.countByPid(existing.getId()) > 0) {
+            throw new BadRequestException("存在下级菜单，不能修改为按钮类型");
+        }
+    }
+
+    private String trimToNull(String value) {
+        if (StringUtils.isBlank(value)) {
+            return null;
+        }
+        return value.trim();
     }
 
     /**

@@ -70,6 +70,14 @@ public class MenuController {
         return new ResponseEntity<>(menuService.buildMenus(menus),HttpStatus.OK);
     }
 
+    @ApiOperation("返回全部菜单树")
+    @GetMapping(value = "/tree")
+    @PreAuthorize("@el.check('menu:list','roles:list')")
+    public ResponseEntity<List<MenuDto>> queryMenuTree() throws Exception {
+        List<MenuDto> menuDtoList = menuService.queryAll(new MenuQueryCriteria(), false);
+        return new ResponseEntity<>(menuService.buildTree(menuDtoList), HttpStatus.OK);
+    }
+
     @ApiOperation("返回全部的菜单")
     @GetMapping(value = "/lazy")
     @PreAuthorize("@el.check('menu:list','roles:list')")
@@ -83,7 +91,10 @@ public class MenuController {
     public ResponseEntity<Object> childMenu(@RequestParam Long id){
         Set<Menu> menuSet = new HashSet<>();
         List<MenuDto> menuList = menuService.getMenus(id);
-        menuSet.add(menuService.findOne(id));
+        Menu current = menuService.findOne(id);
+        if (current != null && current.getId() != null) {
+            menuSet.add(current);
+        }
         menuSet = menuService.getChildMenus(menuMapper.toEntity(menuList), menuSet);
         Set<Long> ids = menuSet.stream().map(Menu::getId).collect(Collectors.toSet());
         return new ResponseEntity<>(ids,HttpStatus.OK);
@@ -93,8 +104,12 @@ public class MenuController {
     @ApiOperation("查询菜单")
     @PreAuthorize("@el.check('menu:list')")
     public ResponseEntity<PageResult<MenuDto>> queryMenu(MenuQueryCriteria criteria) throws Exception {
-        List<MenuDto> menuDtoList = menuService.queryAll(criteria, true);
-        return new ResponseEntity<>(PageUtil.toPage(menuDtoList, menuDtoList.size()),HttpStatus.OK);
+        List<MenuDto> menuDtoList = menuService.queryAll(criteria, false);
+        if (criteria.getPid() != null) {
+            return new ResponseEntity<>(PageUtil.toPage(menuDtoList, menuDtoList.size()), HttpStatus.OK);
+        }
+        List<MenuDto> treeList = menuService.buildTree(menuDtoList);
+        return new ResponseEntity<>(PageUtil.toPage(treeList, treeList.size()), HttpStatus.OK);
     }
 
     @ApiOperation("查询菜单:根据ID获取同级与上级数据")
@@ -154,11 +169,16 @@ public class MenuController {
         }
         Set<Menu> menuSet = new HashSet<>();
         for (Long id : ids) {
-            List<MenuDto> menuList = menuService.getMenus(id);
-            menuSet.add(menuService.findOne(id));
-            menuSet = menuService.getChildMenus(menuMapper.toEntity(menuList), menuSet);
+            Menu current = menuService.findOne(id);
+            if (current != null && current.getId() != null) {
+                List<MenuDto> menuList = menuService.getMenus(id);
+                menuSet.add(current);
+                menuSet = menuService.getChildMenus(menuMapper.toEntity(menuList), menuSet);
+            }
         }
-        menuService.delete(menuSet);
+        if (!menuSet.isEmpty()) {
+            menuService.delete(menuSet);
+        }
         return new ResponseEntity<>(HttpStatus.OK);
     }
 }

@@ -80,12 +80,12 @@ public class MenuDto extends BaseDTO implements Serializable {
 
     @ApiModelProperty(value = "是否存在子节点")
     public Boolean getHasChildren() {
-        return subCount > 0;
+        return subCount == null ? null : subCount > 0;
     }
 
     @ApiModelProperty(value = "是否叶子节点")
     public Boolean getLeaf() {
-        return subCount <= 0;
+        return subCount == null ? null : subCount <= 0;
     }
 
     @ApiModelProperty(value = "标题")
