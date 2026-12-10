@@ -2,10 +2,6 @@
 const baseUrl = process.env.VUE_APP_BASE_API === '/' ? '' : process.env.VUE_APP_BASE_API
 const api = {
   state: {
-    // 部署包上传
-    deployUploadApi: baseUrl + '/api/deploy/upload',
-    // SQL 脚本上传
-    databaseUploadApi: baseUrl + '/api/database/upload',
     // 图片上传
     imagesUploadApi: baseUrl + '/api/localStorage/pictures',
     // 修改头像

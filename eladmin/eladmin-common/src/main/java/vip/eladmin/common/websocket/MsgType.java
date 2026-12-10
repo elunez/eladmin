@@ -13,30 +13,19 @@
  *  See the License for the specific language governing permissions and
  *  limitations under the License.
  */
-package vip.eladmin.maint.model.query;
-
-import io.swagger.annotations.ApiModelProperty;
-import lombok.Data;
-import vip.eladmin.common.annotation.Query;
-import java.sql.Timestamp;
-import java.util.List;
+package vip.eladmin.common.websocket;
 
 /**
-* @author zhanghouying
-* @date 2019-08-24
-*/
-@Data
-public class DeployHistoryQueryCriteria{
-
-	@ApiModelProperty(value = "模糊查询")
-	@Query(blurry = "appName,ip,deployUser")
-	private String blurry;
-
-	@Query
-	@ApiModelProperty(value = "部署编号")
-	private Long deployId;
-
-	@ApiModelProperty(value = "部署时间")
-	@Query(type = Query.Type.BETWEEN)
-	private List<Timestamp> deployDate;
+ * @author ZhangHouYing
+ * @date 2019-08-10 9:56
+ */
+public enum MsgType {
+	/** 连接 */
+	CONNECT,
+	/** 关闭 */
+	CLOSE,
+	/** 信息 */
+	INFO,
+	/** 错误 */
+	ERROR
 }

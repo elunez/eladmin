@@ -13,7 +13,7 @@
  *  See the License for the specific language governing permissions and
  *  limitations under the License.
  */
-package vip.eladmin.maint.websocket;
+package vip.eladmin.common.websocket;
 
 import com.alibaba.fastjson2.JSON;
 import lombok.extern.slf4j.Slf4j;
@@ -31,7 +31,7 @@ import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArraySet;
 
 /**
- * 运维部署实时消息推送 WebSocket 服务端点
+ * 通用实时消息推送 WebSocket 服务端点
  *
  * @author ZhangHouYing
  * @date 2019-08-10 15:46

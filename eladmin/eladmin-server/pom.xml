@@ -30,10 +30,6 @@
         </dependency>
         <dependency>
             <groupId>vip.eladmin</groupId>
-            <artifactId>eladmin-maint</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>vip.eladmin</groupId>
             <artifactId>eladmin-tools</artifactId>
         </dependency>
 

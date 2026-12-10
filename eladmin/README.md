@@ -58,16 +58,6 @@ public QuartzTaskRegistration reportTaskRun(ReportTask task) {
 
 升级后，请在「工具管理 → 邮件管理」重新填写并保存 SMTP 密码或授权码。旧 DES 凭据不会迁移。保存后，数据库使用新密钥加密凭据，查询配置时只返回非敏感字段。凭据保存成功后，修改其他配置时可以留空密码栏。更换密钥后需要再次填写并保存 SMTP 密码。
 
-## 数据库运维连接目标
-
-数据库运维只支持 MySQL 和 P6Spy 包装的 MySQL 地址，不支持 DNS SRV。新增、修改、测试连接和执行 SQL 脚本都需要目标命中允许列表。开发环境（`application-dev.yml`）默认仅允许本机 `127.0.0.1:3306` 和 `localhost:3306`；生产环境（`application-prod.yml`）默认留空禁用，升级前请通过环境变量 `JDBC_MAINTENANCE_ALLOWED_TARGETS`（对应 `maintenance.jdbc.allowed-targets`）设置允许列表，多个规则用逗号分隔。系统自身的数据源仍使用原配置。
-
-- IP 或网段加端口，例如 `192.168.10.20:3306`、`192.168.10.0/24:3306`；IPv6 地址使用方括号，例如 `[fd00::20]:3306`、`[fd00::]/64:3306`。
-- 域名加端口，例如 `db.internal:3306`、`rm-xxx.mysql.rds.aliyuncs.com:3306`。负载均衡、容灾和主从连接使用到的每个主机和端口都需要配置。
-- 建立 TCP 连接前会自动校验实际解析出的 IP，拒绝未指定地址、链路本地地址（含云元数据地址）、组播地址，以及非 `localhost` 域名解析到的回环地址。
-
-已保存的 JDBC 地址可继续使用，连接前会按当前配置重新校验。使用回环地址访问本机数据库时，单独登记对应地址和端口即可。
-
 ## 模块
 
 | 模块 | 用途 |
@@ -77,5 +67,4 @@ public QuartzTaskRegistration reportTaskRun(ReportTask task) {
 | `eladmin-system` | 系统核心（认证、用户、角色、菜单、部门、岗位、字典与操作日志） |
 | `eladmin-modules/eladmin-gen` | 前后端 CRUD 代码生成 |
 | `eladmin-modules/eladmin-quartz` | 定时任务调度与执行日志 |
-| `eladmin-modules/eladmin-maint` | 应用与服务器运维部署 |
 | `eladmin-modules/eladmin-tools` | 邮件、本地/S3 存储和支付宝 |

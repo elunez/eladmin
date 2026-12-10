@@ -84,11 +84,6 @@
             </dependency>
             <dependency>
                 <groupId>vip.eladmin</groupId>
-                <artifactId>eladmin-maint</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>vip.eladmin</groupId>
                 <artifactId>eladmin-tools</artifactId>
                 <version>${project.version}</version>
             </dependency>
