@@ -96,14 +96,24 @@
         </template>
       </el-table-column>
       <el-table-column :show-overflow-tooltip="true" prop="createTime" min-width="165" label="创建日期" />
-      <el-table-column v-if="checkPer(['admin','dept:edit','dept:del'])" label="操作" width="134" align="center" fixed="right">
+      <el-table-column v-if="checkPer(['admin','dept:add','dept:edit','dept:del'])" label="操作" width="216" align="center" fixed="right">
         <template slot-scope="scope">
-          <udOperation
-            :data="scope.row"
-            :permission="permission"
-            :disabled-dle="scope.row.id === 1"
-            msg="确定删除吗,如果存在下级节点则一并删除，此操作不能撤销！"
-          />
+          <div class="dept-row-actions">
+            <el-button
+              v-permission="permission.add"
+              size="mini"
+              type="text"
+              icon="el-icon-plus"
+              class="dept-add-child-btn"
+              @click.stop="handleAddChild(scope.row)"
+            >新增下级</el-button>
+            <udOperation
+              :data="scope.row"
+              :permission="permission"
+              :disabled-dle="scope.row.id === 1"
+              msg="确定删除吗,如果存在下级节点则一并删除，此操作不能撤销！"
+            />
+          </div>
         </template>
       </el-table-column>
     </el-table>
@@ -135,6 +145,8 @@ export default {
     return {
       depts: [],
       parentLocked: false,
+      pendingParentId: null,
+      deptTreeRequestSeq: 0,
       rules: {
         name: [
           { required: true, message: '请输入名称', trigger: 'blur' }
@@ -163,10 +175,20 @@ export default {
         })
       }, 100)
     },
+    handleAddChild(row) {
+      this.pendingParentId = row.id
+      this.crud.toAdd()
+    },
     // 新增与编辑前做的操作
     [CRUD.HOOK.afterToCU](crud, form) {
       this.parentLocked = false
-      if (form.pid !== null) {
+      this.depts = []
+      const pendingParentId = this.pendingParentId
+      this.pendingParentId = null
+      if (form.id == null && pendingParentId != null) {
+        form.isTop = '0'
+        form.pid = pendingParentId
+      } else if (form.pid !== null) {
         form.isTop = '0'
       } else if (form.id !== null) {
         form.isTop = '1'
@@ -174,18 +196,44 @@ export default {
       form.enabled = `${form.enabled}`
       if (form.id != null) {
         this.getSupDepts(form.id, form.pid)
+      } else if (pendingParentId != null) {
+        this.getAddChildDepts(pendingParentId)
       } else {
         this.getDepts()
       }
+      this.$nextTick(() => {
+        if (this.$refs.form) {
+          this.$refs.form.clearValidate()
+        }
+      })
+    },
+    [CRUD.HOOK.afterAddCancel]() {
+      this.pendingParentId = null
+      this.parentLocked = false
+    },
+    [CRUD.HOOK.afterEditCancel]() {
+      this.pendingParentId = null
+      this.parentLocked = false
     },
     getSupDepts(id, pid) {
+      const requestSeq = ++this.deptTreeRequestSeq
       crudDept.getDeptSuperior(id, true, 'dept:edit').then(res => {
+        if (requestSeq !== this.deptTreeRequestSeq) return
         const data = res.content
         this.buildDepts(data)
         this.depts = data
         if (pid !== null && pid !== undefined && !this.containsDeptNode(data, pid)) {
           this.parentLocked = true
         }
+      })
+    },
+    getAddChildDepts(parentId) {
+      const requestSeq = ++this.deptTreeRequestSeq
+      crudDept.getDeptSuperior(parentId, false, 'dept:add').then(res => {
+        if (requestSeq !== this.deptTreeRequestSeq) return
+        const data = res.content
+        this.buildDepts(data)
+        this.depts = data
       })
     },
     containsDeptNode(list, targetId) {
@@ -209,7 +257,9 @@ export default {
       })
     },
     getDepts() {
+      const requestSeq = ++this.deptTreeRequestSeq
       crudDept.getDepts({ enabled: true, permission: 'dept:add' }).then(res => {
+        if (requestSeq !== this.deptTreeRequestSeq) return
         this.depts = res.content.map(function(obj) {
           if (obj.hasChildren) {
             obj.children = null
@@ -285,5 +335,19 @@ export default {
 <style rel="stylesheet/scss" lang="scss" scoped>
  ::v-deep .el-input-number .el-input__inner {
     text-align: left;
+  }
+
+  .dept-row-actions {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+
+  .dept-add-child-btn {
+    font-size: 13px;
+    padding: 2px 3px;
+    margin-left: 0;
   }
 </style>
