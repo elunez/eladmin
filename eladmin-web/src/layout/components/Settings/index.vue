@@ -320,7 +320,7 @@ export default {
       }
 
       &.thumb-dark .thumb-side {
-        background: #1b2231;
+        background: #243042;
       }
 
       &.thumb-light .thumb-side {
