@@ -31,7 +31,7 @@
         <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="顶级部门">
-              <el-radio-group v-model="form.isTop">
+              <el-radio-group v-model="form.isTop" :disabled="parentLocked">
                 <el-radio label="1">是</el-radio>
                 <el-radio label="0">否</el-radio>
               </el-radio-group>
@@ -44,7 +44,13 @@
           </el-col>
         </el-row>
         <el-form-item v-if="form.isTop === '0'" style="margin-bottom: 0;" label="上级部门" prop="pid">
+          <el-input
+            v-if="parentLocked"
+            value="当前上级超出可调整范围，保持原上级不变"
+            disabled
+          />
           <treeselect
+            v-else
             v-model="form.pid"
             :load-options="loadDepts"
             :options="depts"
@@ -128,6 +134,7 @@ export default {
   data() {
     return {
       depts: [],
+      parentLocked: false,
       rules: {
         name: [
           { required: true, message: '请输入名称', trigger: 'blur' }
@@ -158,6 +165,7 @@ export default {
     },
     // 新增与编辑前做的操作
     [CRUD.HOOK.afterToCU](crud, form) {
+      this.parentLocked = false
       if (form.pid !== null) {
         form.isTop = '0'
       } else if (form.id !== null) {
@@ -165,16 +173,29 @@ export default {
       }
       form.enabled = `${form.enabled}`
       if (form.id != null) {
-        this.getSupDepts(form.id)
+        this.getSupDepts(form.id, form.pid)
       } else {
         this.getDepts()
       }
     },
-    getSupDepts(id) {
-      crudDept.getDeptSuperior(id, true).then(res => {
+    getSupDepts(id, pid) {
+      crudDept.getDeptSuperior(id, true, 'dept:edit').then(res => {
         const data = res.content
         this.buildDepts(data)
         this.depts = data
+        if (pid !== null && pid !== undefined && !this.containsDeptNode(data, pid)) {
+          this.parentLocked = true
+        }
+      })
+    },
+    containsDeptNode(list, targetId) {
+      if (!Array.isArray(list) || targetId === null || targetId === undefined) {
+        return false
+      }
+      return list.some(item => {
+        if (!item) return false
+        if (item.id === targetId) return true
+        return this.containsDeptNode(item.children, targetId)
       })
     },
     buildDepts(depts) {
@@ -188,7 +209,7 @@ export default {
       })
     },
     getDepts() {
-      crudDept.getDepts({ enabled: true }).then(res => {
+      crudDept.getDepts({ enabled: true, permission: 'dept:add' }).then(res => {
         this.depts = res.content.map(function(obj) {
           if (obj.hasChildren) {
             obj.children = null
@@ -200,7 +221,8 @@ export default {
     // 获取弹窗内部门数据
     loadDepts({ action, parentNode, callback }) {
       if (action === LOAD_CHILDREN_OPTIONS) {
-        crudDept.getDepts({ enabled: true, pid: parentNode.id }).then(res => {
+        const permission = this.form.id != null ? 'dept:edit' : 'dept:add'
+        crudDept.getDepts({ enabled: true, pid: parentNode.id, permission }).then(res => {
           parentNode.children = res.content.map(function(obj) {
             if (obj.hasChildren) {
               obj.children = null
@@ -215,15 +237,25 @@ export default {
     },
     // 提交前的验证
     [CRUD.HOOK.afterValidateCU]() {
-      if (this.form.pid !== null && this.form.pid === this.form.id) {
-        this.$message({
-          message: '上级部门不能为空',
-          type: 'warning'
-        })
-        return false
-      }
-      if (this.form.isTop === '1') {
-        this.form.pid = null
+      if (!this.parentLocked) {
+        if (this.form.isTop === '1') {
+          this.form.pid = null
+        } else {
+          if (this.form.pid === null || this.form.pid === undefined) {
+            this.$message({
+              message: '请选择上级部门',
+              type: 'warning'
+            })
+            return false
+          }
+          if (this.form.pid === this.form.id) {
+            this.$message({
+              message: '上级部门不能为自己',
+              type: 'warning'
+            })
+            return false
+          }
+        }
       }
       return true
     },

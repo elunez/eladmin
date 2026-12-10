@@ -65,6 +65,13 @@ public interface DeptService {
     void delete(Set<DeptDto> deptDtos);
 
     /**
+     * 按部门 ID 集合校验数据权限与关联关系后级联删除部门
+     *
+     * @param ids 待删除的部门 ID 集合
+     */
+    void deleteByIds(Set<Long> ids);
+
+    /**
      * 根据PID查询
      * @param pid /
      * @return /

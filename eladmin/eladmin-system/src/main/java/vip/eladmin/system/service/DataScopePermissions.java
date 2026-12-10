@@ -30,6 +30,9 @@ public final class DataScopePermissions {
     public static final String USER_ASSIGN_ROLE = "user:assignRole";
     public static final String USER_RESET_PWD = "user:resetPwd";
     public static final String DEPT_LIST = "dept:list";
+    public static final String DEPT_ADD = "dept:add";
+    public static final String DEPT_EDIT = "dept:edit";
+    public static final String DEPT_DEL = "dept:del";
 
     private DataScopePermissions() {
     }
