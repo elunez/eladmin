@@ -188,7 +188,7 @@ public class DeptServiceImpl implements DeptService {
         Dept dept = redisUtils.get(key, Dept.class);
         if (dept == null) {
             dept = deptRepository.findById(id).orElseGet(Dept::new);
-            ValidationUtil.isNull(dept.getId(), "Dept", "id", id);
+            ValidationUtil.isNull(dept.getId(), "部门", "id", id);
             redisUtils.set(key, dept, 1, TimeUnit.DAYS);
         }
         return deptMapper.toDto(dept);
@@ -267,7 +267,7 @@ public class DeptServiceImpl implements DeptService {
             throw new BadRequestException("无权修改数据范围外的部门");
         }
         Dept dept = deptRepository.findById(resources.getId()).orElseGet(Dept::new);
-        ValidationUtil.isNull(dept.getId(), "Dept", "id", resources.getId());
+        ValidationUtil.isNull(dept.getId(), "部门", "id", resources.getId());
         Long oldPid = dept.getPid();
         Long newPid = resources.getPid();
         if (newPid != null && dept.getId().equals(newPid)) {

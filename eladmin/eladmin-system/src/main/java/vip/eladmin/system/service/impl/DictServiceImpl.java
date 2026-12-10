@@ -80,7 +80,7 @@ public class DictServiceImpl implements DictService {
     public void create(Dict resources) {
         String name = normalizeName(resources.getName());
         if (dictRepository.findByName(name) != null) {
-            throw new EntityExistException(Dict.class, "name", name);
+            throw new EntityExistException("字典编码 [" + name + "] 已存在");
         }
         resources.setName(name);
         dictRepository.save(resources);
@@ -91,12 +91,12 @@ public class DictServiceImpl implements DictService {
     @Transactional(rollbackFor = Exception.class)
     public void update(Dict resources) {
         Dict dict = dictRepository.findById(resources.getId()).orElseGet(Dict::new);
-        ValidationUtil.isNull(dict.getId(), "Dict", "id", resources.getId());
+        ValidationUtil.isNull(dict.getId(), "字典", "id", resources.getId());
         String oldName = dict.getName();
         String newName = normalizeName(resources.getName());
         Dict existing = dictRepository.findByName(newName);
         if (existing != null && !existing.getId().equals(dict.getId())) {
-            throw new EntityExistException(Dict.class, "name", newName);
+            throw new EntityExistException("字典编码 [" + newName + "] 已存在");
         }
         dict.setName(newName);
         dict.setDescription(resources.getDescription());

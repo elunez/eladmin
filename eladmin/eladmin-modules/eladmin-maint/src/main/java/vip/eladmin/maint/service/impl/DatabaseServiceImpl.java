@@ -70,7 +70,7 @@ public class DatabaseServiceImpl implements DatabaseService {
     @Override
     public DatabaseDto findById(String id) {
         Database database = databaseRepository.findById(id).orElseGet(Database::new);
-        ValidationUtil.isNull(database.getId(),"Database","id",id);
+        ValidationUtil.isNull(database.getId(),"数据库配置","id",id);
         return databaseMapper.toDto(database);
     }
 

@@ -63,7 +63,7 @@ public class DeployHistoryServiceImpl implements DeployHistoryService {
     @Override
     public DeployHistoryDto findById(String id) {
         DeployHistory deployhistory = deployhistoryRepository.findById(id).orElseGet(DeployHistory::new);
-        ValidationUtil.isNull(deployhistory.getId(),"DeployHistory","id",id);
+        ValidationUtil.isNull(deployhistory.getId(),"部署历史","id",id);
         return deployhistoryMapper.toDto(deployhistory);
     }
 

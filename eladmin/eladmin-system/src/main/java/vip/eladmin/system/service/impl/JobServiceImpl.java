@@ -75,7 +75,7 @@ public class JobServiceImpl implements JobService {
         Job job = redisUtils.get(key, Job.class);
         if(job == null){
             job = jobRepository.findById(id).orElseGet(Job::new);
-            ValidationUtil.isNull(job.getId(),"Job","id",id);
+            ValidationUtil.isNull(job.getId(),"岗位","id",id);
             redisUtils.set(key, job, 1, TimeUnit.DAYS);
         }
         return jobMapper.toDto(job);
@@ -86,7 +86,7 @@ public class JobServiceImpl implements JobService {
     public void create(Job resources) {
         Job job = jobRepository.findByName(resources.getName());
         if(job != null){
-            throw new EntityExistException(Job.class,"name",resources.getName());
+            throw new EntityExistException("岗位名称 [" + resources.getName() + "] 已存在");
         }
         if ("".equals(resources.getJobCode())) {
             resources.setJobCode(null);
@@ -101,9 +101,9 @@ public class JobServiceImpl implements JobService {
         Job job = jobRepository.findById(resources.getId()).orElseGet(Job::new);
         Job old = jobRepository.findByName(resources.getName());
         if(old != null && !old.getId().equals(resources.getId())){
-            throw new EntityExistException(Job.class,"name",resources.getName());
+            throw new EntityExistException("岗位名称 [" + resources.getName() + "] 已存在");
         }
-        ValidationUtil.isNull( job.getId(),"Job","id",resources.getId());
+        ValidationUtil.isNull( job.getId(),"岗位","id",resources.getId());
         resources.setId(job.getId());
         if (resources.getJobCode() == null) {
             // 兼容省略岗位编码的旧客户端。

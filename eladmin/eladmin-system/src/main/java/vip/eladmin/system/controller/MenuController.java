@@ -53,7 +53,7 @@ public class MenuController {
     private final MenuService menuService;
     private final MenuMapper menuMapper;
     private final AuthorizationService authorizationService;
-    private static final String ENTITY_NAME = "menu";
+    private static final String ENTITY_NAME = "菜单";
 
     @ApiOperation("导出菜单数据")
     @GetMapping(value = "/download")
@@ -142,7 +142,7 @@ public class MenuController {
     public ResponseEntity<Object> createMenu(@Validated @RequestBody Menu resources){
         authorizationService.requireAdmin(authorizationService.getCurrentOperator());
         if (resources.getId() != null) {
-            throw new BadRequestException("A new "+ ENTITY_NAME +" cannot already have an ID");
+            throw new BadRequestException("新增" + ENTITY_NAME + "不能包含 ID");
         }
         menuService.create(resources);
         return new ResponseEntity<>(HttpStatus.CREATED);

@@ -92,7 +92,7 @@ public class DeployServiceImpl implements DeployService {
 	@Override
 	public DeployDto findById(Long id) {
 		Deploy deploy = deployRepository.findById(id).orElseGet(Deploy::new);
-		ValidationUtil.isNull(deploy.getId(), "Deploy", "id", id);
+		ValidationUtil.isNull(deploy.getId(), "部署记录", "id", id);
 		return deployMapper.toDto(deploy);
 	}
 
@@ -106,7 +106,7 @@ public class DeployServiceImpl implements DeployService {
 	@Transactional(rollbackFor = Exception.class)
 	public void update(Deploy resources) {
 		Deploy deploy = deployRepository.findById(resources.getId()).orElseGet(Deploy::new);
-		ValidationUtil.isNull(deploy.getId(), "Deploy", "id", resources.getId());
+		ValidationUtil.isNull(deploy.getId(), "部署记录", "id", resources.getId());
 		deploy.copy(resources);
 		deployRepository.save(deploy);
 	}

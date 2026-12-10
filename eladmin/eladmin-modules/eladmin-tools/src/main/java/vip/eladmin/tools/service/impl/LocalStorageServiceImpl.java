@@ -68,7 +68,7 @@ public class LocalStorageServiceImpl implements LocalStorageService {
     @Override
     public LocalStorageDto findById(Long id){
         LocalStorage localStorage = localStorageRepository.findById(id).orElseGet(LocalStorage::new);
-        ValidationUtil.isNull(localStorage.getId(),"LocalStorage","id",id);
+        ValidationUtil.isNull(localStorage.getId(),"本地存储记录","id",id);
         return localStorageMapper.toDto(localStorage);
     }
 
@@ -100,7 +100,7 @@ public class LocalStorageServiceImpl implements LocalStorageService {
     @Transactional(rollbackFor = Exception.class)
     public void update(LocalStorage resources) {
         LocalStorage localStorage = localStorageRepository.findById(resources.getId()).orElseGet(LocalStorage::new);
-        ValidationUtil.isNull( localStorage.getId(),"LocalStorage","id",resources.getId());
+        ValidationUtil.isNull( localStorage.getId(),"本地存储记录","id",resources.getId());
         localStorage.copy(resources);
         localStorageRepository.save(localStorage);
     }

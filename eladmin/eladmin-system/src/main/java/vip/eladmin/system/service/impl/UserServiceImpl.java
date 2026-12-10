@@ -158,7 +158,7 @@ public class UserServiceImpl implements UserService {
         User user = redisUtils.get(key, User.class);
         if (user == null) {
             user = userRepository.findById(id).orElseGet(User::new);
-            ValidationUtil.isNull(user.getId(), "User", "id", id);
+            ValidationUtil.isNull(user.getId(), "用户", "id", id);
             redisUtils.set(key, user, 1, TimeUnit.DAYS);
         }
         return userMapper.toDto(user);
@@ -175,13 +175,13 @@ public class UserServiceImpl implements UserService {
         User operator = authorizationService.getCurrentOperator();
         authorizationService.checkUserCreate(operator, resources);
         if (userRepository.findByUsername(resources.getUsername()) != null) {
-            throw new EntityExistException(User.class, "username", resources.getUsername());
+            throw new EntityExistException("用户名 [" + resources.getUsername() + "] 已存在");
         }
         if (userRepository.findByEmail(resources.getEmail()) != null) {
-            throw new EntityExistException(User.class, "email", resources.getEmail());
+            throw new EntityExistException("邮箱 [" + resources.getEmail() + "] 已存在");
         }
         if (userRepository.findByPhone(resources.getPhone()) != null) {
-            throw new EntityExistException(User.class, "phone", resources.getPhone());
+            throw new EntityExistException("手机号 [" + resources.getPhone() + "] 已存在");
         }
         if (resources.getRoles() == null) {
             resources.setRoles(new LinkedHashSet<>());
@@ -211,13 +211,13 @@ public class UserServiceImpl implements UserService {
         User user2 = userRepository.findByEmail(resources.getEmail());
         User user3 = userRepository.findByPhone(resources.getPhone());
         if (user1 != null && !user.getId().equals(user1.getId())) {
-            throw new EntityExistException(User.class, "username", resources.getUsername());
+            throw new EntityExistException("用户名 [" + resources.getUsername() + "] 已存在");
         }
         if (user2 != null && !user.getId().equals(user2.getId())) {
-            throw new EntityExistException(User.class, "email", resources.getEmail());
+            throw new EntityExistException("邮箱 [" + resources.getEmail() + "] 已存在");
         }
         if (user3 != null && !user.getId().equals(user3.getId())) {
-            throw new EntityExistException(User.class, "phone", resources.getPhone());
+            throw new EntityExistException("手机号 [" + resources.getPhone() + "] 已存在");
         }
         // 如果用户被禁用，则清除用户登录信息
         if (!Boolean.TRUE.equals(resources.getEnabled())) {
@@ -280,10 +280,10 @@ public class UserServiceImpl implements UserService {
     @Transactional(rollbackFor = Exception.class)
     public void updateCenter(User resources) {
         User user = userRepository.findById(resources.getId()).orElseGet(User::new);
-        ValidationUtil.isNull(user.getId(), "User", "id", resources.getId());
+        ValidationUtil.isNull(user.getId(), "用户", "id", resources.getId());
         User user1 = userRepository.findByPhone(resources.getPhone());
         if (user1 != null && !user.getId().equals(user1.getId())) {
-            throw new EntityExistException(User.class, "phone", resources.getPhone());
+            throw new EntityExistException("手机号 [" + resources.getPhone() + "] 已存在");
         }
         user.setNickName(resources.getNickName());
         user.setPhone(resources.getPhone());
@@ -331,7 +331,7 @@ public class UserServiceImpl implements UserService {
     public UserDto findByName(String userName) {
         User user = userRepository.findByUsername(userName);
         if (user == null) {
-            throw new EntityNotFoundException(User.class, "name", userName);
+            throw new EntityNotFoundException("用户 [" + userName + "] 不存在");
         } else {
             return userMapper.toDto(user);
         }

@@ -98,7 +98,7 @@ public class RsaUtils {
             int blockSize = (key.getModulus().bitLength() + 7) / 8;
             if (opMode == Cipher.DECRYPT_MODE) {
                 if (source.length == 0 || source.length % blockSize != 0) {
-                    throw new IllegalBlockSizeException("Invalid RSA ciphertext length");
+                    throw new IllegalBlockSizeException("无效的 RSA 密文长度");
                 }
                 for (int offset = 0; offset < source.length; offset += blockSize) {
                     out.write(cipher.doFinal(source, offset, blockSize));

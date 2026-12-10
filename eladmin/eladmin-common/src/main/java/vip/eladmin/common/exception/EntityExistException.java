@@ -27,8 +27,12 @@ public class EntityExistException extends RuntimeException {
         super(EntityExistException.generateMessage(clazz.getSimpleName(), field, val));
     }
 
+    public EntityExistException(String message) {
+        super(message);
+    }
+
     private static String generateMessage(String entity, String field, String val) {
         return StringUtils.capitalize(entity)
-                + " with " + field + " "+ val + " existed";
+                + " 的 " + field + "（" + val + "）已存在";
     }
 }

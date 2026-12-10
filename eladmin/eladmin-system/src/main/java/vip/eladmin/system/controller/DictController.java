@@ -49,7 +49,7 @@ import java.util.Set;
 public class DictController {
 
     private final DictService dictService;
-    private static final String ENTITY_NAME = "dict";
+    private static final String ENTITY_NAME = "字典";
 
     @ApiOperation("导出字典数据")
     @GetMapping(value = "/download")
@@ -80,7 +80,7 @@ public class DictController {
     @PreAuthorize("@el.check('dict:add')")
     public ResponseEntity<Object> createDict(@Validated @RequestBody Dict resources){
         if (resources.getId() != null) {
-            throw new BadRequestException("A new "+ ENTITY_NAME +" cannot already have an ID");
+            throw new BadRequestException("新增" + ENTITY_NAME + "不能包含 ID");
         }
         dictService.create(resources);
         return new ResponseEntity<>(HttpStatus.CREATED);

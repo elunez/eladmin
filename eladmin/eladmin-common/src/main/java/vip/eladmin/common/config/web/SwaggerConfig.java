@@ -157,7 +157,7 @@ public class SwaggerConfig {
                     try {
                         return (List<RequestMappingInfoHandlerMapping>) field.get(bean);
                     } catch (IllegalAccessException e) {
-                        throw new IllegalStateException("Failed to access handlerMappings field", e);
+                        throw new IllegalStateException("无法访问 handlerMappings 字段", e);
                     }
                 }
                 return Collections.emptyList();

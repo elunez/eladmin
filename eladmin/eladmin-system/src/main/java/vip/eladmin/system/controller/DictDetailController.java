@@ -49,7 +49,7 @@ import java.util.Map;
 public class DictDetailController {
 
     private final DictDetailService dictDetailService;
-    private static final String ENTITY_NAME = "dictDetail";
+    private static final String ENTITY_NAME = "字典详情";
 
     @ApiOperation("查询字典详情")
     @GetMapping
@@ -80,7 +80,7 @@ public class DictDetailController {
     @PreAuthorize("@el.check('dict:add')")
     public ResponseEntity<Object> createDictDetail(@Validated @RequestBody DictDetail resources){
         if (resources.getId() != null) {
-            throw new BadRequestException("A new "+ ENTITY_NAME +" cannot already have an ID");
+            throw new BadRequestException("新增" + ENTITY_NAME + "不能包含 ID");
         }
         dictDetailService.create(resources);
         return new ResponseEntity<>(HttpStatus.CREATED);

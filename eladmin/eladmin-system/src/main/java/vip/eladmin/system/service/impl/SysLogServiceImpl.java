@@ -89,7 +89,7 @@ public class SysLogServiceImpl implements SysLogService {
     @Override
     public Object findByErrDetail(Long id) {
         SysLog sysLog = logRepository.findById(id).orElseGet(SysLog::new);
-        ValidationUtil.isNull(sysLog.getId(), "Log", "id", id);
+        ValidationUtil.isNull(sysLog.getId(), "日志", "id", id);
         byte[] details = sysLog.getExceptionDetail();
         return Dict.create().set("exception", new String(ObjectUtil.isNotNull(details) ? details : "".getBytes()));
     }

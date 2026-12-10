@@ -66,7 +66,7 @@ public class AppServiceImpl implements AppService {
     @Override
     public AppDto findById(Long id) {
         App app = appRepository.findById(id).orElseGet(App::new);
-        ValidationUtil.isNull(app.getId(),"App","id",id);
+        ValidationUtil.isNull(app.getId(),"应用","id",id);
         return appMapper.toDto(app);
     }
 

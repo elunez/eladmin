@@ -132,7 +132,7 @@ public class RoleServiceImpl implements RoleService {
         RoleDto dto = redisUtils.get(key, RoleDto.class);
         if (dto == null) {
             Role role = roleRepository.findById(id).orElseGet(Role::new);
-            ValidationUtil.isNull(role.getId(), "Role", "id", id);
+            ValidationUtil.isNull(role.getId(), "角色", "id", id);
             dto = roleMapper.toDto(role);
             enrichRoleDetail(role, dto);
             redisUtils.set(key, dto, 1, TimeUnit.DAYS);
@@ -149,14 +149,14 @@ public class RoleServiceImpl implements RoleService {
     @Transactional(rollbackFor = Exception.class)
     public void create(Role resources) {
         if (roleRepository.findByName(resources.getName()) != null) {
-            throw new EntityExistException(Role.class, "name", resources.getName());
+            throw new EntityExistException("角色名称 [" + resources.getName() + "] 已存在");
         }
         String code = normalizeAndValidateCode(resources.getCode());
         if (Role.isSuperAdminCode(code)) {
             throw new BadRequestException("系统内置超级管理员角色编码不允许新建");
         }
         if (roleRepository.findByCode(code) != null) {
-            throw new EntityExistException(Role.class, "code", code);
+            throw new EntityExistException("角色编码 [" + code + "] 已存在");
         }
         DataScopeEnum scopeEnum = DataScopeEnum.require(resources.getDataScope());
         Set<Dept> customDepts = validateCustomDepts(scopeEnum, resources.getDeptIds());
@@ -185,7 +185,7 @@ public class RoleServiceImpl implements RoleService {
         }
         Role role1 = roleRepository.findByName(resources.getName());
         if (role1 != null && !role1.getId().equals(role.getId())) {
-            throw new EntityExistException(Role.class, "name", resources.getName());
+            throw new EntityExistException("角色名称 [" + resources.getName() + "] 已存在");
         }
         String code = normalizeAndValidateCode(resources.getCode());
         DataScopeEnum scopeEnum = DataScopeEnum.require(resources.getDataScope());
@@ -212,7 +212,7 @@ public class RoleServiceImpl implements RoleService {
         }
         Role roleByCode = roleRepository.findByCode(code);
         if (roleByCode != null && !roleByCode.getId().equals(role.getId())) {
-            throw new EntityExistException(Role.class, "code", code);
+            throw new EntityExistException("角色编码 [" + code + "] 已存在");
         }
         Set<Dept> customDepts = validateCustomDepts(scopeEnum, resources.getDeptIds());
         Set<Long> assignableRoleIds = validateAssignableRoleIds(resources.getAssignableRoleIds());

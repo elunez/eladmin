@@ -101,7 +101,7 @@ public class MenuServiceImpl implements MenuService {
         Menu menu = redisUtils.get(key, Menu.class);
         if(menu == null){
             menu = menuRepository.findById(id).orElseGet(Menu::new);
-            ValidationUtil.isNull(menu.getId(),"Menu","id",id);
+            ValidationUtil.isNull(menu.getId(),"菜单","id",id);
             redisUtils.set(key, menu, 1, TimeUnit.DAYS);
         }
         return menuMapper.toDto(menu);
@@ -140,11 +140,11 @@ public class MenuServiceImpl implements MenuService {
     public void create(Menu resources) {
         normalizeMenuFields(resources);
         if(menuRepository.findByTitle(resources.getTitle()) != null){
-            throw new EntityExistException(Menu.class,"title",resources.getTitle());
+            throw new EntityExistException("菜单标题 [" + resources.getTitle() + "] 已存在");
         }
         if(StringUtils.isNotBlank(resources.getComponentName())){
             if(menuRepository.findByComponentName(resources.getComponentName()) != null){
-                throw new EntityExistException(Menu.class,"componentName",resources.getComponentName());
+                throw new EntityExistException("组件名称 [" + resources.getComponentName() + "] 已存在");
             }
         }
         validateParentAndHierarchy(resources, null);
@@ -164,12 +164,12 @@ public class MenuServiceImpl implements MenuService {
         }
         normalizeMenuFields(resources);
         Menu menu = menuRepository.findById(resources.getId()).orElseGet(Menu::new);
-        ValidationUtil.isNull(menu.getId(),"Permission","id",resources.getId());
+        ValidationUtil.isNull(menu.getId(),"菜单","id",resources.getId());
         validateParentAndHierarchy(resources, menu);
 
         Menu menu1 = menuRepository.findByTitle(resources.getTitle());
         if(menu1 != null && !menu1.getId().equals(menu.getId())){
-            throw new EntityExistException(Menu.class,"title",resources.getTitle());
+            throw new EntityExistException("菜单标题 [" + resources.getTitle() + "] 已存在");
         }
 
         Long parentId = resources.getPid();
@@ -192,7 +192,7 @@ public class MenuServiceImpl implements MenuService {
         if(StringUtils.isNotBlank(resources.getComponentName())){
             menu1 = menuRepository.findByComponentName(resources.getComponentName());
             if(menu1 != null && !menu1.getId().equals(menu.getId())){
-                throw new EntityExistException(Menu.class,"componentName",resources.getComponentName());
+                throw new EntityExistException("组件名称 [" + resources.getComponentName() + "] 已存在");
             }
         }
         menu.setTitle(resources.getTitle());
@@ -345,7 +345,7 @@ public class MenuServiceImpl implements MenuService {
     @Override
     public Menu findOne(Long id) {
         Menu menu = menuRepository.findById(id).orElseGet(Menu::new);
-        ValidationUtil.isNull(menu.getId(),"Menu","id",id);
+        ValidationUtil.isNull(menu.getId(),"菜单","id",id);
         return menu;
     }
 

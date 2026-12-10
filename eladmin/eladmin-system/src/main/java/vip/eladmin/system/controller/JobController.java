@@ -47,7 +47,7 @@ import java.util.Set;
 public class JobController {
 
     private final JobService jobService;
-    private static final String ENTITY_NAME = "job";
+    private static final String ENTITY_NAME = "岗位";
 
     @ApiOperation("导出岗位数据")
     @GetMapping(value = "/download")
@@ -71,7 +71,7 @@ public class JobController {
     @PreAuthorize("@el.check('job:add')")
     public ResponseEntity<Object> createJob(@Validated @RequestBody Job resources){
         if (resources.getId() != null) {
-            throw new BadRequestException("A new "+ ENTITY_NAME +" cannot already have an ID");
+            throw new BadRequestException("新增" + ENTITY_NAME + "不能包含 ID");
         }
         jobService.create(resources);
         return new ResponseEntity<>(HttpStatus.CREATED);

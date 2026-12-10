@@ -61,16 +61,16 @@ public class TokenProvider implements InitializingBean {
     public void afterPropertiesSet() {
         String secret = properties.getBase64Secret();
         if (!StringUtils.hasText(secret)) {
-            throw new IllegalStateException("Configure JWT_BASE64_SECRET with a Base64-encoded random key of at least 64 bytes");
+            throw new IllegalStateException("请配置 JWT_BASE64_SECRET，须为至少 64 字节随机密钥的 Base64 编码");
         }
         byte[] keyBytes;
         try {
             keyBytes = Base64.getDecoder().decode(secret);
         } catch (IllegalArgumentException e) {
-            throw new IllegalStateException("JWT_BASE64_SECRET must be valid Base64", e);
+            throw new IllegalStateException("JWT_BASE64_SECRET 必须是有效的 Base64 编码", e);
         }
         if (keyBytes.length < 64) {
-            throw new IllegalStateException("JWT_BASE64_SECRET must decode to at least 64 bytes for HS512");
+            throw new IllegalStateException("JWT_BASE64_SECRET 解码后的长度必须至少为 64 字节（HS512 算法要求）");
         }
         this.signingKey = Keys.hmacShaKeyFor(keyBytes);
         // 初始化 JwtParser

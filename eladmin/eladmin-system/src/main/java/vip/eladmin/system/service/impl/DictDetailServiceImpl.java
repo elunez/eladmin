@@ -73,12 +73,12 @@ public class DictDetailServiceImpl implements DictDetailService {
             throw new BadRequestException("所属字典不能为空");
         }
         Dict dict = dictRepository.findById(resources.getDict().getId()).orElseGet(Dict::new);
-        ValidationUtil.isNull(dict.getId(), "Dict", "id", resources.getDict().getId());
+        ValidationUtil.isNull(dict.getId(), "字典", "id", resources.getDict().getId());
 
         String label = normalizeRequired(resources.getLabel(), "字典标签不能为空");
         String value = normalizeRequired(resources.getValue(), "字典值不能为空");
         if (dictDetailRepository.findByDictIdAndValue(dict.getId(), value) != null) {
-            throw new EntityExistException(DictDetail.class, "value", value);
+            throw new EntityExistException("字典值 [" + value + "] 已存在");
         }
 
         resources.setDict(dict);
@@ -100,7 +100,7 @@ public class DictDetailServiceImpl implements DictDetailService {
     @Transactional(rollbackFor = Exception.class)
     public void update(DictDetail resources) {
         DictDetail dictDetail = dictDetailRepository.findById(resources.getId()).orElseGet(DictDetail::new);
-        ValidationUtil.isNull(dictDetail.getId(), "DictDetail", "id", resources.getId());
+        ValidationUtil.isNull(dictDetail.getId(), "字典详情", "id", resources.getId());
         Dict dict = dictDetail.getDict();
         if (dict == null || dict.getId() == null) {
             throw new BadRequestException("所属字典不存在");
@@ -110,7 +110,7 @@ public class DictDetailServiceImpl implements DictDetailService {
         String value = normalizeRequired(resources.getValue(), "字典值不能为空");
         DictDetail existing = dictDetailRepository.findByDictIdAndValue(dict.getId(), value);
         if (existing != null && !existing.getId().equals(dictDetail.getId())) {
-            throw new EntityExistException(DictDetail.class, "value", value);
+            throw new EntityExistException("字典值 [" + value + "] 已存在");
         }
 
         dictDetail.setLabel(label);

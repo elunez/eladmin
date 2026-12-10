@@ -48,7 +48,7 @@ import java.util.Set;
 @Api(tags = "系统:定时任务管理")
 public class QuartzJobController {
 
-    private static final String ENTITY_NAME = "quartzJob";
+    private static final String ENTITY_NAME = "定时任务";
     private final QuartzJobService quartzJobService;
 
     @ApiOperation("查询定时任务")
@@ -91,7 +91,7 @@ public class QuartzJobController {
     @PreAuthorize("@el.check('timing:add')")
     public ResponseEntity<Object> createQuartzJob(@Validated @RequestBody QuartzJob resources){
         if (resources.getId() != null) {
-            throw new BadRequestException("A new "+ ENTITY_NAME +" cannot already have an ID");
+            throw new BadRequestException("新增" + ENTITY_NAME + "不能包含 ID");
         }
         quartzJobService.create(resources);
         return new ResponseEntity<>(HttpStatus.CREATED);

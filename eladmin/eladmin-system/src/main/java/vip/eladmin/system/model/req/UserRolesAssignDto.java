@@ -28,7 +28,7 @@ import java.util.Set;
 @Data
 public class UserRolesAssignDto implements Serializable {
 
-    @NotNull(message = "roleIds 不能为空，清空角色请传空数组 []")
+    @NotNull(message = "角色ID集合不能为空，清空角色请传空数组 []")
     @ApiModelProperty(value = "目标角色 ID 集合（传空集合表示清空角色）", required = true)
     private Set<Long> roleIds = new LinkedHashSet<>();
 }

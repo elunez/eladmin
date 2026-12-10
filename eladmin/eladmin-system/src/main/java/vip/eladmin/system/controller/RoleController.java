@@ -57,7 +57,7 @@ public class RoleController {
     private final RoleService roleService;
     private final AuthorizationService authorizationService;
 
-    private static final String ENTITY_NAME = "role";
+    private static final String ENTITY_NAME = "角色";
 
     @ApiOperation("获取单个role")
     @GetMapping(value = "/{id}")
@@ -111,7 +111,7 @@ public class RoleController {
     public ResponseEntity<Object> createRole(@Validated @RequestBody Role resources) {
         authorizationService.requireAdmin(authorizationService.getCurrentOperator());
         if (resources.getId() != null) {
-            throw new BadRequestException("A new " + ENTITY_NAME + " cannot already have an ID");
+            throw new BadRequestException("新增" + ENTITY_NAME + "不能包含 ID");
         }
         roleService.create(resources);
         return new ResponseEntity<>(HttpStatus.CREATED);

@@ -64,7 +64,7 @@ public class ServerDeployServiceImpl implements ServerDeployService {
     @Override
     public ServerDeployDto findById(Long id) {
         ServerDeploy server = serverDeployRepository.findById(id).orElseGet(ServerDeploy::new);
-        ValidationUtil.isNull(server.getId(),"ServerDeploy","id",id);
+        ValidationUtil.isNull(server.getId(),"服务器","id",id);
         return serverDeployMapper.toDto(server);
     }
 

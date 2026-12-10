@@ -79,7 +79,7 @@ public class ${className}ServiceImpl implements ${className}Service {
     @Transactional
     public ${className}Dto findById(${pkColumnType} ${pkChangeColName}) {
         ${className} ${changeClassName} = ${changeClassName}Repository.findById(${pkChangeColName}).orElseGet(${className}::new);
-        ValidationUtil.isNull(${changeClassName}.get${pkCapitalColName}(),"${className}","${pkChangeColName}",${pkChangeColName});
+        ValidationUtil.isNull(${changeClassName}.get${pkCapitalColName}(),"<#if apiAlias != ''>${apiAlias?j_string}<#else>${className}</#if>","${pkChangeColName}",${pkChangeColName});
         return ${changeClassName}Mapper.toDto(${changeClassName});
     }
 
@@ -97,7 +97,7 @@ public class ${className}ServiceImpl implements ${className}Service {
     <#list columns as column>
     <#if column.columnKey = 'UNI'>
         if(${changeClassName}Repository.findBy${column.capitalColumnName}(resources.get${column.capitalColumnName}()) != null){
-            throw new EntityExistException(${className}.class,"${column.columnName}",resources.get${column.capitalColumnName}());
+            throw new EntityExistException("<#if column.remark != ''>${column.remark?j_string}<#else>${column.columnName}</#if> [" + resources.get${column.capitalColumnName}() + "] 已存在");
         }
     </#if>
     </#list>
@@ -109,7 +109,7 @@ public class ${className}ServiceImpl implements ${className}Service {
     @Transactional(rollbackFor = Exception.class)
     public void update(${className} resources) {
         ${className} ${changeClassName} = ${changeClassName}Repository.findById(resources.get${pkCapitalColName}()).orElseGet(${className}::new);
-        ValidationUtil.isNull( ${changeClassName}.get${pkCapitalColName}(),"${className}","id",resources.get${pkCapitalColName}());
+        ValidationUtil.isNull(${changeClassName}.get${pkCapitalColName}(),"<#if apiAlias != ''>${apiAlias?j_string}<#else>${className}</#if>","${pkChangeColName}",resources.get${pkCapitalColName}());
 <#if columns??>
     <#list columns as column>
         <#if column.columnKey = 'UNI'>
@@ -118,7 +118,7 @@ public class ${className}ServiceImpl implements ${className}Service {
         </#if>
         ${changeClassName}1 = ${changeClassName}Repository.findBy${column.capitalColumnName}(resources.get${column.capitalColumnName}());
         if(${changeClassName}1 != null && !${changeClassName}1.get${pkCapitalColName}().equals(${changeClassName}.get${pkCapitalColName}())){
-            throw new EntityExistException(${className}.class,"${column.columnName}",resources.get${column.capitalColumnName}());
+            throw new EntityExistException("<#if column.remark != ''>${column.remark?j_string}<#else>${column.columnName}</#if> [" + resources.get${column.capitalColumnName}() + "] 已存在");
         }
         </#if>
     </#list>
