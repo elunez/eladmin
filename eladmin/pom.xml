@@ -5,7 +5,7 @@
     <groupId>vip.eladmin</groupId>
     <artifactId>eladmin</artifactId>
     <packaging>pom</packaging>
-    <version>3.0</version>
+    <version>3.1-SNAPSHOT</version>
 
     <modules>
         <module>eladmin-common</module>
