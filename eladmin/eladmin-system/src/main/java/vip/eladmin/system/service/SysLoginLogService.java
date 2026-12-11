@@ -8,7 +8,6 @@ import vip.eladmin.system.model.query.SysLoginLogQueryCriteria;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.List;
-import java.util.Set;
 
 /**
  * 系统登录日志服务接口
@@ -56,13 +55,6 @@ public interface SysLoginLogService {
      * @throws IOException IO 异常
      */
     void download(List<SysLoginLog> loginLogs, HttpServletResponse response) throws IOException;
-
-    /**
-     * 按 ID 集合批量删除登录日志
-     *
-     * @param ids 登录日志 ID 集合
-     */
-    void delete(Set<Long> ids);
 
     /**
      * 清空全部登录日志

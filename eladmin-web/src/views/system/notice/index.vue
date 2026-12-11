@@ -127,8 +127,21 @@
         </el-form-item>
       </el-form>
       <div slot="footer" class="dialog-footer">
-        <el-button type="text" @click="crud.cancelCU">取消</el-button>
-        <el-button :loading="crud.status.cu === 2" type="primary" @click="crud.submitCU">保存草稿</el-button>
+        <el-button :disabled="crud.status.cu === 2 || savePublishLoading" type="text" @click="crud.cancelCU">取消</el-button>
+        <el-button
+          :loading="crud.status.cu === 2"
+          :disabled="savePublishLoading"
+          :plain="canSaveAndPublish"
+          type="primary"
+          @click="crud.submitCU"
+        >保存草稿</el-button>
+        <el-button
+          v-if="canSaveAndPublish"
+          :loading="savePublishLoading"
+          :disabled="crud.status.cu === 2"
+          type="primary"
+          @click="handleSaveAndPublish"
+        >保存并发布</el-button>
       </div>
     </el-dialog>
 
@@ -421,7 +434,7 @@
 </template>
 
 <script>
-import crudNotice, { getDetail, getNoticeReaders, publishNotice, revokeNotice, searchNoticeUsers } from '@/api/system/notice'
+import crudNotice, { createAndPublish, getDetail, getNoticeReaders, publishNotice, revokeNotice, searchNoticeUsers, updateAndPublish } from '@/api/system/notice'
 import DateRangePicker from '@/components/DateRangePicker'
 import WangEditor from '@/components/WangEditor/index'
 import { hasRichTextContent, sanitizeRichHtml } from '@/utils/sanitizeHtml'
@@ -471,6 +484,8 @@ export default {
       userOptions: [],
       userSearchLoading: false,
       actionRowId: null,
+      savePublishLoading: false,
+      contentTouched: false,
       previewVisible: false,
       previewLoading: false,
       previewData: null,
@@ -512,6 +527,12 @@ export default {
     }
   },
   computed: {
+    canSaveAndPublish() {
+      if (this.crud.status.edit > 0) {
+        return this.checkPer(['notice:edit']) && this.checkPer(['notice:publish'])
+      }
+      return this.checkPer(['notice:add']) && this.checkPer(['notice:publish'])
+    },
     readersHeaderCountText() {
       if (!this.readersNotice) {
         return ''
@@ -534,10 +555,17 @@ export default {
   },
   methods: {
     [CRUD.HOOK.beforeToAdd]() {
+      this.contentTouched = false
       this.form.targetUserIds = []
       this.loadUserOptions('')
+      this.$nextTick(() => {
+        if (this.$refs.form) {
+          this.$refs.form.clearValidate()
+        }
+      })
     },
     [CRUD.HOOK.beforeToEdit](crud, row) {
+      this.contentTouched = false
       this.form.targetUserIds = Array.isArray(row && row.targetUserIdList) ? [...row.targetUserIdList] : []
       this.loadUserOptions('')
       if (row && row.id) {
@@ -551,11 +579,20 @@ export default {
               this.form.targetUserIds = Array.isArray(detail.targetUserIdList) ? detail.targetUserIdList : []
             }
           }
+          this.$nextTick(() => {
+            if (this.$refs.form) {
+              this.$refs.form.clearValidate()
+            }
+          })
         }).catch(() => {})
       }
     },
     sanitizeRichHtml,
-    handleEditorInput() {
+    handleEditorInput(val) {
+      if (!this.contentTouched && !hasRichTextContent(val)) {
+        return
+      }
+      this.contentTouched = true
       if (this.$refs.form) {
         this.$refs.form.validateField('content')
       }
@@ -750,6 +787,44 @@ export default {
     },
     getReaderRowIndex(index) {
       return this.readersPage * this.readersSize + index + 1
+    },
+    handleSaveAndPublish() {
+      if (this.savePublishLoading || this.crud.status.cu === 2 || !this.$refs.form) {
+        return
+      }
+      this.contentTouched = true
+      this.$refs.form.validate(valid => {
+        if (!valid) {
+          return
+        }
+        const isEdit = this.crud.status.edit > 0
+        const payload = {
+          id: isEdit ? this.form.id : null,
+          title: this.form.title,
+          type: this.form.type,
+          level: this.form.level,
+          content: this.form.content,
+          targetType: this.form.targetType,
+          targetUserIds: this.form.targetType === 'USER' && Array.isArray(this.form.targetUserIds)
+            ? [...this.form.targetUserIds]
+            : []
+        }
+        this.savePublishLoading = true
+        const req = isEdit ? updateAndPublish(payload) : createAndPublish(payload)
+        req.then(() => {
+          this.savePublishLoading = false
+          this.crud.cancelCU()
+          this.$notify({
+            title: '发布成功',
+            message: `通知「${payload.title}」已发布并实时推送`,
+            type: 'success',
+            duration: 2500
+          })
+          this.crud.toQuery()
+        }).catch(() => {
+          this.savePublishLoading = false
+        })
+      })
     },
     handlePublish(row) {
       if (!row || !row.id) {

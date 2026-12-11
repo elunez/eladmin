@@ -21,6 +21,24 @@ export function edit(data) {
   })
 }
 
+/** 新增并立即发布通知公告 */
+export function createAndPublish(data) {
+  return request({
+    url: 'api/notices/publish',
+    method: 'post',
+    data
+  })
+}
+
+/** 修改并立即发布通知公告 */
+export function updateAndPublish(data) {
+  return request({
+    url: 'api/notices/publish',
+    method: 'put',
+    data
+  })
+}
+
 /** 批量删除通知公告 */
 export function del(ids) {
   return request({

@@ -26,7 +26,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * 系统登录日志服务实现
@@ -102,15 +101,6 @@ public class SysLoginLogServiceImpl implements SysLoginLogService {
             }
         }
         ExcelUtil.exportExcel(list, SysLoginLogExportVo.class, response);
-    }
-
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    public void delete(Set<Long> ids) {
-        if (ids == null || ids.isEmpty()) {
-            return;
-        }
-        sysLoginLogRepository.deleteAllByIdIn(ids);
     }
 
     @Override

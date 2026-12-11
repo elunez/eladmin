@@ -3,15 +3,6 @@
  */
 import request from '@/utils/request'
 
-/** 批量删除登录日志 */
-export function del(ids) {
-  return request({
-    url: 'api/login-logs',
-    method: 'delete',
-    data: ids
-  })
-}
-
 /** 清空全部登录日志 */
 export function clearAll() {
   return request({

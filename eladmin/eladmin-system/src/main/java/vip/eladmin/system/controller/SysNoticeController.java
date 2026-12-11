@@ -85,12 +85,33 @@ public class SysNoticeController {
         return new ResponseEntity<>(HttpStatus.CREATED);
     }
 
+    @Log("新增并发布通知公告")
+    @PostMapping("/publish")
+    @ApiOperation("新增通知公告并立即发布")
+    @PreAuthorize("@el.check('notice:add') and @el.check('notice:publish')")
+    public ResponseEntity<Object> createAndPublishNotice(@Validated @RequestBody NoticeSaveReq req) {
+        if (req.getId() != null) {
+            throw new BadRequestException("新增通知公告不能包含 ID");
+        }
+        sysNoticeService.createAndPublish(req);
+        return new ResponseEntity<>(HttpStatus.CREATED);
+    }
+
     @Log("修改通知公告")
     @PutMapping
     @ApiOperation("修改通知公告")
     @PreAuthorize("@el.check('notice:edit')")
     public ResponseEntity<Object> updateNotice(@Validated @RequestBody NoticeSaveReq req) {
         sysNoticeService.update(req);
+        return new ResponseEntity<>(HttpStatus.NO_CONTENT);
+    }
+
+    @Log("修改并发布通知公告")
+    @PutMapping("/publish")
+    @ApiOperation("修改通知公告并立即发布")
+    @PreAuthorize("@el.check('notice:edit') and @el.check('notice:publish')")
+    public ResponseEntity<Object> updateAndPublishNotice(@Validated @RequestBody NoticeSaveReq req) {
+        sysNoticeService.updateAndPublish(req);
         return new ResponseEntity<>(HttpStatus.NO_CONTENT);
     }
 

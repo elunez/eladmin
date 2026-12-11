@@ -147,7 +147,32 @@ public class SysNoticeServiceImpl implements SysNoticeService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    public SysNotice createAndPublish(NoticeSaveReq req) {
+        SysNotice notice = create(req);
+        return publishNoticeEntity(notice);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
     public void update(NoticeSaveReq req) {
+        applyUpdate(req);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void updateAndPublish(NoticeSaveReq req) {
+        SysNotice existing = applyUpdate(req);
+        publishNoticeEntity(existing);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void publish(Long id) {
+        SysNotice notice = requireNotice(id);
+        publishNoticeEntity(notice);
+    }
+
+    private SysNotice applyUpdate(NoticeSaveReq req) {
         if (req.getId() == null) {
             throw new BadRequestException("修改通知公告必须指定 ID");
         }
@@ -156,13 +181,10 @@ public class SysNoticeServiceImpl implements SysNoticeService {
             throw new BadRequestException("已发布的通知请先撤回后再修改");
         }
         applyAndValidateSaveReq(existing, req);
-        sysNoticeRepository.save(existing);
+        return sysNoticeRepository.save(existing);
     }
 
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    public void publish(Long id) {
-        SysNotice notice = requireNotice(id);
+    private SysNotice publishNoticeEntity(SysNotice notice) {
         if (STATUS_PUBLISHED.equals(notice.getStatus())) {
             throw new BadRequestException("该通知公告已发布，请勿重复发布");
         }
@@ -177,11 +199,12 @@ public class SysNoticeServiceImpl implements SysNoticeService {
         notice.setStatus(STATUS_PUBLISHED);
         notice.setPublishTime(now);
         notice.setRevokeTime(null);
-        sysNoticeRepository.save(notice);
+        SysNotice saved = sysNoticeRepository.save(notice);
 
-        final SysNotice snapshot = copyForPush(notice);
+        final SysNotice snapshot = copyForPush(saved);
         final List<Long> pushTargetIds = new ArrayList<>(targetUserIds);
         runAfterCommit(() -> pushSocketEvent("PUBLISH", snapshot, pushTargetIds));
+        return saved;
     }
 
     @Override

@@ -27,7 +27,7 @@
         <date-range-picker v-model="query.createTime" class="date-item" />
         <rrOperation />
       </div>
-      <crudOperation :permission="permission">
+      <crudOperation>
         <el-button
           slot="left"
           v-permission="['loginLog:del']"
@@ -45,7 +45,7 @@
           slot="right"
           v-permission="['loginLog:unlock']"
           class="filter-item"
-          type="warning"
+          type="primary"
           plain
           icon="el-icon-unlock"
           size="small"
@@ -63,9 +63,7 @@
       v-loading="crud.loading"
       :data="crud.data"
       style="width: 100%;"
-      @selection-change="crud.selectionChangeHandler"
     >
-      <el-table-column type="selection" width="48" />
       <el-table-column type="index" :index="crud.getRowIndex" label="序号" width="64" />
       <el-table-column :show-overflow-tooltip="true" prop="username" min-width="130" label="用户名">
         <template slot-scope="scope">
@@ -134,7 +132,7 @@
 </template>
 
 <script>
-import { clearAll, del, unlockAccount } from '@/api/monitor/loginLog'
+import { clearAll, unlockAccount } from '@/api/monitor/loginLog'
 import DateRangePicker from '@/components/DateRangePicker'
 import CRUD, { presenter, header } from '@crud/crud'
 import crudOperation from '@crud/CRUD.operation'
@@ -148,25 +146,21 @@ export default {
     return CRUD({
       title: '登录日志',
       url: 'api/login-logs',
-      sort: 'id,desc',
-      crudMethod: { del }
+      sort: 'id,desc'
     })
   },
   mixins: [presenter(), header()],
   data() {
     return {
       unlockingRowId: null,
-      unlockPromptLoading: false,
-      permission: {
-        del: ['loginLog:del']
-      }
+      unlockPromptLoading: false
     }
   },
   created() {
     this.crud.optShow = {
       add: false,
       edit: false,
-      del: true,
+      del: false,
       download: true,
       reset: true
     }
