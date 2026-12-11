@@ -753,6 +753,29 @@ body .vue-treeselect {
   }
 }
 
+// 修正通知宽度自适应以及标题受 normalize.css 行高影响导致的对齐问题
+.el-notification {
+  width: auto;
+  min-width: 210px;
+  max-width: 360px;
+  padding: 14px 38px 14px 14px;
+
+  .el-notification__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .el-notification__group {
+    min-width: 0;
+  }
+
+  .el-notification__title {
+    line-height: 24px;
+  }
+}
+
 // 分页器现代块状页码与 30px 控件对齐
 .el-pagination {
   font-variant-numeric: tabular-nums;
