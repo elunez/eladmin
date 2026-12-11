@@ -95,7 +95,7 @@
             </#if>
             </#list>
         </#if>
-        <el-table-column v-if="checkPer(['admin','${changeClassName}:edit','${changeClassName}:del'])" label="操作" width="150px" align="center">
+        <el-table-column v-if="checkPer(['${changeClassName}:edit','${changeClassName}:del'])" label="操作" width="150px" align="center">
           <template slot-scope="scope">
             <udOperation
               :data="scope.row"
@@ -132,9 +132,9 @@ export default {
   data() {
     return {
       permission: {
-        add: ['admin', '${changeClassName}:add'],
-        edit: ['admin', '${changeClassName}:edit'],
-        del: ['admin', '${changeClassName}:del']
+        add: ['${changeClassName}:add'],
+        edit: ['${changeClassName}:edit'],
+        del: ['${changeClassName}:del']
       },
       rules: {
         <#if isNotNullColumns??>

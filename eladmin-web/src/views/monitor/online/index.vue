@@ -8,6 +8,7 @@
       <crudOperation>
         <el-button
           slot="left"
+          v-permission="['online:del']"
           class="filter-item"
           type="danger"
           plain
@@ -33,11 +34,11 @@
       <el-table-column :show-overflow-tooltip="true" prop="address" min-width="80" label="登录地点" />
       <el-table-column :show-overflow-tooltip="true" prop="browser" width="185" label="浏览器" />
       <el-table-column :show-overflow-tooltip="true" prop="loginTime" width="165" label="登录时间" />
-      <el-table-column label="操作" width="80" align="center" fixed="right">
+      <el-table-column v-if="checkPer(['online:del'])" label="操作" width="80" align="center" fixed="right">
         <template slot-scope="scope">
           <el-popover
             :ref="scope.$index"
-            v-permission="['admin']"
+            v-permission="['online:del']"
             placement="top"
             popper-class="confirm-popover"
           >

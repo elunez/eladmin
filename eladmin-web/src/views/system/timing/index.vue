@@ -129,17 +129,17 @@
       </el-table-column>
       <el-table-column :show-overflow-tooltip="true" prop="description" min-width="115" label="描述" />
       <el-table-column :show-overflow-tooltip="true" prop="createTime" width="165" label="创建日期" />
-      <el-table-column v-if="checkPer(['admin','timing:edit','timing:del'])" label="操作" width="174" align="center" fixed="right">
+      <el-table-column v-if="checkPer(['timing:edit','timing:del'])" label="操作" width="174" align="center" fixed="right">
         <template slot-scope="scope">
           <div class="table-action-group">
-            <el-button v-permission="['admin','timing:edit']" size="mini" type="text" @click="crud.toEdit(scope.row)">编辑</el-button>
-            <el-button v-permission="['admin','timing:edit']" type="text" size="mini" @click="execute(scope.row.id)">执行</el-button>
-            <el-button v-permission="['admin','timing:edit']" type="text" size="mini" @click="updateStatus(scope.row.id, scope.row.isPause ? '恢复' : '暂停')">
+            <el-button v-permission="['timing:edit']" size="mini" type="text" @click="crud.toEdit(scope.row)">编辑</el-button>
+            <el-button v-permission="['timing:edit']" type="text" size="mini" @click="execute(scope.row.id)">执行</el-button>
+            <el-button v-permission="['timing:edit']" type="text" size="mini" @click="updateStatus(scope.row.id, scope.row.isPause ? '恢复' : '暂停')">
               {{ scope.row.isPause ? '恢复' : '暂停' }}
             </el-button>
             <el-popover
               :ref="scope.row.id"
-              v-permission="['admin','timing:del']"
+              v-permission="['timing:del']"
               placement="top"
               popper-class="confirm-popover"
             >
@@ -185,9 +185,9 @@ export default {
       allJobs: [],
       subTaskIds: [],
       permission: {
-        add: ['admin', 'timing:add'],
-        edit: ['admin', 'timing:edit'],
-        del: ['admin', 'timing:del']
+        add: ['timing:add'],
+        edit: ['timing:edit'],
+        del: ['timing:del']
       },
       rules: {
         jobName: [

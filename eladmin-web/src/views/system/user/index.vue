@@ -308,7 +308,7 @@
           </el-table-column>
           <el-table-column :show-overflow-tooltip="true" prop="createTime" width="165" label="创建日期" />
           <el-table-column
-            v-if="checkPer(['admin','user:edit','user:del','user:assignRole'])"
+            v-if="checkPer(['user:edit','user:del','user:assignRole'])"
             label="操作"
             width="228"
             align="center"
@@ -432,11 +432,11 @@ export default {
       roleDatas: [],
       defaultProps: { children: 'children', label: 'name', isLeaf: 'leaf' },
       permission: {
-        add: ['admin', 'user:add'],
-        edit: ['admin', 'user:edit'],
-        del: ['admin', 'user:del'],
-        assignRole: ['admin', 'user:assignRole'],
-        resetPwd: ['admin', 'user:resetPwd']
+        add: ['user:add'],
+        edit: ['user:edit'],
+        del: ['user:del'],
+        assignRole: ['user:assignRole'],
+        resetPwd: ['user:resetPwd']
       },
       enabledTypeOptions: [
         { key: 'true', display_name: '激活' },

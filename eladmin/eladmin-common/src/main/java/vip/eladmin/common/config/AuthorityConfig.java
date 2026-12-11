@@ -46,7 +46,7 @@ public class AuthorityConfig {
         if (authorities.contains(ElConstant.SUPER_ADMIN_AUTHORITY)) {
             return true;
         }
-        if (permissions == null || permissions.length == 0) {
+        if (permissions == null) {
             return false;
         }
         for (String permission : permissions) {

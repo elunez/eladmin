@@ -75,7 +75,7 @@
       </el-table-column>
       <el-table-column :show-overflow-tooltip="true" prop="createTime" min-width="190" label="创建日期" />
       <el-table-column
-        v-if="checkPer(['admin','dict:list','dict:add','dict:edit','dict:del'])"
+        v-if="checkPer(['dict:list','dict:add','dict:edit','dict:del'])"
         label="操作"
         width="200"
         align="center"
@@ -142,9 +142,9 @@ export default {
         ]
       },
       permission: {
-        add: ['admin', 'dict:add'],
-        edit: ['admin', 'dict:edit'],
-        del: ['admin', 'dict:del']
+        add: ['dict:add'],
+        edit: ['dict:edit'],
+        del: ['dict:del']
       }
     }
   },

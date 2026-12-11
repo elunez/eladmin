@@ -104,7 +104,7 @@
         </template>
       </el-table-column>
       <el-table-column :show-overflow-tooltip="true" prop="createTime" min-width="165" label="创建日期" />
-      <el-table-column v-if="checkPer(['admin','dept:add','dept:edit','dept:del'])" label="操作" width="216" align="center" fixed="right">
+      <el-table-column v-if="checkPer(['dept:add','dept:edit','dept:del'])" label="操作" width="216" align="center" fixed="right">
         <template slot-scope="scope">
           <div class="dept-row-actions">
             <el-button
@@ -169,9 +169,9 @@ export default {
         ]
       },
       permission: {
-        add: ['admin', 'dept:add'],
-        edit: ['admin', 'dept:edit'],
-        del: ['admin', 'dept:del']
+        add: ['dept:add'],
+        edit: ['dept:edit'],
+        del: ['dept:del']
       },
       enabledTypeOptions: [
         { key: 'true', display_name: '正常' },

@@ -30,7 +30,7 @@
       <crudOperation :permission="permission">
         <el-button
           slot="left"
-          v-permission="['admin', 'loginLog:del']"
+          v-permission="['loginLog:del']"
           class="filter-item"
           type="danger"
           plain
@@ -43,7 +43,7 @@
         </el-button>
         <el-button
           slot="right"
-          v-permission="['admin', 'loginLog:unlock']"
+          v-permission="['loginLog:unlock']"
           class="filter-item"
           type="warning"
           plain
@@ -93,7 +93,7 @@
       <el-table-column :show-overflow-tooltip="true" prop="msg" min-width="180" label="提示消息" />
       <el-table-column :show-overflow-tooltip="true" prop="createTime" width="166" label="登录时间" />
       <el-table-column
-        v-if="checkPer(['admin', 'loginLog:unlock'])"
+        v-if="checkPer(['loginLog:unlock'])"
         label="操作"
         width="88"
         align="center"
@@ -158,7 +158,7 @@ export default {
       unlockingRowId: null,
       unlockPromptLoading: false,
       permission: {
-        del: ['admin', 'loginLog:del']
+        del: ['loginLog:del']
       }
     }
   },

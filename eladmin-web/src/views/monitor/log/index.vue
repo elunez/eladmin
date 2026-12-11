@@ -5,6 +5,7 @@
       <crudOperation>
         <el-button
           slot="left"
+          v-permission="['log:del']"
           class="filter-item"
           type="danger"
           plain

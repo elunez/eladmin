@@ -18,7 +18,7 @@ export default {
         const permissions = (store.getters && store.getters.permissions) || []
         return permissions.some(perm => value.includes(perm))
       } else {
-        console.error(`need permissions! Like v-permission="['admin','editor']"`)
+        console.error(`need permissions! Like v-permission="['user:add','user:edit']"`)
         return false
       }
     }

@@ -30,7 +30,7 @@
       <crudOperation :permission="permission">
         <el-button
           slot="right"
-          v-permission="['admin', 'config:edit']"
+          v-permission="['config:edit']"
           :loading="refreshLoading"
           class="filter-item"
           size="small"
@@ -141,7 +141,7 @@
       </el-table-column>
       <el-table-column :show-overflow-tooltip="true" prop="createTime" width="168" label="创建日期" />
       <el-table-column
-        v-if="checkPer(['admin', 'config:edit', 'config:del'])"
+        v-if="checkPer(['config:edit', 'config:del'])"
         label="操作"
         width="135"
         align="center"
@@ -217,9 +217,9 @@ export default {
         ]
       },
       permission: {
-        add: ['admin', 'config:add'],
-        edit: ['admin', 'config:edit'],
-        del: ['admin', 'config:del']
+        add: ['config:add'],
+        edit: ['config:edit'],
+        del: ['config:del']
       }
     }
   },

@@ -11,7 +11,7 @@
       <crudOperation :permission="permission">
         <template slot="left">
           <!-- 上传 -->
-          <el-button v-permission="['admin', 'storage:add']" class="filter-item" size="small" type="primary" plain icon="el-icon-upload2" @click="dialog = true">上传</el-button>
+          <el-button v-permission="['storage:add']" class="filter-item" size="small" type="primary" plain icon="el-icon-upload2" @click="dialog = true">上传</el-button>
         </template>
       </crudOperation>
       <!-- 文件上传 -->
@@ -72,7 +72,7 @@ export default {
   data() {
     return {
       permission: {
-        del: ['admin', 'storage:del']
+        del: ['storage:del']
       },
       title: '文件', dialog: false,
       icon: 'el-icon-refresh',

@@ -209,7 +209,7 @@
         </template>
       </el-table-column>
       <el-table-column :show-overflow-tooltip="true" prop="createTime" label="创建日期" width="165" />
-      <el-table-column v-if="isAdmin && checkPer(['admin','menu:add','menu:edit','menu:del'])" label="操作" width="216" align="center" fixed="right">
+      <el-table-column v-if="isAdmin && checkPer(['menu:add','menu:edit','menu:del'])" label="操作" width="216" align="center" fixed="right">
         <template slot-scope="scope">
           <div class="menu-row-actions">
             <el-button
@@ -268,9 +268,9 @@ export default {
       isSyncingExpand: false,
       fullMenuTree: [],
       permission: {
-        add: ['admin', 'menu:add'],
-        edit: ['admin', 'menu:edit'],
-        del: ['admin', 'menu:del']
+        add: ['menu:add'],
+        edit: ['menu:edit'],
+        del: ['menu:del']
       },
       readonlyPermission: {
         add: ['__DISABLED__'],

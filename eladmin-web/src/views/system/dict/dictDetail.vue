@@ -78,7 +78,7 @@
           <el-table-column prop="enabled" width="90" align="center" label="状态">
             <template slot-scope="scope">
               <el-switch
-                v-if="checkPer(['admin', 'dict:edit'])"
+                v-if="checkPer(['dict:edit'])"
                 :value="scope.row.enabled !== false"
                 :disabled="statusLoadingId === scope.row.id"
                 @change="val => handleToggleEnabled(scope.row, val)"
@@ -89,7 +89,7 @@
             </template>
           </el-table-column>
           <el-table-column
-            v-if="checkPer(['admin','dict:edit','dict:del'])"
+            v-if="checkPer(['dict:edit','dict:del'])"
             label="操作"
             width="132"
             align="center"
@@ -223,9 +223,9 @@ export default {
     permission: {
       type: Object,
       default: () => ({
-        add: ['admin', 'dict:add'],
-        edit: ['admin', 'dict:edit'],
-        del: ['admin', 'dict:del']
+        add: ['dict:add'],
+        edit: ['dict:edit'],
+        del: ['dict:del']
       })
     }
   },

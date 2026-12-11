@@ -315,7 +315,7 @@
         </template>
       </el-table-column>
       <el-table-column
-        v-if="checkPer(['admin', 'notice:list', 'notice:edit', 'notice:del', 'notice:publish'])"
+        v-if="checkPer(['notice:list', 'notice:edit', 'notice:del', 'notice:publish'])"
         label="操作"
         width="248"
         align="center"
@@ -327,7 +327,7 @@
             <el-popover
               v-if="scope.row.status !== 'PUBLISHED'"
               :ref="'pub-' + scope.row.id"
-              v-permission="['admin', 'notice:publish']"
+              v-permission="['notice:publish']"
               placement="top"
               popper-class="confirm-popover"
             >
@@ -351,7 +351,7 @@
             <el-popover
               v-else
               :ref="'rev-' + scope.row.id"
-              v-permission="['admin', 'notice:publish']"
+              v-permission="['notice:publish']"
               placement="top"
               popper-class="confirm-popover"
             >
@@ -373,7 +373,7 @@
               <el-button slot="reference" size="mini" type="text" icon="el-icon-refresh-left" style="color: #d97706;">撤回</el-button>
             </el-popover>
             <el-button
-              v-permission="['admin', 'notice:edit']"
+              v-permission="['notice:edit']"
               size="mini"
               type="text"
               icon="el-icon-edit"
@@ -382,7 +382,7 @@
             >编辑</el-button>
             <el-popover
               :ref="'del-' + scope.row.id"
-              v-permission="['admin', 'notice:del']"
+              v-permission="['notice:del']"
               placement="top"
               popper-class="confirm-popover"
             >
@@ -505,9 +505,9 @@ export default {
         ]
       },
       permission: {
-        add: ['admin', 'notice:add'],
-        edit: ['admin', 'notice:edit'],
-        del: ['admin', 'notice:del']
+        add: ['notice:add'],
+        edit: ['notice:edit'],
+        del: ['notice:del']
       }
     }
   },

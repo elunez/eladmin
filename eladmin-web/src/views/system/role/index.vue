@@ -242,9 +242,9 @@
       </el-table-column>
       <el-table-column :show-overflow-tooltip="true" min-width="170" prop="createTime" label="创建日期" />
       <el-table-column
-        v-if="canViewRoleUsers || (isAdmin && checkPer(['admin','roles:edit','roles:del']))"
+        v-if="canViewRoleUsers || (isAdmin && checkPer(['roles:edit','roles:del']))"
         label="操作"
-        :width="(isAdmin && checkPer(['admin','roles:edit','roles:del'])) ? 220 : 112"
+        :width="(isAdmin && checkPer(['roles:edit','roles:del'])) ? 220 : 112"
         align="center"
         fixed="right"
       >
@@ -259,7 +259,7 @@
               @click.stop="openUsersDrawer(scope.row)"
             >{{ canManageRoleUsers(scope.row) ? '分配用户' : '关联用户' }}</el-button>
             <udOperation
-              v-if="isAdmin && checkPer(['admin','roles:edit','roles:del'])"
+              v-if="isAdmin && checkPer(['roles:edit','roles:del'])"
               :data="scope.row"
               :permission="permission"
               :disabled-dle="scope.row.code === 'super_admin'"
@@ -358,9 +358,9 @@ export default {
       deptDatas: [],
       assignableRoleDatas: [],
       permission: {
-        add: ['admin', 'roles:add'],
-        edit: ['admin', 'roles:edit'],
-        del: ['admin', 'roles:del']
+        add: ['roles:add'],
+        edit: ['roles:edit'],
+        del: ['roles:del']
       },
       readonlyPermission: {
         add: ['__DISABLED__'],
@@ -415,7 +415,7 @@ export default {
       return (this.allRoles || []).filter(item => item && item.code !== 'super_admin')
     },
     canViewRoleUsers() {
-      return this.isAdmin || this.checkPer(['admin', 'roles:list', 'user:list', 'user:assignRole'])
+      return this.isAdmin || this.checkPer(['roles:list', 'user:list', 'user:assignRole'])
     },
     activeRoleCanManage() {
       return this.canManageRoleUsers(this.activeRoleForUsers)
@@ -441,7 +441,7 @@ export default {
   },
   methods: {
     loadAssignableRoleIds() {
-      if (this.isAdmin || !this.checkPer(['admin', 'user:assignRole'])) {
+      if (this.isAdmin || !this.checkPer(['user:assignRole'])) {
         this.assignableRoleIds = []
         return
       }
@@ -458,7 +458,7 @@ export default {
       if (this.isAdmin) {
         return true
       }
-      if (!this.checkPer(['admin', 'user:assignRole'])) {
+      if (!this.checkPer(['user:assignRole'])) {
         return false
       }
       if (row.code === 'super_admin') {

@@ -12,7 +12,7 @@
         <!-- 新增 -->
         <el-button
           slot="left"
-          v-permission="['admin','storage:add']"
+          v-permission="['storage:add']"
           class="filter-item"
           size="small"
           type="primary"
@@ -127,8 +127,8 @@ export default {
       loading: false,
       headers: { 'Authorization': getToken() },
       permission: {
-        edit: ['admin', 'storage:edit'],
-        del: ['admin', 'storage:del']
+        edit: ['storage:edit'],
+        del: ['storage:del']
       }
     }
   },

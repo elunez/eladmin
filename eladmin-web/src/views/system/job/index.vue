@@ -20,7 +20,7 @@
         <template slot-scope="scope">
           <el-switch
             v-model="scope.row.enabled"
-            :disabled="!checkPer(['admin', 'job:edit'])"
+            :disabled="!checkPer(['job:edit'])"
             inactive-color="#dcdfe6"
             @change="changeEnabled(scope.row, scope.row.enabled)"
           />
@@ -29,7 +29,7 @@
       <el-table-column prop="createTime" label="创建日期" />
       <!--   编辑与删除   -->
       <el-table-column
-        v-if="checkPer(['admin','job:edit','job:del'])"
+        v-if="checkPer(['job:edit','job:del'])"
         label="操作"
         width="130px"
         align="center"
@@ -75,9 +75,9 @@ export default {
   data() {
     return {
       permission: {
-        add: ['admin', 'job:add'],
-        edit: ['admin', 'job:edit'],
-        del: ['admin', 'job:del']
+        add: ['job:add'],
+        edit: ['job:edit'],
+        del: ['job:del']
       }
     }
   },
