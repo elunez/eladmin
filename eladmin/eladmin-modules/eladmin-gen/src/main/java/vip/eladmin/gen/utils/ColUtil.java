@@ -15,9 +15,13 @@
  */
 package vip.eladmin.gen.utils;
 
-import org.apache.commons.configuration.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.Properties;
 
 /**
  * sql字段转java
@@ -27,7 +31,8 @@ import org.slf4j.LoggerFactory;
  */
 public class ColUtil {
     private static final Logger log = LoggerFactory.getLogger(ColUtil.class);
-    private static volatile PropertiesConfiguration cachedConfig;
+    private static final String GEN_PROPERTIES = "gen.properties";
+    private static volatile Properties cachedConfig;
 
     /**
      * 转换 mysql 数据类型为 java 数据类型
@@ -36,24 +41,33 @@ public class ColUtil {
      * @return Java 类型名称
      */
     static String cloToJava(String type) {
-        Configuration config = getConfig();
+        Properties config = getConfig();
         if (config == null || type == null) {
             return null;
         }
-        return config.getString(type);
+        return config.getProperty(type);
     }
 
     /**
      * 获取并缓存代码生成类型映射配置（避免逐列重读磁盘）
      */
-    public static PropertiesConfiguration getConfig() {
+    public static Properties getConfig() {
         if (cachedConfig == null) {
             synchronized (ColUtil.class) {
                 if (cachedConfig == null) {
-                    try {
-                        cachedConfig = new PropertiesConfiguration("gen.properties");
-                    } catch (ConfigurationException e) {
+                    Properties props = new Properties();
+                    try (InputStream is = ColUtil.class.getClassLoader().getResourceAsStream(GEN_PROPERTIES)) {
+                        if (is == null) {
+                            log.error("未找到代码生成类型映射配置文件: {}", GEN_PROPERTIES);
+                            return null;
+                        }
+                        try (InputStreamReader reader = new InputStreamReader(is, StandardCharsets.UTF_8)) {
+                            props.load(reader);
+                        }
+                        cachedConfig = props;
+                    } catch (IOException e) {
                         log.error(e.getMessage(), e);
+                        return null;
                     }
                 }
             }
