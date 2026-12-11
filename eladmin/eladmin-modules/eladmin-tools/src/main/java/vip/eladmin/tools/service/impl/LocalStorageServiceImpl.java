@@ -16,7 +16,9 @@
 package vip.eladmin.tools.service.impl;
 
 import lombok.RequiredArgsConstructor;
+import vip.eladmin.common.api.ConfigApi;
 import vip.eladmin.common.config.properties.FileProperties;
+import vip.eladmin.common.constant.SysConfigKeys;
 import vip.eladmin.tools.model.entity.LocalStorage;
 import vip.eladmin.tools.model.resp.LocalStorageExportVo;
 import vip.eladmin.tools.model.resp.LocalStorageDto;
@@ -53,6 +55,7 @@ public class LocalStorageServiceImpl implements LocalStorageService {
     private final LocalStorageRepository localStorageRepository;
     private final LocalStorageMapper localStorageMapper;
     private final FileProperties properties;
+    private final ConfigApi configApi;
 
     @Override
     public PageResult<LocalStorageDto> queryAll(LocalStorageQueryCriteria criteria, Pageable pageable){
@@ -75,7 +78,10 @@ public class LocalStorageServiceImpl implements LocalStorageService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public LocalStorage create(String name, MultipartFile multipartFile) {
-        FileUtil.checkSize(properties.getMaxSize(), multipartFile.getSize());
+        long fallbackMaxSize = properties.getMaxSize() != null && properties.getMaxSize() > 0 ? properties.getMaxSize() : 100L;
+        int configuredMaxSize = configApi.getInt(SysConfigKeys.FILE_MAX_SIZE, (int) fallbackMaxSize);
+        long maxSize = configuredMaxSize > 0 ? configuredMaxSize : fallbackMaxSize;
+        FileUtil.checkSize(maxSize, multipartFile.getSize());
         String suffix = FileUtil.getUploadExtension(multipartFile.getOriginalFilename());
         String type = FileUtil.getFileType(suffix);
         File file = FileUtil.upload(multipartFile, properties.getPath().getPath(), type);

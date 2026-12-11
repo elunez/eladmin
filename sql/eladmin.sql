@@ -72,6 +72,42 @@ BEGIN;
 COMMIT;
 
 -- ----------------------------
+-- Table structure for sys_config
+-- ----------------------------
+DROP TABLE IF EXISTS `sys_config`;
+CREATE TABLE `sys_config` (
+  `config_id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT '参数ID',
+  `name` varchar(120) NOT NULL COMMENT '参数名称',
+  `config_key` varchar(120) NOT NULL COMMENT '参数键名',
+  `config_value` varchar(1000) NOT NULL DEFAULT '' COMMENT '参数键值',
+  `built_in` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否系统内置（1是 0否）',
+  `remark` varchar(500) DEFAULT NULL COMMENT '备注',
+  `create_by` varchar(255) DEFAULT NULL COMMENT '创建者',
+  `update_by` varchar(255) DEFAULT NULL COMMENT '更新者',
+  `create_time` datetime DEFAULT NULL COMMENT '创建日期',
+  `update_time` datetime DEFAULT NULL COMMENT '更新时间',
+  PRIMARY KEY (`config_id`) USING BTREE,
+  UNIQUE KEY `uniq_config_key` (`config_key`),
+  KEY `idx_built_in` (`built_in`)
+) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=COMPACT COMMENT='系统参数配置';
+
+-- ----------------------------
+-- Records of sys_config
+-- ----------------------------
+BEGIN;
+INSERT INTO `sys_config` (`config_id`, `name`, `config_key`, `config_value`, `built_in`, `remark`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (1, '用户初始密码', 'sys.user.initPassword', '123456', b'1', '新建用户或批量导入用户时的默认初始密码', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00');
+INSERT INTO `sys_config` (`config_id`, `name`, `config_key`, `config_value`, `built_in`, `remark`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (2, '登录验证码开关', 'sys.account.captchaEnabled', 'true', b'1', '是否开启登录图形验证码校验（true 开启，false 关闭；生产环境建议保持开启）', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00');
+INSERT INTO `sys_config` (`config_id`, `name`, `config_key`, `config_value`, `built_in`, `remark`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (3, '账号单点登录', 'sys.account.singleLogin', 'false', b'1', '是否开启单用户登录限制（true 开启后新登录会踢掉旧会话，false 允许同账号多端在线）', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00');
+INSERT INTO `sys_config` (`config_id`, `name`, `config_key`, `config_value`, `built_in`, `remark`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (4, '系统名称', 'sys.site.title', 'ELADMIN 管理系统', b'1', '系统名称，展示在浏览器标题、侧边栏和登录页', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00');
+INSERT INTO `sys_config` (`config_id`, `name`, `config_key`, `config_value`, `built_in`, `remark`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (5, '页脚版权文案', 'sys.site.footerTxt', '© 2018-2026 Zheng Jie <a href="http://www.apache.org/licenses/LICENSE-2.0" target="_blank">Apache License 2.0</a>', b'1', '页面底部版权文案（支持 HTML 链接，留空可隐藏）', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00');
+INSERT INTO `sys_config` (`config_id`, `name`, `config_key`, `config_value`, `built_in`, `remark`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (6, '站点备案号', 'sys.site.caseNumber', '', b'1', '站点底部展示的 ICP 备案号（留空则不显示）', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00');
+INSERT INTO `sys_config` (`config_id`, `name`, `config_key`, `config_value`, `built_in`, `remark`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (7, '登录验证码类型', 'sys.account.captchaType', 'arithmetic', b'1', '登录图形验证码样式：arithmetic（算术）、spec（字符）、gif（动图）、chinese（中文）、chinese_gif（中文动图），配置无效或留空默认使用 arithmetic', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00');
+INSERT INTO `sys_config` (`config_id`, `name`, `config_key`, `config_value`, `built_in`, `remark`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (8, '验证码有效期', 'sys.account.captchaExpiration', '2', b'1', '登录图形验证码有效期（单位：分钟，需为正整数）', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00');
+INSERT INTO `sys_config` (`config_id`, `name`, `config_key`, `config_value`, `built_in`, `remark`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (9, '文件上传大小上限', 'sys.file.maxSize', '100', b'1', '本地文件上传允许的最大体积（单位：MB，需为正整数）', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00');
+INSERT INTO `sys_config` (`config_id`, `name`, `config_key`, `config_value`, `built_in`, `remark`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (10, '头像上传大小上限', 'sys.file.avatarMaxSize', '5', b'1', '用户头像上传允许的最大体积（单位：MB，需为正整数）', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00');
+COMMIT;
+
+-- ----------------------------
 -- Table structure for sys_dept
 -- ----------------------------
 DROP TABLE IF EXISTS `sys_dept`;
@@ -248,13 +284,13 @@ CREATE TABLE `sys_menu` (
   UNIQUE KEY `uniq_name` (`name`),
   UNIQUE KEY `uniq_title` (`title`),
   KEY `idx_pid_menu_sort` (`pid`,`menu_sort`)
-) ENGINE=InnoDB AUTO_INCREMENT=121 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=COMPACT COMMENT='系统菜单';
+) ENGINE=InnoDB AUTO_INCREMENT=126 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=COMPACT COMMENT='系统菜单';
 
 -- ----------------------------
 -- Records of sys_menu
 -- ----------------------------
 BEGIN;
-INSERT INTO `sys_menu` (`menu_id`, `pid`, `sub_count`, `type`, `title`, `name`, `component`, `menu_sort`, `icon`, `path`, `i_frame`, `cache`, `hidden`, `permission`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (1, NULL, 7, 0, '系统管理', NULL, NULL, 1, 'system', 'system', b'0', b'0', b'0', NULL, NULL, 'admin', '2018-12-18 15:11:29', '2025-01-14 15:48:18');
+INSERT INTO `sys_menu` (`menu_id`, `pid`, `sub_count`, `type`, `title`, `name`, `component`, `menu_sort`, `icon`, `path`, `i_frame`, `cache`, `hidden`, `permission`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (1, NULL, 8, 0, '系统管理', NULL, NULL, 1, 'system', 'system', b'0', b'0', b'0', NULL, NULL, 'admin', '2018-12-18 15:11:29', '2025-01-14 15:48:18');
 INSERT INTO `sys_menu` (`menu_id`, `pid`, `sub_count`, `type`, `title`, `name`, `component`, `menu_sort`, `icon`, `path`, `i_frame`, `cache`, `hidden`, `permission`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (2, 1, 5, 1, '用户管理', 'User', 'system/user/index', 2, 'peoples', 'user', b'0', b'0', b'0', 'user:list', NULL, NULL, '2018-12-18 15:14:44', NULL);
 INSERT INTO `sys_menu` (`menu_id`, `pid`, `sub_count`, `type`, `title`, `name`, `component`, `menu_sort`, `icon`, `path`, `i_frame`, `cache`, `hidden`, `permission`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (3, 1, 3, 1, '角色管理', 'Role', 'system/role/index', 3, 'role', 'role', b'0', b'0', b'0', 'roles:list', NULL, NULL, '2018-12-18 15:16:07', NULL);
 INSERT INTO `sys_menu` (`menu_id`, `pid`, `sub_count`, `type`, `title`, `name`, `component`, `menu_sort`, `icon`, `path`, `i_frame`, `cache`, `hidden`, `permission`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (5, 1, 3, 1, '菜单管理', 'Menu', 'system/menu/index', 5, 'menu', 'menu', b'0', b'0', b'0', 'menu:list', NULL, NULL, '2018-12-18 15:17:28', NULL);
@@ -313,6 +349,10 @@ INSERT INTO `sys_menu` (`menu_id`, `pid`, `sub_count`, `type`, `title`, `name`, 
 INSERT INTO `sys_menu` (`menu_id`, `pid`, `sub_count`, `type`, `title`, `name`, `component`, `menu_sort`, `icon`, `path`, `i_frame`, `cache`, `hidden`, `permission`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (118, 2, 0, 2, '用户分配角色', NULL, '', 5, '', '', b'0', b'0', b'0', 'user:assignRole', 'admin', 'admin', '2026-12-06 00:00:00', '2026-12-06 00:00:00');
 INSERT INTO `sys_menu` (`menu_id`, `pid`, `sub_count`, `type`, `title`, `name`, `component`, `menu_sort`, `icon`, `path`, `i_frame`, `cache`, `hidden`, `permission`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (119, 2, 0, 2, '用户重置密码', NULL, '', 6, '', '', b'0', b'0', b'0', 'user:resetPwd', 'admin', 'admin', '2026-12-06 00:00:00', '2026-12-06 00:00:00');
 INSERT INTO `sys_menu` (`menu_id`, `pid`, `sub_count`, `type`, `title`, `name`, `component`, `menu_sort`, `icon`, `path`, `i_frame`, `cache`, `hidden`, `permission`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (120, 6, 0, 1, '缓存监控', 'CacheMonitor', 'monitor/cache/index', 15, 'redis', 'cache', b'0', b'0', b'0', 'cache:list', 'admin', 'admin', '2026-12-06 17:15:00', '2026-12-06 17:15:00');
+INSERT INTO `sys_menu` (`menu_id`, `pid`, `sub_count`, `type`, `title`, `name`, `component`, `menu_sort`, `icon`, `path`, `i_frame`, `cache`, `hidden`, `permission`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (122, 1, 3, 1, '参数配置', 'SysConfig', 'system/config/index', 9, 'system1', 'config', b'0', b'0', b'0', 'config:list', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00');
+INSERT INTO `sys_menu` (`menu_id`, `pid`, `sub_count`, `type`, `title`, `name`, `component`, `menu_sort`, `icon`, `path`, `i_frame`, `cache`, `hidden`, `permission`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (123, 122, 0, 2, '参数新增', NULL, '', 2, '', '', b'0', b'0', b'0', 'config:add', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00');
+INSERT INTO `sys_menu` (`menu_id`, `pid`, `sub_count`, `type`, `title`, `name`, `component`, `menu_sort`, `icon`, `path`, `i_frame`, `cache`, `hidden`, `permission`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (124, 122, 0, 2, '参数编辑', NULL, '', 3, '', '', b'0', b'0', b'0', 'config:edit', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00');
+INSERT INTO `sys_menu` (`menu_id`, `pid`, `sub_count`, `type`, `title`, `name`, `component`, `menu_sort`, `icon`, `path`, `i_frame`, `cache`, `hidden`, `permission`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (125, 122, 0, 2, '参数删除', NULL, '', 4, '', '', b'0', b'0', b'0', 'config:del', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00');
 COMMIT;
 
 -- ----------------------------
@@ -518,6 +558,10 @@ INSERT INTO `sys_roles_menus` (`menu_id`, `role_id`) VALUES (118, 1);
 INSERT INTO `sys_roles_menus` (`menu_id`, `role_id`) VALUES (119, 1);
 INSERT INTO `sys_roles_menus` (`menu_id`, `role_id`) VALUES (120, 1);
 INSERT INTO `sys_roles_menus` (`menu_id`, `role_id`) VALUES (120, 2);
+INSERT INTO `sys_roles_menus` (`menu_id`, `role_id`) VALUES (122, 1);
+INSERT INTO `sys_roles_menus` (`menu_id`, `role_id`) VALUES (123, 1);
+INSERT INTO `sys_roles_menus` (`menu_id`, `role_id`) VALUES (124, 1);
+INSERT INTO `sys_roles_menus` (`menu_id`, `role_id`) VALUES (125, 1);
 COMMIT;
 
 -- ----------------------------

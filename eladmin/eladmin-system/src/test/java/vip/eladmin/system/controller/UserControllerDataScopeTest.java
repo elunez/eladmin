@@ -16,6 +16,7 @@
 package vip.eladmin.system.controller;
 
 import vip.eladmin.system.model.entity.User;
+import vip.eladmin.common.api.ConfigApi;
 import vip.eladmin.system.service.AuthorizationService;
 import vip.eladmin.system.service.DataScopePermissions;
 import vip.eladmin.system.service.UserService;
@@ -56,12 +57,14 @@ class UserControllerDataScopeTest {
     private AuthorizationService authorizationService;
     @Mock
     private VerifyService verifyService;
+    @Mock
+    private ConfigApi configApi;
 
     private UserController controller;
 
     @BeforeEach
     void setUp() {
-        controller = new UserController(passwordEncoder, userService, authorizationService, verifyService);
+        controller = new UserController(passwordEncoder, userService, authorizationService, verifyService, configApi);
     }
 
     @Test

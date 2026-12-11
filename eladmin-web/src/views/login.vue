@@ -6,8 +6,8 @@
       <div class="brand-content">
         <div class="brand-hero">
           <div class="brand-logo">
-            <img :src="logo" alt="ELADMIN" class="brand-logo-img">
-            <span class="brand-logo-text">ELADMIN</span>
+            <img :src="logo" :alt="siteTitle" class="brand-logo-img">
+            <span class="brand-logo-text">{{ siteTitle }}</span>
           </div>
           <h1 class="brand-heading">企业级后台管理系统</h1>
           <p class="brand-desc">开箱即用的权限治理、组织架构与研发运维平台，让团队专注核心业务交付。</p>
@@ -164,7 +164,7 @@
             </el-input>
           </el-form-item>
 
-          <el-form-item label="验证码" prop="code">
+          <el-form-item v-if="captchaEnabled" label="验证码" prop="code">
             <div class="captcha-row">
               <el-input
                 ref="codeInput"
@@ -238,6 +238,7 @@ export default {
   data() {
     return {
       logo: Logo,
+      captchaEnabled: true,
       codeUrl: '',
       codeLoading: false,
       cookiePass: '',
@@ -248,13 +249,23 @@ export default {
         code: '',
         uuid: ''
       },
-      loginRules: {
-        username: [{ required: true, trigger: 'blur', message: '用户名不能为空' }],
-        password: [{ required: true, trigger: 'blur', message: '密码不能为空' }],
-        code: [{ required: true, trigger: 'blur', message: '验证码不能为空' }]
-      },
       loading: false,
       redirect: undefined
+    }
+  },
+  computed: {
+    siteTitle() {
+      return this.$store.state.settings.title || Config.title
+    },
+    loginRules() {
+      const rules = {
+        username: [{ required: true, trigger: 'blur', message: '用户名不能为空' }],
+        password: [{ required: true, trigger: 'blur', message: '密码不能为空' }]
+      }
+      if (this.captchaEnabled) {
+        rules.code = [{ required: true, trigger: 'blur', message: '验证码不能为空' }]
+      }
+      return rules
     }
   },
   watch: {
@@ -280,8 +291,19 @@ export default {
       }
       this.codeLoading = true
       getCodeImg().then(res => {
-        this.codeUrl = res.img
-        this.loginForm.uuid = res.uuid
+        const enabled = res.captchaEnabled !== false
+        this.captchaEnabled = enabled
+        if (enabled) {
+          this.codeUrl = res.img
+          this.loginForm.uuid = res.uuid
+        } else {
+          this.codeUrl = ''
+          this.loginForm.code = ''
+          this.loginForm.uuid = ''
+          if (this.$refs.loginForm) {
+            this.$refs.loginForm.clearValidate('code')
+          }
+        }
         this.codeLoading = false
       }).catch(() => {
         this.codeUrl = ''
@@ -332,15 +354,17 @@ export default {
           }).catch(() => {
             this.loading = false
             this.loginForm.code = ''
-            this.getCode()
-            this.$nextTick(() => {
-              if (this.$refs.loginForm) {
-                this.$refs.loginForm.clearValidate('code')
-              }
-              if (this.$refs.codeInput) {
-                this.$refs.codeInput.focus()
-              }
-            })
+            if (this.captchaEnabled) {
+              this.getCode()
+              this.$nextTick(() => {
+                if (this.$refs.loginForm) {
+                  this.$refs.loginForm.clearValidate('code')
+                }
+                if (this.$refs.codeInput) {
+                  this.$refs.codeInput.focus()
+                }
+              })
+            }
           })
         } else {
           return false

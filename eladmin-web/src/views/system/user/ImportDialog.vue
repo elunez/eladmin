@@ -19,7 +19,7 @@
           </div>
           <div class="template-copy">
             <div class="template-title">标准导入模板</div>
-            <div class="template-desc">请按模板表头整理数据，新导入账号默认密码为 123456</div>
+            <div class="template-desc">请按模板表头整理数据，新导入账号使用系统参数配置的初始密码（默认 123456）</div>
           </div>
         </div>
         <el-button

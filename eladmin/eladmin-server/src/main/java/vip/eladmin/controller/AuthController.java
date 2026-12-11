@@ -25,7 +25,9 @@ import vip.eladmin.common.annotation.Log;
 import vip.eladmin.common.annotation.rest.AnonymousDeleteMapping;
 import vip.eladmin.common.annotation.rest.AnonymousGetMapping;
 import vip.eladmin.common.annotation.rest.AnonymousPostMapping;
+import vip.eladmin.common.api.ConfigApi;
 import vip.eladmin.common.config.properties.RsaProperties;
+import vip.eladmin.common.constant.SysConfigKeys;
 import vip.eladmin.common.exception.BadRequestException;
 import vip.eladmin.system.auth.config.CaptchaConfig;
 import vip.eladmin.system.auth.config.LoginCodeEnum;
@@ -52,6 +54,7 @@ import org.springframework.web.bind.annotation.*;
 import javax.servlet.http.HttpServletRequest;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
@@ -75,30 +78,34 @@ public class AuthController {
     private final CaptchaConfig captchaConfig;
     private final PasswordEncoder passwordEncoder;
     private final UserDetailsServiceImpl userDetailsService;
+    private final ConfigApi configApi;
 
     @Log("用户登录")
     @ApiOperation("登录授权")
     @AnonymousPostMapping(value = "/login")
     public ResponseEntity<Object> login(@Validated @RequestBody AuthUserDto authUser, HttpServletRequest request) throws Exception {
-        // 校验验证码键前缀，防止匿名请求删除任意 Redis 键
-        String captchaKey = authUser.getUuid();
-        String codeKeyPrefix = properties.getCodeKey();
-        if (StringUtils.isBlank(captchaKey) || StringUtils.isBlank(codeKeyPrefix)
-                || !captchaKey.startsWith(codeKeyPrefix)
-                || captchaKey.length() <= codeKeyPrefix.length()) {
-            throw new BadRequestException("验证码不存在或已过期");
+        boolean captchaEnabled = configApi.getBoolean(SysConfigKeys.ACCOUNT_CAPTCHA_ENABLED, true);
+        if (captchaEnabled) {
+            // 校验验证码键前缀，防止匿名请求删除任意 Redis 键
+            String captchaKey = authUser.getUuid();
+            String codeKeyPrefix = properties.getCodeKey();
+            if (StringUtils.isBlank(captchaKey) || StringUtils.isBlank(codeKeyPrefix)
+                    || !captchaKey.startsWith(codeKeyPrefix)
+                    || captchaKey.length() <= codeKeyPrefix.length()) {
+                throw new BadRequestException("验证码不存在或已过期");
+            }
+            // 查询验证码
+            String code = redisUtils.get(captchaKey, String.class);
+            // 清除验证码
+            redisUtils.del(captchaKey);
+            if (StringUtils.isBlank(code)) {
+                throw new BadRequestException("验证码不存在或已过期");
+            }
+            if (StringUtils.isBlank(authUser.getCode()) || !authUser.getCode().equalsIgnoreCase(code)) {
+                throw new BadRequestException("验证码错误");
+            }
         }
-        // 查询验证码
-        String code = redisUtils.get(captchaKey, String.class);
-        // 清除验证码
-        redisUtils.del(captchaKey);
-        if (StringUtils.isBlank(code)) {
-            throw new BadRequestException("验证码不存在或已过期");
-        }
-        if (StringUtils.isBlank(authUser.getCode()) || !authUser.getCode().equalsIgnoreCase(code)) {
-            throw new BadRequestException("验证码错误");
-        }
-        // 验证码通过后再解密密码
+        // 密码解密（先过长度校验）
         if (authUser.getPassword().length() > 4096) {
             throw new BadRequestException("密码长度超出限制");
         }
@@ -117,7 +124,7 @@ public class AuthController {
         Map<String, Object> authInfo = new HashMap<>(2);
         authInfo.put("token", properties.getTokenStartWith() + token);
         authInfo.put("user", userInfo(jwtUser));
-        if (loginProperties.isSingleLogin()) {
+        if (configApi.getBoolean(SysConfigKeys.ACCOUNT_SINGLE_LOGIN, loginProperties.isSingleLogin())) {
             // 踢掉之前已经登录的token
             onlineUserService.kickOutForUsername(jwtUser.getUsername());
         }
@@ -160,22 +167,46 @@ public class AuthController {
     @ApiOperation("获取验证码")
     @AnonymousGetMapping(value = "/code")
     public ResponseEntity<Object> getCode() {
+        boolean captchaEnabled = configApi.getBoolean(SysConfigKeys.ACCOUNT_CAPTCHA_ENABLED, true);
+        if (!captchaEnabled) {
+            return ResponseEntity.ok(Collections.singletonMap("captchaEnabled", false));
+        }
         // 获取运算的结果
-        Captcha captcha = captchaConfig.getCaptcha();
+        LoginCodeEnum captchaType = resolveCaptchaType();
+        Captcha captcha = captchaConfig.getCaptcha(captchaType);
         String uuid = properties.getCodeKey() + IdUtil.simpleUUID();
         //当验证码类型为 arithmetic时且长度 >= 2 时，captcha.text()的结果有几率为浮点型
         String captchaValue = captcha.text();
-        if (captcha.getCharType() - 1 == LoginCodeEnum.ARITHMETIC.ordinal() && captchaValue.contains(".")) {
+        if (captchaType == LoginCodeEnum.ARITHMETIC && captchaValue.contains(".")) {
             captchaValue = captchaValue.split("\\.")[0];
         }
         // 保存
-        redisUtils.set(uuid, captchaValue, captchaConfig.getExpiration(), TimeUnit.MINUTES);
+        int defaultExpiration = captchaConfig.getExpiration() == null ? 2 : captchaConfig.getExpiration().intValue();
+        int configuredExpiration = configApi.getInt(SysConfigKeys.ACCOUNT_CAPTCHA_EXPIRATION, defaultExpiration);
+        int expiration = configuredExpiration > 0 ? configuredExpiration : defaultExpiration;
+        redisUtils.set(uuid, captchaValue, expiration, TimeUnit.MINUTES);
         // 验证码信息
-        Map<String, Object> imgResult = new HashMap<String, Object>(2) {{
-            put("img", captcha.toBase64());
-            put("uuid", uuid);
-        }};
+        Map<String, Object> imgResult = new HashMap<>(3);
+        imgResult.put("captchaEnabled", true);
+        imgResult.put("img", captcha.toBase64());
+        imgResult.put("uuid", uuid);
         return ResponseEntity.ok(imgResult);
+    }
+
+    private LoginCodeEnum resolveCaptchaType() {
+        String configured = configApi.getValue(SysConfigKeys.ACCOUNT_CAPTCHA_TYPE);
+        if (configured == null) {
+            return captchaConfig.getCodeType() != null ? captchaConfig.getCodeType() : LoginCodeEnum.ARITHMETIC;
+        }
+        if (StringUtils.isBlank(configured)) {
+            return LoginCodeEnum.ARITHMETIC;
+        }
+        try {
+            return LoginCodeEnum.valueOf(configured.trim().replace('-', '_').toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            log.warn("无效的登录验证码类型配置 [{}]，已默认回退为算术验证码（arithmetic）", configured);
+            return LoginCodeEnum.ARITHMETIC;
+        }
     }
 
     @ApiOperation("退出登录")

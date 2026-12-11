@@ -4,7 +4,8 @@
 import Cookies from 'js-cookie'
 import variables from '@/assets/styles/element-variables.scss'
 import defaultSettings from '@/settings'
-const { tagsView, fixedHeader, sidebarLogo, sideTheme, tagsIcon, showFooter, footerTxt, caseNumber } = defaultSettings
+import { getSiteConfig } from '@/api/system/config'
+const { title, tagsView, fixedHeader, sidebarLogo, sideTheme, tagsIcon, showFooter, footerTxt, caseNumber } = defaultSettings
 
 const STORAGE_KEY = 'eladmin-layout-settings'
 
@@ -76,6 +77,7 @@ const initialTheme = saved.theme || Cookies.get('theme') || defaultTheme
 applyThemeCssVars(initialTheme)
 
 const state = {
+  title: title || 'ELADMIN',
   theme: initialTheme,
   sideTheme: saved.sideTheme || Cookies.get('sideTheme') || sideTheme || 'theme-dark',
   showSettings: false,
@@ -101,6 +103,20 @@ const mutations = {
       if (persistKeys.includes(key)) {
         saveSettings(state)
       }
+    }
+  },
+  APPLY_SITE_CONFIG: (state, siteConfig) => {
+    if (!siteConfig || typeof siteConfig !== 'object') {
+      return
+    }
+    if (typeof siteConfig.title === 'string' && siteConfig.title.trim()) {
+      state.title = siteConfig.title.trim()
+    }
+    if (typeof siteConfig.footerTxt === 'string') {
+      state.footerTxt = siteConfig.footerTxt
+    }
+    if (typeof siteConfig.caseNumber === 'string') {
+      state.caseNumber = siteConfig.caseNumber
     }
   },
   RESET_SETTINGS: state => {
@@ -129,6 +145,13 @@ const actions = {
   },
   resetSettings({ commit }) {
     commit('RESET_SETTINGS')
+  },
+  loadSiteConfig({ commit }) {
+    return getSiteConfig().then(res => {
+      commit('APPLY_SITE_CONFIG', res)
+    }).catch(() => {
+      // 保留前端默认配置，避免离线或服务启动期影响页面渲染
+    })
   }
 }
 

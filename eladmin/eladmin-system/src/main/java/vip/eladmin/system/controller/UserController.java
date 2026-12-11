@@ -20,7 +20,9 @@ import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
 import vip.eladmin.common.annotation.AllowedSortFields;
 import vip.eladmin.common.annotation.Log;
+import vip.eladmin.common.api.ConfigApi;
 import vip.eladmin.common.config.properties.RsaProperties;
+import vip.eladmin.common.constant.SysConfigKeys;
 import vip.eladmin.common.exception.BadRequestException;
 import vip.eladmin.system.model.entity.User;
 import vip.eladmin.system.model.resp.UserImportResultVo;
@@ -68,6 +70,7 @@ public class UserController {
     private final UserService userService;
     private final AuthorizationService authorizationService;
     private final VerifyService verificationCodeService;
+    private final ConfigApi configApi;
 
     @ApiOperation("导出用户数据")
     @GetMapping(value = "/download")
@@ -133,8 +136,9 @@ public class UserController {
     @PostMapping
     @PreAuthorize("@el.check('user:add')")
     public ResponseEntity<Object> createUser(@Validated @RequestBody User resources) {
-        // 默认密码 123456
-        resources.setPassword(passwordEncoder.encode("123456"));
+        // 使用系统参数配置的默认初始密码
+        String initPassword = configApi.getValue(SysConfigKeys.USER_INIT_PASSWORD, "123456");
+        resources.setPassword(passwordEncoder.encode(initPassword));
         userService.create(resources);
         return new ResponseEntity<>(HttpStatus.CREATED);
     }

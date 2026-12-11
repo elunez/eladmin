@@ -35,6 +35,9 @@ import java.awt.*;
 @ConfigurationProperties(prefix = "login.code")
 public class CaptchaConfig {
 
+    /** 字符/动图/中文类验证码默认最小字符数 */
+    private static final int MIN_TEXT_CAPTCHA_LENGTH = 4;
+
     /**
      * 验证码配置
      */
@@ -72,33 +75,47 @@ public class CaptchaConfig {
     private int fontSize = 25;
 
     /**
-     * 依据配置信息生产验证码
+     * 依据默认配置信息生产验证码
      * @return /
      */
     public Captcha getCaptcha() {
+        return getCaptcha(this.codeType);
+    }
+
+    /**
+     * 依据指定验证码类型生成验证码
+     *
+     * @param targetType 目标验证码类型（为空时回退默认配置或算术验证码）
+     * @return 验证码实例
+     */
+    public Captcha getCaptcha(LoginCodeEnum targetType) {
+        LoginCodeEnum resolvedType = targetType != null
+                ? targetType
+                : (this.codeType != null ? this.codeType : LoginCodeEnum.ARITHMETIC);
+        int textLength = Math.max(length, MIN_TEXT_CAPTCHA_LENGTH);
         Captcha captcha;
-        switch (codeType) {
+        switch (resolvedType) {
             case ARITHMETIC:
                 // 算术类型 https://gitee.com/whvse/EasyCaptcha
                 captcha = new FixedArithmeticCaptcha(width, height);
                 // 几位数运算，默认是两位
-                captcha.setLen(length);
+                captcha.setLen(Math.max(length, 2));
                 break;
             case CHINESE:
                 captcha = new ChineseCaptcha(width, height);
-                captcha.setLen(length);
+                captcha.setLen(textLength);
                 break;
             case CHINESE_GIF:
                 captcha = new ChineseGifCaptcha(width, height);
-                captcha.setLen(length);
+                captcha.setLen(textLength);
                 break;
             case GIF:
                 captcha = new GifCaptcha(width, height);
-                captcha.setLen(length);
+                captcha.setLen(textLength);
                 break;
             case SPEC:
                 captcha = new SpecCaptcha(width, height);
-                captcha.setLen(length);
+                captcha.setLen(textLength);
                 break;
             default:
                 throw new BadRequestException("验证码配置信息错误！正确配置查看 LoginCodeEnum ");

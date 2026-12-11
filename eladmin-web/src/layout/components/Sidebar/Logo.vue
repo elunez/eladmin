@@ -29,8 +29,12 @@ export default {
   },
   data() {
     return {
-      title: 'ELADMIN 管理系统',
       logo: Logo
+    }
+  },
+  computed: {
+    title() {
+      return this.$store.state.settings.title || 'ELADMIN'
     }
   }
 }
@@ -81,6 +85,8 @@ export default {
       font-size: 15px;
       letter-spacing: 0.3px;
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
   }
 

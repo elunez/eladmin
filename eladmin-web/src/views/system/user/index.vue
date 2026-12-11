@@ -501,7 +501,7 @@ export default {
     this.assignDialogVisible = false
   },
   created() {
-    this.crud.msg.add = '新增成功，默认密码：123456'
+    this.crud.msg.add = '新增成功，已使用系统参数配置的初始密码（默认 123456）'
   },
   methods: {
     getRoleNames(roles) {

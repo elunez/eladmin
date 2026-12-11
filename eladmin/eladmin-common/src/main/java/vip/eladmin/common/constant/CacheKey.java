@@ -58,4 +58,9 @@ public interface CacheKey {
      * 数据字典
      */
     String DICT_NAME = "dict::name:";
+
+    /**
+     * 系统参数配置
+     */
+    String CONFIG_KEY = "config::key:";
 }
