@@ -1,5 +1,6 @@
 package vip.eladmin;
 
+import vip.eladmin.common.api.ConfigApi;
 import vip.eladmin.common.config.AuthorityConfig;
 import vip.eladmin.common.exception.BadRequestException;
 import vip.eladmin.common.exception.GlobalExceptionHandler;
@@ -8,6 +9,7 @@ import vip.eladmin.system.auth.config.LoginProperties;
 import vip.eladmin.system.auth.config.SecurityProperties;
 import vip.eladmin.system.auth.config.SpringSecurityConfig;
 import vip.eladmin.controller.AuthController;
+import vip.eladmin.system.auth.service.LoginSecurityService;
 import vip.eladmin.system.auth.service.OnlineUserService;
 import vip.eladmin.system.auth.service.UserDetailsServiceImpl;
 import vip.eladmin.system.controller.UserController;
@@ -51,6 +53,9 @@ import java.nio.file.Path;
 import java.util.Collections;
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -211,6 +216,20 @@ class SecurityResponseHeadersTest {
         @Bean
         CaptchaConfig captchaConfig() {
             return new CaptchaConfig();
+        }
+
+        @Bean
+        ConfigApi configApi() {
+            ConfigApi api = mock(ConfigApi.class);
+            when(api.getBoolean(anyString(), anyBoolean())).thenAnswer(invocation -> invocation.getArgument(1));
+            when(api.getInt(anyString(), anyInt())).thenAnswer(invocation -> invocation.getArgument(1));
+            when(api.getValue(anyString(), anyString())).thenAnswer(invocation -> invocation.getArgument(1));
+            return api;
+        }
+
+        @Bean
+        LoginSecurityService loginSecurityService() {
+            return mock(LoginSecurityService.class);
         }
     }
 

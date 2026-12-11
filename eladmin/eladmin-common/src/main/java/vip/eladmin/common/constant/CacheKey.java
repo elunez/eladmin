@@ -63,4 +63,10 @@ public interface CacheKey {
      * 系统参数配置
      */
     String CONFIG_KEY = "config::key:";
+
+    /**
+     * 登录失败次数与账号锁定
+     */
+    String LOGIN_FAIL_COUNT = "login::fail:count:";
+    String LOGIN_LOCK = "login::lock:";
 }

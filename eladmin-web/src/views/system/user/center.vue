@@ -78,12 +78,12 @@
             <!--    操作日志    -->
             <el-tab-pane label="操作日志" name="second">
               <el-table v-loading="loading" :data="data" style="width: 100%;">
-                <el-table-column type="index" :index="getRowIndex" label="序号" width="72" />
-                <el-table-column :show-overflow-tooltip="true" prop="description" min-width="90" label="行为" />
-                <el-table-column :show-overflow-tooltip="true" prop="requestIp" width="105" label="IP" />
-                <el-table-column :show-overflow-tooltip="true" prop="address" min-width="80" label="IP来源" />
-                <el-table-column :show-overflow-tooltip="true" prop="browser" min-width="170" label="浏览器" />
-                <el-table-column prop="time" min-width="120" label="请求耗时" align="center">
+                <el-table-column type="index" :index="getRowIndex" label="序号" width="56" />
+                <el-table-column :show-overflow-tooltip="true" prop="description" min-width="100" label="行为" />
+                <el-table-column :show-overflow-tooltip="true" prop="requestIp" width="112" label="IP" />
+                <el-table-column :show-overflow-tooltip="true" prop="address" min-width="76" label="IP来源" />
+                <el-table-column :show-overflow-tooltip="true" prop="browser" min-width="110" label="浏览器" />
+                <el-table-column prop="time" width="88" label="请求耗时" align="center">
                   <template slot-scope="scope">
                     <el-tag v-if="scope.row.time <= 300" size="small">{{ scope.row.time }}ms</el-tag>
                     <el-tag v-else-if="scope.row.time <= 1000" size="small" type="warning">{{ scope.row.time }}ms</el-tag>
@@ -92,7 +92,7 @@
                 </el-table-column>
                 <el-table-column
                   :show-overflow-tooltip="true"
-                  width="172"
+                  width="162"
                 >
                   <template slot="header">
                     <div style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer" title="刷新操作日志" @click="init">
@@ -117,6 +117,51 @@
                 />
               </div>
             </el-tab-pane>
+            <!--    登录日志    -->
+            <el-tab-pane label="登录日志" name="third">
+              <el-table v-loading="loginLogLoading" :data="loginLogList" style="width: 100%;">
+                <el-table-column type="index" :index="getLoginLogRowIndex" label="序号" width="52" />
+                <el-table-column prop="status" width="68" label="状态" align="center">
+                  <template slot-scope="scope">
+                    <el-tag :type="scope.row.status ? 'success' : 'danger'" size="small" effect="plain">
+                      {{ scope.row.status ? '成功' : '失败' }}
+                    </el-tag>
+                  </template>
+                </el-table-column>
+                <el-table-column :show-overflow-tooltip="true" prop="requestIp" width="108" label="登录IP" />
+                <el-table-column :show-overflow-tooltip="true" prop="address" min-width="72" label="地点">
+                  <template slot-scope="scope">
+                    {{ scope.row.address || '-' }}
+                  </template>
+                </el-table-column>
+                <el-table-column :show-overflow-tooltip="true" prop="browser" min-width="92" label="浏览器" />
+                <el-table-column :show-overflow-tooltip="true" prop="os" min-width="76" label="系统" />
+                <el-table-column :show-overflow-tooltip="true" prop="msg" min-width="96" label="消息" />
+                <el-table-column :show-overflow-tooltip="true" width="162">
+                  <template slot="header">
+                    <div style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer" title="刷新登录日志" @click="loadLoginLogs">
+                      <span>登录时间</span>
+                      <i class="el-icon-refresh" />
+                    </div>
+                  </template>
+                  <template slot-scope="scope">
+                    <span>{{ scope.row.createTime }}</span>
+                  </template>
+                </el-table-column>
+              </el-table>
+              <!--分页组件-->
+              <div style="display: flex; justify-content: flex-end; padding: 14px 0 4px;">
+                <el-pagination
+                  background
+                  :total="loginLogTotal"
+                  :current-page="loginLogPage + 1"
+                  :page-size="loginLogSize"
+                  layout="total, sizes, prev, pager, next"
+                  @size-change="handleLoginLogSizeChange"
+                  @current-change="handleLoginLogPageChange"
+                />
+              </div>
+            </el-tab-pane>
           </el-tabs>
         </el-card>
       </el-col>
@@ -136,6 +181,7 @@ import store from '@/store'
 import { isvalidPhone } from '@/utils/validate'
 import crud from '@/mixins/crud'
 import { editUser } from '@/api/system/user'
+import { getUserLoginLogs } from '@/api/monitor/loginLog'
 import Avatar from '@/assets/images/avatar.png'
 export default {
   name: 'Center',
@@ -157,6 +203,11 @@ export default {
       Avatar: Avatar,
       activeName: 'first',
       saveLoading: false,
+      loginLogLoading: false,
+      loginLogList: [],
+      loginLogTotal: 0,
+      loginLogPage: 0,
+      loginLogSize: 10,
       form: {},
       rules: {
         nickName: [
@@ -192,11 +243,41 @@ export default {
     handleClick(tab, event) {
       if (tab.name === 'second') {
         this.init()
+      } else if (tab.name === 'third') {
+        this.loadLoginLogs()
       }
     },
     beforeInit() {
       this.url = 'api/logs/user'
       return true
+    },
+    loadLoginLogs() {
+      this.loginLogLoading = true
+      getUserLoginLogs({
+        page: this.loginLogPage,
+        size: this.loginLogSize,
+        sort: 'id,desc'
+      }).then(res => {
+        this.loginLogList = Array.isArray(res && res.content) ? res.content : []
+        this.loginLogTotal = Number(res && res.totalElements) || 0
+        this.loginLogLoading = false
+      }).catch(() => {
+        this.loginLogList = []
+        this.loginLogTotal = 0
+        this.loginLogLoading = false
+      })
+    },
+    handleLoginLogPageChange(val) {
+      this.loginLogPage = val - 1
+      this.loadLoginLogs()
+    },
+    handleLoginLogSizeChange(val) {
+      this.loginLogSize = val
+      this.loginLogPage = 0
+      this.loadLoginLogs()
+    },
+    getLoginLogRowIndex(index) {
+      return this.loginLogPage * this.loginLogSize + index + 1
     },
     cropUploadSuccess(jsonData, field) {
       store.dispatch('GetInfo').then(() => {})

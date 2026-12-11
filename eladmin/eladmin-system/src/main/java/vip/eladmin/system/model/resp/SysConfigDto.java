@@ -48,6 +48,9 @@ public class SysConfigDto extends BaseDTO implements Serializable {
     @ApiModelProperty(value = "是否系统内置")
     private Boolean builtIn;
 
+    @ApiModelProperty(value = "排序")
+    private Integer configSort;
+
     @ApiModelProperty(value = "备注")
     private String remark;
 }

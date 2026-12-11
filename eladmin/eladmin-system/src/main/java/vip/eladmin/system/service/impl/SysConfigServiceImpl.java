@@ -19,6 +19,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vip.eladmin.common.api.ConfigApi;
@@ -76,8 +77,13 @@ public class SysConfigServiceImpl implements SysConfigService, ConfigApi {
 
     @Override
     public List<SysConfigDto> queryAll(SysConfigQueryCriteria criteria) {
+        Sort sort = Sort.by(
+                Sort.Order.desc("builtIn"),
+                Sort.Order.asc("configSort"),
+                Sort.Order.asc("id")
+        );
         List<SysConfig> list = sysConfigRepository.findAll(
-                (root, query, cb) -> QueryHelp.getPredicate(root, criteria, cb));
+                (root, query, cb) -> QueryHelp.getPredicate(root, criteria, cb), sort);
         return sysConfigMapper.toDto(list);
     }
 
@@ -177,6 +183,7 @@ public class SysConfigServiceImpl implements SysConfigService, ConfigApi {
         existing.setConfigKey(resources.getConfigKey());
         existing.setConfigValue(resources.getConfigValue());
         existing.setBuiltIn(resources.getBuiltIn());
+        existing.setConfigSort(resources.getConfigSort());
         existing.setRemark(resources.getRemark());
         saveConfig(existing);
         if (oldKey != null && !oldKey.equals(existing.getConfigKey())) {
@@ -261,6 +268,9 @@ public class SysConfigServiceImpl implements SysConfigService, ConfigApi {
         }
         if (resources.getBuiltIn() == null) {
             resources.setBuiltIn(Boolean.FALSE);
+        }
+        if (resources.getConfigSort() == null) {
+            resources.setConfigSort(99);
         }
     }
 }

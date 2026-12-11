@@ -21,7 +21,7 @@ import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import vip.eladmin.common.annotation.Log;
+import org.springframework.context.ApplicationEventPublisher;
 import vip.eladmin.common.annotation.rest.AnonymousDeleteMapping;
 import vip.eladmin.common.annotation.rest.AnonymousGetMapping;
 import vip.eladmin.common.annotation.rest.AnonymousPostMapping;
@@ -29,11 +29,13 @@ import vip.eladmin.common.api.ConfigApi;
 import vip.eladmin.common.config.properties.RsaProperties;
 import vip.eladmin.common.constant.SysConfigKeys;
 import vip.eladmin.common.exception.BadRequestException;
+import vip.eladmin.common.model.LoginLogEvent;
 import vip.eladmin.system.auth.config.CaptchaConfig;
 import vip.eladmin.system.auth.config.LoginCodeEnum;
 import vip.eladmin.system.auth.config.LoginProperties;
 import vip.eladmin.system.auth.config.SecurityProperties;
 import vip.eladmin.system.auth.token.TokenProvider;
+import vip.eladmin.system.auth.service.LoginSecurityService;
 import vip.eladmin.system.auth.service.UserDetailsServiceImpl;
 import vip.eladmin.system.model.req.AuthUserDto;
 import vip.eladmin.system.model.resp.JwtUserDto;
@@ -52,6 +54,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import javax.servlet.http.HttpServletRequest;
+import java.sql.Timestamp;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Locale;
@@ -79,59 +82,96 @@ public class AuthController {
     private final PasswordEncoder passwordEncoder;
     private final UserDetailsServiceImpl userDetailsService;
     private final ConfigApi configApi;
+    private final LoginSecurityService loginSecurityService;
+    private final ApplicationEventPublisher eventPublisher;
 
-    @Log("用户登录")
     @ApiOperation("登录授权")
     @AnonymousPostMapping(value = "/login")
     public ResponseEntity<Object> login(@Validated @RequestBody AuthUserDto authUser, HttpServletRequest request) throws Exception {
-        boolean captchaEnabled = configApi.getBoolean(SysConfigKeys.ACCOUNT_CAPTCHA_ENABLED, true);
-        if (captchaEnabled) {
-            // 校验验证码键前缀，防止匿名请求删除任意 Redis 键
-            String captchaKey = authUser.getUuid();
-            String codeKeyPrefix = properties.getCodeKey();
-            if (StringUtils.isBlank(captchaKey) || StringUtils.isBlank(codeKeyPrefix)
-                    || !captchaKey.startsWith(codeKeyPrefix)
-                    || captchaKey.length() <= codeKeyPrefix.length()) {
-                throw new BadRequestException("验证码不存在或已过期");
+        String username = authUser.getUsername() == null ? null : authUser.getUsername().trim();
+        String requestIp = StringUtils.getIp(request);
+        String browser = StringUtils.getBrowser(request);
+        String os = StringUtils.getOs(request);
+        try {
+            boolean captchaEnabled = configApi.getBoolean(SysConfigKeys.ACCOUNT_CAPTCHA_ENABLED, true);
+            if (captchaEnabled) {
+                // 校验验证码键前缀，防止匿名请求删除任意 Redis 键
+                String captchaKey = authUser.getUuid();
+                String codeKeyPrefix = properties.getCodeKey();
+                if (StringUtils.isBlank(captchaKey) || StringUtils.isBlank(codeKeyPrefix)
+                        || !captchaKey.startsWith(codeKeyPrefix)
+                        || captchaKey.length() <= codeKeyPrefix.length()) {
+                    throw new BadRequestException("验证码不存在或已过期");
+                }
+                // 查询验证码
+                String code = redisUtils.get(captchaKey, String.class);
+                // 清除验证码
+                redisUtils.del(captchaKey);
+                if (StringUtils.isBlank(code)) {
+                    throw new BadRequestException("验证码不存在或已过期");
+                }
+                if (StringUtils.isBlank(authUser.getCode()) || !authUser.getCode().equalsIgnoreCase(code)) {
+                    throw new BadRequestException("验证码错误");
+                }
             }
-            // 查询验证码
-            String code = redisUtils.get(captchaKey, String.class);
-            // 清除验证码
-            redisUtils.del(captchaKey);
-            if (StringUtils.isBlank(code)) {
-                throw new BadRequestException("验证码不存在或已过期");
+            // 先校验账号是否处于锁定窗口，避免后续 RSA 解密和数据库/BCrypt 计算消耗
+            loginSecurityService.checkNotLocked(username);
+            // 密码解密（先过长度校验）
+            if (authUser.getPassword().length() > 4096) {
+                throw new BadRequestException("密码长度超出限制");
             }
-            if (StringUtils.isBlank(authUser.getCode()) || !authUser.getCode().equalsIgnoreCase(code)) {
-                throw new BadRequestException("验证码错误");
+            String password;
+            try {
+                password = RsaUtils.decryptByPrivateKey(RsaProperties.privateKey, authUser.getPassword());
+            } catch (Exception e) {
+                throw new BadRequestException("密码解密失败，请刷新页面后重试");
             }
+            // 获取用户信息
+            JwtUserDto jwtUser = userDetailsService.loadUserByUsername(username);
+            // 验证用户密码
+            if (!passwordEncoder.matches(password, jwtUser.getPassword())) {
+                throw new BadRequestException(loginSecurityService.recordLoginFailure(username));
+            }
+            loginSecurityService.clearLoginFailure(username);
+            Authentication authentication = new UsernamePasswordAuthenticationToken(jwtUser, null, jwtUser.getAuthorities());
+            SecurityContextHolder.getContext().setAuthentication(authentication);
+            // 生成令牌
+            String token = tokenProvider.createToken(jwtUser);
+            // 返回 token 与 用户信息
+            Map<String, Object> authInfo = new HashMap<>(2);
+            authInfo.put("token", properties.getTokenStartWith() + token);
+            authInfo.put("user", userInfo(jwtUser));
+            if (configApi.getBoolean(SysConfigKeys.ACCOUNT_SINGLE_LOGIN, loginProperties.isSingleLogin())) {
+                // 踢掉之前已经登录的token
+                onlineUserService.kickOutForUsername(jwtUser.getUsername());
+            }
+            // 保存在线信息
+            onlineUserService.save(jwtUser, token, request);
+            publishLoginLog(jwtUser.getUsername(), true, "登录成功", requestIp, browser, os);
+            // 返回登录信息
+            return ResponseEntity.ok(authInfo);
+        } catch (Exception e) {
+            String message = StringUtils.isNotBlank(e.getMessage()) ? e.getMessage() : "登录失败";
+            publishLoginLog(username, false, message, requestIp, browser, os);
+            throw e;
         }
-        // 密码解密（先过长度校验）
-        if (authUser.getPassword().length() > 4096) {
-            throw new BadRequestException("密码长度超出限制");
+    }
+
+    private void publishLoginLog(String username, boolean status, String msg,
+                                 String requestIp, String browser, String os) {
+        try {
+            eventPublisher.publishEvent(LoginLogEvent.builder()
+                    .username(username)
+                    .status(status)
+                    .msg(msg)
+                    .requestIp(requestIp)
+                    .browser(browser)
+                    .os(os)
+                    .createTime(new Timestamp(System.currentTimeMillis()))
+                    .build());
+        } catch (Exception ex) {
+            log.warn("发布登录日志事件失败，username={}", username, ex);
         }
-        String password = RsaUtils.decryptByPrivateKey(RsaProperties.privateKey, authUser.getPassword());
-        // 获取用户信息
-        JwtUserDto jwtUser = userDetailsService.loadUserByUsername(authUser.getUsername());
-        // 验证用户密码
-        if (!passwordEncoder.matches(password, jwtUser.getPassword())) {
-            throw new BadRequestException("登录密码错误");
-        }
-        Authentication authentication = new UsernamePasswordAuthenticationToken(jwtUser, null, jwtUser.getAuthorities());
-        SecurityContextHolder.getContext().setAuthentication(authentication);
-        // 生成令牌
-        String token = tokenProvider.createToken(jwtUser);
-        // 返回 token 与 用户信息
-        Map<String, Object> authInfo = new HashMap<>(2);
-        authInfo.put("token", properties.getTokenStartWith() + token);
-        authInfo.put("user", userInfo(jwtUser));
-        if (configApi.getBoolean(SysConfigKeys.ACCOUNT_SINGLE_LOGIN, loginProperties.isSingleLogin())) {
-            // 踢掉之前已经登录的token
-            onlineUserService.kickOutForUsername(jwtUser.getUsername());
-        }
-        // 保存在线信息
-        onlineUserService.save(jwtUser, token, request);
-        // 返回登录信息
-        return ResponseEntity.ok(authInfo);
     }
 
     @ApiOperation("获取用户信息")

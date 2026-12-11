@@ -83,6 +83,10 @@
             <el-radio :label="false">否</el-radio>
           </el-radio-group>
         </el-form-item>
+        <el-form-item label="排序" prop="configSort">
+          <el-input-number v-model.number="form.configSort" :min="0" :max="999" controls-position="right" style="width: 140px;" />
+          <span class="config-form-hint" style="display: inline-block; margin-left: 10px; margin-top: 0;">数值越小排在越前面</span>
+        </el-form-item>
         <el-form-item label="备注" prop="remark" style="margin-bottom: 0;">
           <el-input
             v-model="form.remark"
@@ -109,8 +113,8 @@
     >
       <el-table-column type="selection" width="48" :selectable="checkboxT" />
       <el-table-column type="index" :index="crud.getRowIndex" label="序号" width="64" />
-      <el-table-column :show-overflow-tooltip="true" prop="name" width="140" label="参数名称" />
-      <el-table-column :show-overflow-tooltip="true" prop="configKey" width="230" label="参数键名">
+      <el-table-column :show-overflow-tooltip="true" prop="name" width="136" label="参数名称" />
+      <el-table-column :show-overflow-tooltip="true" prop="configKey" width="225" label="参数键名">
         <template slot-scope="scope">
           <span class="config-key-link" title="点击复制参数键名" @click.stop="copyConfigKey(scope.row.configKey)">
             {{ scope.row.configKey }}
@@ -122,14 +126,15 @@
           {{ scope.row.configValue !== '' && scope.row.configValue != null ? scope.row.configValue : '-' }}
         </template>
       </el-table-column>
-      <el-table-column prop="builtIn" width="100" label="系统内置">
+      <el-table-column prop="builtIn" width="90" label="系统内置">
         <template slot-scope="scope">
           <el-tag :type="scope.row.builtIn ? 'primary' : 'info'" size="small" effect="plain">
             {{ scope.row.builtIn ? '是' : '否' }}
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column :show-overflow-tooltip="true" prop="remark" min-width="220" label="备注">
+      <el-table-column prop="configSort" width="68" align="center" label="排序" />
+      <el-table-column :show-overflow-tooltip="true" prop="remark" min-width="180" label="备注">
         <template slot-scope="scope">
           {{ scope.row.remark || '-' }}
         </template>
@@ -172,6 +177,7 @@ const defaultForm = {
   configKey: null,
   configValue: '',
   builtIn: false,
+  configSort: 99,
   remark: null
 }
 
@@ -184,7 +190,7 @@ export default {
     return CRUD({
       title: '参数配置',
       url: 'api/config',
-      sort: ['builtIn,desc', 'id,desc'],
+      sort: ['builtIn,desc', 'configSort,asc', 'id,asc'],
       crudMethod: { ...crudConfig }
     })
   },

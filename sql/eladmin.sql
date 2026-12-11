@@ -81,6 +81,7 @@ CREATE TABLE `sys_config` (
   `config_key` varchar(120) NOT NULL COMMENT '参数键名',
   `config_value` varchar(1000) NOT NULL DEFAULT '' COMMENT '参数键值',
   `built_in` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否系统内置（1是 0否）',
+  `config_sort` int(5) NOT NULL DEFAULT 99 COMMENT '排序',
   `remark` varchar(500) DEFAULT NULL COMMENT '备注',
   `create_by` varchar(255) DEFAULT NULL COMMENT '创建者',
   `update_by` varchar(255) DEFAULT NULL COMMENT '更新者',
@@ -88,23 +89,26 @@ CREATE TABLE `sys_config` (
   `update_time` datetime DEFAULT NULL COMMENT '更新时间',
   PRIMARY KEY (`config_id`) USING BTREE,
   UNIQUE KEY `uniq_config_key` (`config_key`),
-  KEY `idx_built_in` (`built_in`)
-) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=COMPACT COMMENT='系统参数配置';
+  KEY `idx_built_in` (`built_in`),
+  KEY `idx_config_sort` (`config_sort`)
+) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=COMPACT COMMENT='系统参数配置';
 
 -- ----------------------------
 -- Records of sys_config
 -- ----------------------------
 BEGIN;
-INSERT INTO `sys_config` (`config_id`, `name`, `config_key`, `config_value`, `built_in`, `remark`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (1, '用户初始密码', 'sys.user.initPassword', '123456', b'1', '新建用户或批量导入用户时的默认初始密码', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00');
-INSERT INTO `sys_config` (`config_id`, `name`, `config_key`, `config_value`, `built_in`, `remark`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (2, '登录验证码开关', 'sys.account.captchaEnabled', 'true', b'1', '是否开启登录图形验证码校验（true 开启，false 关闭；生产环境建议保持开启）', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00');
-INSERT INTO `sys_config` (`config_id`, `name`, `config_key`, `config_value`, `built_in`, `remark`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (3, '账号单点登录', 'sys.account.singleLogin', 'false', b'1', '是否开启单用户登录限制（true 开启后新登录会踢掉旧会话，false 允许同账号多端在线）', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00');
-INSERT INTO `sys_config` (`config_id`, `name`, `config_key`, `config_value`, `built_in`, `remark`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (4, '系统名称', 'sys.site.title', 'ELADMIN 管理系统', b'1', '系统名称，展示在浏览器标题、侧边栏和登录页', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00');
-INSERT INTO `sys_config` (`config_id`, `name`, `config_key`, `config_value`, `built_in`, `remark`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (5, '页脚版权文案', 'sys.site.footerTxt', '© 2018-2026 Zheng Jie <a href="http://www.apache.org/licenses/LICENSE-2.0" target="_blank">Apache License 2.0</a>', b'1', '页面底部版权文案（支持 HTML 链接，留空可隐藏）', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00');
-INSERT INTO `sys_config` (`config_id`, `name`, `config_key`, `config_value`, `built_in`, `remark`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (6, '站点备案号', 'sys.site.caseNumber', '', b'1', '站点底部展示的 ICP 备案号（留空则不显示）', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00');
-INSERT INTO `sys_config` (`config_id`, `name`, `config_key`, `config_value`, `built_in`, `remark`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (7, '登录验证码类型', 'sys.account.captchaType', 'arithmetic', b'1', '登录图形验证码样式：arithmetic（算术）、spec（字符）、gif（动图）、chinese（中文）、chinese_gif（中文动图），配置无效或留空默认使用 arithmetic', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00');
-INSERT INTO `sys_config` (`config_id`, `name`, `config_key`, `config_value`, `built_in`, `remark`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (8, '验证码有效期', 'sys.account.captchaExpiration', '2', b'1', '登录图形验证码有效期（单位：分钟，需为正整数）', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00');
-INSERT INTO `sys_config` (`config_id`, `name`, `config_key`, `config_value`, `built_in`, `remark`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (9, '文件上传大小上限', 'sys.file.maxSize', '100', b'1', '本地文件上传允许的最大体积（单位：MB，需为正整数）', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00');
-INSERT INTO `sys_config` (`config_id`, `name`, `config_key`, `config_value`, `built_in`, `remark`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (10, '头像上传大小上限', 'sys.file.avatarMaxSize', '5', b'1', '用户头像上传允许的最大体积（单位：MB，需为正整数）', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00');
+INSERT INTO `sys_config` (`config_id`, `name`, `config_key`, `config_value`, `built_in`, `config_sort`, `remark`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (1, '用户初始密码', 'sys.user.initPassword', '123456', b'1', 2, '新建用户或批量导入用户时的默认初始密码', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00');
+INSERT INTO `sys_config` (`config_id`, `name`, `config_key`, `config_value`, `built_in`, `config_sort`, `remark`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (2, '登录验证码开关', 'sys.account.captchaEnabled', 'true', b'1', 3, '是否开启登录图形验证码校验（true 开启，false 关闭；生产环境建议保持开启）', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00');
+INSERT INTO `sys_config` (`config_id`, `name`, `config_key`, `config_value`, `built_in`, `config_sort`, `remark`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (3, '账号单点登录', 'sys.account.singleLogin', 'false', b'1', 6, '是否开启单用户登录限制（true 开启后新登录会踢掉旧会话，false 允许同账号多端在线）', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00');
+INSERT INTO `sys_config` (`config_id`, `name`, `config_key`, `config_value`, `built_in`, `config_sort`, `remark`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (4, '系统名称', 'sys.site.title', 'ELADMIN 管理系统', b'1', 1, '系统名称，展示在浏览器标题、侧边栏和登录页', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00');
+INSERT INTO `sys_config` (`config_id`, `name`, `config_key`, `config_value`, `built_in`, `config_sort`, `remark`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (5, '页脚版权文案', 'sys.site.footerTxt', '© 2018-2026 Zheng Jie <a href="http://www.apache.org/licenses/LICENSE-2.0" target="_blank">Apache License 2.0</a>', b'1', 90, '页面底部版权文案（支持 HTML 链接，留空可隐藏）', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00');
+INSERT INTO `sys_config` (`config_id`, `name`, `config_key`, `config_value`, `built_in`, `config_sort`, `remark`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (6, '站点备案号', 'sys.site.caseNumber', '', b'1', 91, '站点底部展示的 ICP 备案号（留空则不显示）', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00');
+INSERT INTO `sys_config` (`config_id`, `name`, `config_key`, `config_value`, `built_in`, `config_sort`, `remark`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (7, '登录验证码类型', 'sys.account.captchaType', 'arithmetic', b'1', 4, '登录图形验证码样式：arithmetic（算术）、spec（字符）、gif（动图）、chinese（中文）、chinese_gif（中文动图），配置无效或留空默认使用 arithmetic', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00');
+INSERT INTO `sys_config` (`config_id`, `name`, `config_key`, `config_value`, `built_in`, `config_sort`, `remark`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (8, '验证码有效期', 'sys.account.captchaExpiration', '2', b'1', 5, '登录图形验证码有效期（单位：分钟，需为正整数）', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00');
+INSERT INTO `sys_config` (`config_id`, `name`, `config_key`, `config_value`, `built_in`, `config_sort`, `remark`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (9, '文件上传大小上限', 'sys.file.maxSize', '100', b'1', 9, '本地文件上传允许的最大体积（单位：MB，需为正整数）', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00');
+INSERT INTO `sys_config` (`config_id`, `name`, `config_key`, `config_value`, `built_in`, `config_sort`, `remark`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (10, '头像上传大小上限', 'sys.file.avatarMaxSize', '5', b'1', 10, '用户头像上传允许的最大体积（单位：MB，需为正整数）', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00');
+INSERT INTO `sys_config` (`config_id`, `name`, `config_key`, `config_value`, `built_in`, `config_sort`, `remark`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (11, '登录失败锁定次数', 'sys.account.loginMaxFailCount', '5', b'1', 7, '连续登录失败达到该次数后临时锁定账号（填 0 表示关闭锁定，默认 5 次）', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00');
+INSERT INTO `sys_config` (`config_id`, `name`, `config_key`, `config_value`, `built_in`, `config_sort`, `remark`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (12, '登录锁定时长', 'sys.account.loginLockMinutes', '10', b'1', 8, '账号触发登录失败锁定后的自动解锁时长（单位：分钟，需为正整数，默认 10 分钟）', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00');
 COMMIT;
 
 -- ----------------------------
@@ -258,6 +262,32 @@ BEGIN;
 COMMIT;
 
 -- ----------------------------
+-- Table structure for sys_login_log
+-- ----------------------------
+DROP TABLE IF EXISTS `sys_login_log`;
+CREATE TABLE `sys_login_log` (
+  `login_log_id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT 'ID',
+  `username` varchar(100) DEFAULT NULL COMMENT '用户名',
+  `status` bit(1) NOT NULL DEFAULT b'1' COMMENT '登录状态（1成功 0失败）',
+  `msg` varchar(255) DEFAULT NULL COMMENT '提示消息',
+  `request_ip` varchar(64) DEFAULT NULL COMMENT '登录IP',
+  `address` varchar(255) DEFAULT NULL COMMENT '登录地点',
+  `browser` varchar(100) DEFAULT NULL COMMENT '浏览器',
+  `os` varchar(100) DEFAULT NULL COMMENT '操作系统',
+  `create_time` datetime DEFAULT NULL COMMENT '登录时间',
+  PRIMARY KEY (`login_log_id`) USING BTREE,
+  KEY `idx_username` (`username`),
+  KEY `idx_status` (`status`),
+  KEY `idx_create_time` (`create_time`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=COMPACT COMMENT='系统登录日志';
+
+-- ----------------------------
+-- Records of sys_login_log
+-- ----------------------------
+BEGIN;
+COMMIT;
+
+-- ----------------------------
 -- Table structure for sys_menu
 -- ----------------------------
 DROP TABLE IF EXISTS `sys_menu`;
@@ -284,7 +314,7 @@ CREATE TABLE `sys_menu` (
   UNIQUE KEY `uniq_name` (`name`),
   UNIQUE KEY `uniq_title` (`title`),
   KEY `idx_pid_menu_sort` (`pid`,`menu_sort`)
-) ENGINE=InnoDB AUTO_INCREMENT=126 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=COMPACT COMMENT='系统菜单';
+) ENGINE=InnoDB AUTO_INCREMENT=129 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=COMPACT COMMENT='系统菜单';
 
 -- ----------------------------
 -- Records of sys_menu
@@ -294,7 +324,7 @@ INSERT INTO `sys_menu` (`menu_id`, `pid`, `sub_count`, `type`, `title`, `name`, 
 INSERT INTO `sys_menu` (`menu_id`, `pid`, `sub_count`, `type`, `title`, `name`, `component`, `menu_sort`, `icon`, `path`, `i_frame`, `cache`, `hidden`, `permission`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (2, 1, 5, 1, '用户管理', 'User', 'system/user/index', 2, 'peoples', 'user', b'0', b'0', b'0', 'user:list', NULL, NULL, '2018-12-18 15:14:44', NULL);
 INSERT INTO `sys_menu` (`menu_id`, `pid`, `sub_count`, `type`, `title`, `name`, `component`, `menu_sort`, `icon`, `path`, `i_frame`, `cache`, `hidden`, `permission`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (3, 1, 3, 1, '角色管理', 'Role', 'system/role/index', 3, 'role', 'role', b'0', b'0', b'0', 'roles:list', NULL, NULL, '2018-12-18 15:16:07', NULL);
 INSERT INTO `sys_menu` (`menu_id`, `pid`, `sub_count`, `type`, `title`, `name`, `component`, `menu_sort`, `icon`, `path`, `i_frame`, `cache`, `hidden`, `permission`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (5, 1, 3, 1, '菜单管理', 'Menu', 'system/menu/index', 5, 'menu', 'menu', b'0', b'0', b'0', 'menu:list', NULL, NULL, '2018-12-18 15:17:28', NULL);
-INSERT INTO `sys_menu` (`menu_id`, `pid`, `sub_count`, `type`, `title`, `name`, `component`, `menu_sort`, `icon`, `path`, `i_frame`, `cache`, `hidden`, `permission`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (6, NULL, 6, 0, '系统监控', NULL, NULL, 10, 'monitor', 'monitor', b'0', b'0', b'0', NULL, NULL, NULL, '2018-12-18 15:17:48', NULL);
+INSERT INTO `sys_menu` (`menu_id`, `pid`, `sub_count`, `type`, `title`, `name`, `component`, `menu_sort`, `icon`, `path`, `i_frame`, `cache`, `hidden`, `permission`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (6, NULL, 7, 0, '系统监控', NULL, NULL, 10, 'monitor', 'monitor', b'0', b'0', b'0', NULL, NULL, NULL, '2018-12-18 15:17:48', NULL);
 INSERT INTO `sys_menu` (`menu_id`, `pid`, `sub_count`, `type`, `title`, `name`, `component`, `menu_sort`, `icon`, `path`, `i_frame`, `cache`, `hidden`, `permission`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (7, 6, 0, 1, '操作日志', 'Log', 'monitor/log/index', 11, 'log', 'logs', b'0', b'1', b'0', NULL, NULL, 'admin', '2018-12-18 15:18:26', '2020-06-06 13:11:57');
 INSERT INTO `sys_menu` (`menu_id`, `pid`, `sub_count`, `type`, `title`, `name`, `component`, `menu_sort`, `icon`, `path`, `i_frame`, `cache`, `hidden`, `permission`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (9, 6, 0, 1, 'SQL监控', 'Sql', 'monitor/sql/index', 18, 'sqlMonitor', 'druid', b'0', b'0', b'0', NULL, NULL, NULL, '2018-12-18 15:19:34', NULL);
 INSERT INTO `sys_menu` (`menu_id`, `pid`, `sub_count`, `type`, `title`, `name`, `component`, `menu_sort`, `icon`, `path`, `i_frame`, `cache`, `hidden`, `permission`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (10, NULL, 5, 0, '组件管理', NULL, NULL, 50, 'zujian', 'components', b'0', b'0', b'0', NULL, NULL, NULL, '2018-12-19 13:38:16', NULL);
@@ -353,6 +383,9 @@ INSERT INTO `sys_menu` (`menu_id`, `pid`, `sub_count`, `type`, `title`, `name`, 
 INSERT INTO `sys_menu` (`menu_id`, `pid`, `sub_count`, `type`, `title`, `name`, `component`, `menu_sort`, `icon`, `path`, `i_frame`, `cache`, `hidden`, `permission`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (123, 122, 0, 2, '参数新增', NULL, '', 2, '', '', b'0', b'0', b'0', 'config:add', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00');
 INSERT INTO `sys_menu` (`menu_id`, `pid`, `sub_count`, `type`, `title`, `name`, `component`, `menu_sort`, `icon`, `path`, `i_frame`, `cache`, `hidden`, `permission`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (124, 122, 0, 2, '参数编辑', NULL, '', 3, '', '', b'0', b'0', b'0', 'config:edit', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00');
 INSERT INTO `sys_menu` (`menu_id`, `pid`, `sub_count`, `type`, `title`, `name`, `component`, `menu_sort`, `icon`, `path`, `i_frame`, `cache`, `hidden`, `permission`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (125, 122, 0, 2, '参数删除', NULL, '', 4, '', '', b'0', b'0', b'0', 'config:del', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00');
+INSERT INTO `sys_menu` (`menu_id`, `pid`, `sub_count`, `type`, `title`, `name`, `component`, `menu_sort`, `icon`, `path`, `i_frame`, `cache`, `hidden`, `permission`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (126, 6, 2, 1, '登录日志', 'LoginLog', 'monitor/loginLog/index', 13, 'login', 'loginLog', b'0', b'0', b'0', 'loginLog:list', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00');
+INSERT INTO `sys_menu` (`menu_id`, `pid`, `sub_count`, `type`, `title`, `name`, `component`, `menu_sort`, `icon`, `path`, `i_frame`, `cache`, `hidden`, `permission`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (127, 126, 0, 2, '登录日志删除', NULL, '', 2, '', '', b'0', b'0', b'0', 'loginLog:del', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00');
+INSERT INTO `sys_menu` (`menu_id`, `pid`, `sub_count`, `type`, `title`, `name`, `component`, `menu_sort`, `icon`, `path`, `i_frame`, `cache`, `hidden`, `permission`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (128, 126, 0, 2, '账号解锁', NULL, '', 3, '', '', b'0', b'0', b'0', 'loginLog:unlock', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00');
 COMMIT;
 
 -- ----------------------------
@@ -562,6 +595,9 @@ INSERT INTO `sys_roles_menus` (`menu_id`, `role_id`) VALUES (122, 1);
 INSERT INTO `sys_roles_menus` (`menu_id`, `role_id`) VALUES (123, 1);
 INSERT INTO `sys_roles_menus` (`menu_id`, `role_id`) VALUES (124, 1);
 INSERT INTO `sys_roles_menus` (`menu_id`, `role_id`) VALUES (125, 1);
+INSERT INTO `sys_roles_menus` (`menu_id`, `role_id`) VALUES (126, 1);
+INSERT INTO `sys_roles_menus` (`menu_id`, `role_id`) VALUES (127, 1);
+INSERT INTO `sys_roles_menus` (`menu_id`, `role_id`) VALUES (128, 1);
 COMMIT;
 
 -- ----------------------------

@@ -83,7 +83,7 @@ public class SysConfigController {
     @PreAuthorize("@el.check('config:list')")
     public ResponseEntity<PageResult<SysConfigDto>> queryConfig(
             SysConfigQueryCriteria criteria,
-            @AllowedSortFields({"id", "name", "configKey", "builtIn", "createTime", "updateTime"})
+            @AllowedSortFields({"id", "name", "configKey", "builtIn", "configSort", "createTime", "updateTime"})
             Pageable pageable) {
         return new ResponseEntity<>(sysConfigService.queryAll(criteria, pageable), HttpStatus.OK);
     }

@@ -21,6 +21,8 @@ import lombok.Setter;
 import org.hibernate.annotations.DynamicUpdate;
 import vip.eladmin.common.base.BaseEntity;
 import javax.persistence.*;
+import javax.validation.constraints.Max;
+import javax.validation.constraints.Min;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
 import javax.validation.constraints.Pattern;
@@ -71,6 +73,12 @@ public class SysConfig extends BaseEntity implements Serializable {
     @NotNull(message = "是否系统内置不能为空")
     @ApiModelProperty(value = "是否系统内置")
     private Boolean builtIn = Boolean.FALSE;
+
+    @Column(name = "config_sort", nullable = false)
+    @Min(value = 0, message = "排序不能小于 0")
+    @Max(value = 999, message = "排序不能大于 999")
+    @ApiModelProperty(value = "排序")
+    private Integer configSort = 99;
 
     @Size(max = 500, message = "备注长度不能超过 500 个字符")
     @ApiModelProperty(value = "备注")

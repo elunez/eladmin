@@ -37,4 +37,10 @@ public final class SysConfigKeys {
 
     /** 用户头像上传大小上限（单位：MB） */
     public static final String FILE_AVATAR_MAX_SIZE = "sys.file.avatarMaxSize";
+
+    /** 登录连续失败锁定阈值（次，0 表示不限制） */
+    public static final String ACCOUNT_LOGIN_MAX_FAIL_COUNT = "sys.account.loginMaxFailCount";
+
+    /** 登录失败锁定自动解锁时长（单位：分钟） */
+    public static final String ACCOUNT_LOGIN_LOCK_MINUTES = "sys.account.loginLockMinutes";
 }

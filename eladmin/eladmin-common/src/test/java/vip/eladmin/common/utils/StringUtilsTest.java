@@ -89,4 +89,23 @@ public class StringUtilsTest {
         request.setRemoteAddr("10.0.0.5");
         assertEquals("10.0.0.5", getIp(request));
     }
+
+    @Test
+    public void testGetOs() {
+        assertEquals("unknown", StringUtils.getOs(null));
+
+        MockHttpServletRequest blankUaRequest = new MockHttpServletRequest();
+        blankUaRequest.addHeader("User-Agent", "   ");
+        assertEquals("unknown", StringUtils.getOs(blankUaRequest));
+
+        MockHttpServletRequest macRequest = new MockHttpServletRequest();
+        macRequest.addHeader("User-Agent",
+                "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36");
+        assertEquals("OSX", StringUtils.getOs(macRequest));
+
+        MockHttpServletRequest winRequest = new MockHttpServletRequest();
+        winRequest.addHeader("User-Agent",
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36");
+        assertEquals("Windows 10 or Windows Server 2016", StringUtils.getOs(winRequest));
+    }
 }

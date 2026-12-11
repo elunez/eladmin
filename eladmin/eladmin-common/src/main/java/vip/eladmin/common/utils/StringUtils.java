@@ -200,6 +200,24 @@ public class StringUtils extends org.apache.commons.lang3.StringUtils {
     }
 
     /**
+     * 获取操作系统名称
+     */
+    public static String getOs(HttpServletRequest request) {
+        if (request == null) {
+            return UNKNOWN;
+        }
+        String userAgent = request.getHeader("User-Agent");
+        if (isBlank(userAgent)) {
+            return UNKNOWN;
+        }
+        UserAgent ua = UserAgentUtil.parse(userAgent);
+        if (ua == null || ua.getOs() == null || isBlank(ua.getOs().getName())) {
+            return UNKNOWN;
+        }
+        return ua.getOs().getName();
+    }
+
+    /**
      * 获得当天是周几
      */
     public static String getWeekDay() {

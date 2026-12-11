@@ -101,6 +101,7 @@ class SysConfigServiceImplTest {
         verify(sysConfigRepository, never()).saveAndFlush(any(SysConfig.class));
 
         SysConfig fresh = buildConfig(null, " 新参数 ", " sys.fresh ", " v1 ", null, "  ");
+        fresh.setConfigSort(null);
         when(sysConfigRepository.findByConfigKey("sys.fresh")).thenReturn(null);
         service.create(fresh);
 
@@ -108,6 +109,7 @@ class SysConfigServiceImplTest {
         assertEquals("sys.fresh", fresh.getConfigKey());
         assertEquals("v1", fresh.getConfigValue());
         assertEquals(Boolean.FALSE, fresh.getBuiltIn());
+        assertEquals(Integer.valueOf(99), fresh.getConfigSort());
         assertNull(fresh.getRemark());
         verify(sysConfigRepository).saveAndFlush(fresh);
         verify(redisUtils).set(CacheKey.CONFIG_KEY + "sys.fresh", "v1", 1L, TimeUnit.DAYS);
@@ -129,8 +131,10 @@ class SysConfigServiceImplTest {
         when(sysConfigRepository.findByConfigKey("custom.new")).thenReturn(null);
 
         SysConfig customUpdate = buildConfig(2L, "新名", "custom.new", "v2", false, null);
+        customUpdate.setConfigSort(15);
         service.update(customUpdate);
 
+        assertEquals(Integer.valueOf(15), customExisting.getConfigSort());
         verify(sysConfigRepository).saveAndFlush(customExisting);
         verify(redisUtils).del(CacheKey.CONFIG_KEY + "custom.old");
         verify(redisUtils).set(CacheKey.CONFIG_KEY + "custom.new", "v2", 1L, TimeUnit.DAYS);
