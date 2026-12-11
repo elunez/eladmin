@@ -16,7 +16,7 @@ ELADMIN 是一个前后端分离的后台管理系统，使用 Spring Boot 2.7.1
 ## 快速开始
 
 1. 准备 JDK 8、Maven、MySQL 和 Redis。导入 [eladmin.sql](sql/eladmin.sql) 初始化数据库，启用 Quartz 集群时再导入 [quartz.sql](sql/quartz.sql)。
-2. 在 IDE 中打开 [eladmin/pom.xml](eladmin/pom.xml)。默认启用 `dev` 环境，在 [application-dev.yml](eladmin/eladmin-system/src/main/resources/config/application-dev.yml) 和 [application.yml](eladmin/eladmin-system/src/main/resources/config/application.yml) 中配置 MySQL 和 Redis，再运行 `eladmin-system` 的 [AppRun](eladmin/eladmin-system/src/main/java/vip/eladmin/AppRun.java)。后端默认端口为 `8000`。
+2. 在 IDE 中打开 [eladmin/pom.xml](eladmin/pom.xml)。默认启用 `dev` 环境，在 [application-dev.yml](eladmin/eladmin-server/src/main/resources/config/application-dev.yml) 和 [application.yml](eladmin/eladmin-server/src/main/resources/config/application.yml) 中配置 MySQL 和 Redis，再运行 `eladmin-server` 的 [EladminApplication](eladmin/eladmin-server/src/main/java/vip/eladmin/EladminApplication.java)。后端默认端口为 `8000`。
 3. 从仓库根目录进入 `eladmin-web`，安装依赖并启动前端。默认访问 `http://localhost:8013`。Node.js 版本和生产构建命令见[前端说明](eladmin-web/README.md)。
 
    ```bash
@@ -29,7 +29,7 @@ ELADMIN 是一个前后端分离的后台管理系统，使用 Spring Boot 2.7.1
 
 | 路径 | 用途 |
 | --- | --- |
-| [eladmin/](eladmin/README.md) | Maven 后端项目，包含系统、公共、日志、工具和代码生成模块 |
+| [eladmin/](eladmin/README.md) | Maven 后端项目，包含公共、系统、代码生成、定时任务、工具与启动装配模块 |
 | [eladmin-web/](eladmin-web/README.md) | Vue 前端 |
 | [sql/](sql/) | MySQL 初始化和 Quartz 集群脚本 |
 
