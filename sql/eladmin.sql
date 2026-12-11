@@ -314,13 +314,13 @@ CREATE TABLE `sys_menu` (
   UNIQUE KEY `uniq_name` (`name`),
   UNIQUE KEY `uniq_title` (`title`),
   KEY `idx_pid_menu_sort` (`pid`,`menu_sort`)
-) ENGINE=InnoDB AUTO_INCREMENT=129 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=COMPACT COMMENT='系统菜单';
+) ENGINE=InnoDB AUTO_INCREMENT=134 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=COMPACT COMMENT='系统菜单';
 
 -- ----------------------------
 -- Records of sys_menu
 -- ----------------------------
 BEGIN;
-INSERT INTO `sys_menu` (`menu_id`, `pid`, `sub_count`, `type`, `title`, `name`, `component`, `menu_sort`, `icon`, `path`, `i_frame`, `cache`, `hidden`, `permission`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (1, NULL, 8, 0, '系统管理', NULL, NULL, 1, 'system', 'system', b'0', b'0', b'0', NULL, NULL, 'admin', '2018-12-18 15:11:29', '2025-01-14 15:48:18');
+INSERT INTO `sys_menu` (`menu_id`, `pid`, `sub_count`, `type`, `title`, `name`, `component`, `menu_sort`, `icon`, `path`, `i_frame`, `cache`, `hidden`, `permission`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (1, NULL, 9, 0, '系统管理', NULL, NULL, 1, 'system', 'system', b'0', b'0', b'0', NULL, NULL, 'admin', '2018-12-18 15:11:29', '2025-01-14 15:48:18');
 INSERT INTO `sys_menu` (`menu_id`, `pid`, `sub_count`, `type`, `title`, `name`, `component`, `menu_sort`, `icon`, `path`, `i_frame`, `cache`, `hidden`, `permission`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (2, 1, 5, 1, '用户管理', 'User', 'system/user/index', 2, 'peoples', 'user', b'0', b'0', b'0', 'user:list', NULL, NULL, '2018-12-18 15:14:44', NULL);
 INSERT INTO `sys_menu` (`menu_id`, `pid`, `sub_count`, `type`, `title`, `name`, `component`, `menu_sort`, `icon`, `path`, `i_frame`, `cache`, `hidden`, `permission`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (3, 1, 3, 1, '角色管理', 'Role', 'system/role/index', 3, 'role', 'role', b'0', b'0', b'0', 'roles:list', NULL, NULL, '2018-12-18 15:16:07', NULL);
 INSERT INTO `sys_menu` (`menu_id`, `pid`, `sub_count`, `type`, `title`, `name`, `component`, `menu_sort`, `icon`, `path`, `i_frame`, `cache`, `hidden`, `permission`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (5, 1, 3, 1, '菜单管理', 'Menu', 'system/menu/index', 5, 'menu', 'menu', b'0', b'0', b'0', 'menu:list', NULL, NULL, '2018-12-18 15:17:28', NULL);
@@ -386,6 +386,64 @@ INSERT INTO `sys_menu` (`menu_id`, `pid`, `sub_count`, `type`, `title`, `name`, 
 INSERT INTO `sys_menu` (`menu_id`, `pid`, `sub_count`, `type`, `title`, `name`, `component`, `menu_sort`, `icon`, `path`, `i_frame`, `cache`, `hidden`, `permission`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (126, 6, 2, 1, '登录日志', 'LoginLog', 'monitor/loginLog/index', 13, 'login', 'loginLog', b'0', b'0', b'0', 'loginLog:list', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00');
 INSERT INTO `sys_menu` (`menu_id`, `pid`, `sub_count`, `type`, `title`, `name`, `component`, `menu_sort`, `icon`, `path`, `i_frame`, `cache`, `hidden`, `permission`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (127, 126, 0, 2, '登录日志删除', NULL, '', 2, '', '', b'0', b'0', b'0', 'loginLog:del', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00');
 INSERT INTO `sys_menu` (`menu_id`, `pid`, `sub_count`, `type`, `title`, `name`, `component`, `menu_sort`, `icon`, `path`, `i_frame`, `cache`, `hidden`, `permission`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (128, 126, 0, 2, '账号解锁', NULL, '', 3, '', '', b'0', b'0', b'0', 'loginLog:unlock', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00');
+INSERT INTO `sys_menu` (`menu_id`, `pid`, `sub_count`, `type`, `title`, `name`, `component`, `menu_sort`, `icon`, `path`, `i_frame`, `cache`, `hidden`, `permission`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (129, 1, 4, 1, '通知公告', 'Notice', 'system/notice/index', 10, 'gonggao', 'notice', b'0', b'0', b'0', 'notice:list', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00');
+INSERT INTO `sys_menu` (`menu_id`, `pid`, `sub_count`, `type`, `title`, `name`, `component`, `menu_sort`, `icon`, `path`, `i_frame`, `cache`, `hidden`, `permission`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (130, 129, 0, 2, '通知新增', NULL, '', 2, '', '', b'0', b'0', b'0', 'notice:add', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00');
+INSERT INTO `sys_menu` (`menu_id`, `pid`, `sub_count`, `type`, `title`, `name`, `component`, `menu_sort`, `icon`, `path`, `i_frame`, `cache`, `hidden`, `permission`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (131, 129, 0, 2, '通知编辑', NULL, '', 3, '', '', b'0', b'0', b'0', 'notice:edit', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00');
+INSERT INTO `sys_menu` (`menu_id`, `pid`, `sub_count`, `type`, `title`, `name`, `component`, `menu_sort`, `icon`, `path`, `i_frame`, `cache`, `hidden`, `permission`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (132, 129, 0, 2, '通知删除', NULL, '', 4, '', '', b'0', b'0', b'0', 'notice:del', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00');
+INSERT INTO `sys_menu` (`menu_id`, `pid`, `sub_count`, `type`, `title`, `name`, `component`, `menu_sort`, `icon`, `path`, `i_frame`, `cache`, `hidden`, `permission`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (133, 129, 0, 2, '通知发布', NULL, '', 5, '', '', b'0', b'0', b'0', 'notice:publish', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00');
+COMMIT;
+
+-- ----------------------------
+-- Table structure for sys_notice
+-- ----------------------------
+DROP TABLE IF EXISTS `sys_notice`;
+CREATE TABLE `sys_notice` (
+  `notice_id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT '通知ID',
+  `title` varchar(150) NOT NULL COMMENT '标题',
+  `type` varchar(20) NOT NULL DEFAULT 'NOTICE' COMMENT '类型：NOTICE通知 / ANNOUNCEMENT公告',
+  `level` varchar(20) NOT NULL DEFAULT 'NORMAL' COMMENT '级别：NORMAL普通 / IMPORTANT重要 / URGENT紧急',
+  `content` text NOT NULL COMMENT '内容',
+  `target_type` varchar(20) NOT NULL DEFAULT 'ALL' COMMENT '推送范围：ALL全部用户 / USER指定用户',
+  `target_user_ids` varchar(2000) DEFAULT NULL COMMENT '指定接收用户ID列表（逗号分隔）',
+  `status` varchar(20) NOT NULL DEFAULT 'DRAFT' COMMENT '状态：DRAFT草稿 / PUBLISHED已发布 / REVOKED已撤回',
+  `publish_time` datetime DEFAULT NULL COMMENT '发布时间',
+  `revoke_time` datetime DEFAULT NULL COMMENT '撤回时间',
+  `create_by` varchar(255) DEFAULT NULL COMMENT '创建者',
+  `update_by` varchar(255) DEFAULT NULL COMMENT '更新者',
+  `create_time` datetime DEFAULT NULL COMMENT '创建日期',
+  `update_time` datetime DEFAULT NULL COMMENT '更新时间',
+  PRIMARY KEY (`notice_id`) USING BTREE,
+  KEY `idx_status_publish_time` (`status`, `publish_time`),
+  KEY `idx_type` (`type`),
+  KEY `idx_target_type` (`target_type`)
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=COMPACT COMMENT='系统通知公告';
+
+-- ----------------------------
+-- Records of sys_notice
+-- ----------------------------
+BEGIN;
+INSERT INTO `sys_notice` (`notice_id`, `title`, `type`, `level`, `content`, `target_type`, `target_user_ids`, `status`, `publish_time`, `revoke_time`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES (1, '欢迎使用 ELADMIN 管理系统', 'ANNOUNCEMENT', 'NORMAL', '通知公告与站内信模块已启用，支持全员公告与指定用户站内信，并基于 WebSocket 实时推送到右上角消息中心。', 'ALL', NULL, 'PUBLISHED', '2026-12-11 00:00:00', NULL, 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00');
+COMMIT;
+
+-- ----------------------------
+-- Table structure for sys_notice_user
+-- ----------------------------
+DROP TABLE IF EXISTS `sys_notice_user`;
+CREATE TABLE `sys_notice_user` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT 'ID',
+  `notice_id` bigint(20) NOT NULL COMMENT '通知ID',
+  `user_id` bigint(20) NOT NULL COMMENT '用户ID',
+  `is_read` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否已读（1已读 0未读）',
+  `read_time` datetime DEFAULT NULL COMMENT '阅读时间',
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE KEY `uniq_notice_user` (`notice_id`, `user_id`),
+  KEY `idx_user_read` (`user_id`, `is_read`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=COMPACT COMMENT='用户通知阅读记录';
+
+-- ----------------------------
+-- Records of sys_notice_user
+-- ----------------------------
+BEGIN;
 COMMIT;
 
 -- ----------------------------
@@ -598,6 +656,11 @@ INSERT INTO `sys_roles_menus` (`menu_id`, `role_id`) VALUES (125, 1);
 INSERT INTO `sys_roles_menus` (`menu_id`, `role_id`) VALUES (126, 1);
 INSERT INTO `sys_roles_menus` (`menu_id`, `role_id`) VALUES (127, 1);
 INSERT INTO `sys_roles_menus` (`menu_id`, `role_id`) VALUES (128, 1);
+INSERT INTO `sys_roles_menus` (`menu_id`, `role_id`) VALUES (129, 1);
+INSERT INTO `sys_roles_menus` (`menu_id`, `role_id`) VALUES (130, 1);
+INSERT INTO `sys_roles_menus` (`menu_id`, `role_id`) VALUES (131, 1);
+INSERT INTO `sys_roles_menus` (`menu_id`, `role_id`) VALUES (132, 1);
+INSERT INTO `sys_roles_menus` (`menu_id`, `role_id`) VALUES (133, 1);
 COMMIT;
 
 -- ----------------------------

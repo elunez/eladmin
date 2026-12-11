@@ -656,7 +656,8 @@ body .vue-treeselect {
   box-shadow: -8px 0 28px rgba(15, 23, 42, 0.12);
 
   &.dict-detail-drawer,
-  &.role-users-drawer {
+  &.role-users-drawer,
+  &.notice-center-drawer {
     max-width: 92vw;
   }
 
@@ -692,6 +693,10 @@ body .vue-treeselect {
   border-radius: 8px;
   border-color: #ebeef5;
   box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+}
+
+.el-popover.notice-popover {
+  padding: 12px 14px 8px;
 }
 
 // 删除与危险操作确认气泡统一精简样式
@@ -773,6 +778,150 @@ body .vue-treeselect {
 
   .el-notification__title {
     line-height: 24px;
+  }
+}
+
+// WebSocket 实时推送通知样式（紧凑单行提醒条，与普通操作反馈区分）
+.el-notification.notice-push-notify {
+  width: auto;
+  min-width: 260px;
+  max-width: 420px;
+  padding: 10px 38px 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.1), 0 2px 6px rgba(15, 23, 42, 0.04);
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+
+  &:hover {
+    border-color: #d1d5db;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14), 0 3px 8px rgba(15, 23, 42, 0.06);
+
+    .notice-push-action {
+      background-color: rgba(22, 119, 255, 0.08);
+    }
+  }
+
+  .el-notification__group {
+    margin: 0;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .el-notification__title {
+    display: none;
+  }
+
+  .el-notification__content {
+    margin: 0;
+    width: 100%;
+  }
+
+  .el-notification__closeBtn {
+    top: 50%;
+    right: 10px;
+    transform: translateY(-50%);
+    width: 22px;
+    height: 22px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    font-size: 13px;
+    color: #9ca3af;
+    transition: background-color 0.15s ease, color 0.15s ease;
+
+    &:hover {
+      background-color: #f3f4f6;
+      color: #4b5563;
+    }
+  }
+
+  .notice-push-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .notice-push-icon {
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    &.is-normal {
+      background: #eff6ff;
+      color: #1677ff;
+    }
+
+    &.is-announcement {
+      background: #eef2ff;
+      color: #4f46e5;
+    }
+
+    &.is-important {
+      background: #fffbeb;
+      color: #d97706;
+    }
+
+    &.is-urgent {
+      background: #fef2f2;
+      color: #ef4444;
+    }
+
+    .notice-push-icon-svg {
+      width: 14px;
+      height: 15px;
+      vertical-align: 0;
+    }
+  }
+
+  .notice-push-text {
+    flex: 1;
+    min-width: 0;
+    font-size: 13px;
+    line-height: 20px;
+    color: #111827;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .notice-push-prefix {
+    color: #6b7280;
+    font-weight: 500;
+
+    &.is-important {
+      color: #b45309;
+    }
+
+    &.is-urgent {
+      color: #dc2626;
+    }
+  }
+
+  .notice-push-title {
+    color: #111827;
+    font-weight: 500;
+  }
+
+  .notice-push-action {
+    flex-shrink: 0;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 20px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    color: var(--theme-color, #1677ff);
+    transition: background-color 0.15s ease;
   }
 }
 

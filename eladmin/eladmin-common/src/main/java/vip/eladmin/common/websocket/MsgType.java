@@ -27,5 +27,7 @@ public enum MsgType {
 	/** 信息 */
 	INFO,
 	/** 错误 */
-	ERROR
+	ERROR,
+	/** 通知公告 / 站内信 */
+	NOTICE
 }

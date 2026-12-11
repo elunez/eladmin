@@ -9,6 +9,8 @@
       <template v-if="device !== 'mobile'">
         <search id="header-search" class="right-menu-item header-search-item" />
 
+        <notice-bell class="right-menu-item hover-effect" />
+
         <el-tooltip content="项目文档" effect="dark" placement="bottom">
           <Doc class="right-menu-item hover-effect" />
         </el-tooltip>
@@ -19,12 +21,6 @@
 
         <el-tooltip content="组件尺寸" effect="dark" placement="bottom">
           <size-select id="size-select" class="right-menu-item hover-effect" />
-        </el-tooltip>
-
-        <el-tooltip content="界面设置" effect="dark" placement="bottom">
-          <div class="right-menu-item hover-effect" @click.stop="show = true">
-            <i class="el-icon-setting nav-icon" />
-          </div>
         </el-tooltip>
       </template>
 
@@ -64,6 +60,7 @@ import Doc from '@/components/Doc'
 import Screenfull from '@/components/Screenfull'
 import SizeSelect from '@/components/SizeSelect'
 import Search from '@/components/HeaderSearch'
+import NoticeBell from '@/components/NoticeBell'
 import Avatar from '@/assets/images/avatar.png'
 
 export default {
@@ -73,6 +70,7 @@ export default {
     Screenfull,
     SizeSelect,
     Search,
+    NoticeBell,
     Doc
   },
   data() {
@@ -209,12 +207,6 @@ export default {
           color: #1f2937;
         }
       }
-    }
-
-    .nav-icon {
-      display: block;
-      font-size: 16px;
-      line-height: 1;
     }
 
     .avatar-container {

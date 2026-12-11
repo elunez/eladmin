@@ -25,9 +25,12 @@ import javax.websocket.*;
 import javax.websocket.server.PathParam;
 import javax.websocket.server.ServerEndpoint;
 import java.io.IOException;
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.CopyOnWriteArraySet;
 
 /**
@@ -57,10 +60,22 @@ public class WebSocketServer {
 	private String sid = "";
 
 	/**
-	 * 连接建立时校验在线会话 Token，未认证连接直接拒绝
+	 * 服务端鉴权绑定后的在线用户 ID（禁止信任客户端参数）
+	 */
+	private Long userId;
+
+	/**
+	 * 服务端鉴权绑定后的在线用户名
+	 */
+	private String username;
+
+	/**
+	 * 连接建立时校验在线会话 Token 并绑定可信用户身份，未认证连接直接拒绝
 	 */
 	@OnOpen
 	public void onOpen(Session session, @PathParam("sid") String sid) {
+		this.session = session;
+		this.sid = sid == null ? "" : sid;
 		if (!authenticate(session)) {
 			try {
 				session.close(new CloseReason(CloseReason.CloseCodes.VIOLATED_POLICY, "未授权访问"));
@@ -69,9 +84,7 @@ public class WebSocketServer {
 			}
 			return;
 		}
-		this.session = session;
-		this.sid = sid == null ? "" : sid;
-		// 先赋值 sid 再加入集合，确保 hashCode/equals 一致性
+		// 先赋值 sid 与用户身份再加入集合，确保 hashCode/equals 与定向推送一致性
 		webSocketSet.add(this);
 	}
 
@@ -84,13 +97,20 @@ public class WebSocketServer {
 	}
 
 	/**
-	 * 收到客户端消息后仅记录日志，禁止客户端触发全员广播
+	 * 收到客户端消息后仅处理轻量心跳，禁止客户端触发全员或定向广播
 	 *
 	 * @param message 客户端发送过来的消息
 	 */
 	@OnMessage
 	public void onMessage(String message, Session session) {
-		log.debug("收到来自 {} 的 WebSocket 消息（已忽略广播）", sid);
+		if (message != null && "ping".equalsIgnoreCase(message.trim())) {
+			try {
+				sendMessage(JSON.toJSONString(new SocketMsg("pong", MsgType.CONNECT)));
+			} catch (IOException ignored) {
+			}
+			return;
+		}
+		log.debug("收到来自 {} ({}) 的 WebSocket 消息（已忽略广播）", username, sid);
 	}
 
 	/**
@@ -114,7 +134,12 @@ public class WebSocketServer {
 			}
 			String rawToken = tokens.get(0).trim();
 			TokenAuthApi tokenAuthApi = SpringBeanHolder.getBean(TokenAuthApi.class);
-			return tokenAuthApi.isValidToken(rawToken);
+			if (!tokenAuthApi.isValidToken(rawToken)) {
+				return false;
+			}
+			this.userId = tokenAuthApi.resolveUserId(rawToken);
+			this.username = tokenAuthApi.resolveUsername(rawToken);
+			return true;
 		} catch (Exception e) {
 			log.warn("WebSocket 鉴权失败: {}", e.getMessage());
 			return false;
@@ -151,6 +176,54 @@ public class WebSocketServer {
 					item.sendMessage(message);
 				}
 			} catch (IOException ignored) {
+			}
+		}
+	}
+
+	/**
+	 * 向全部已鉴权在线客户端推送消息
+	 *
+	 * @param socketMsg 消息载荷
+	 */
+	public static void sendToAll(SocketMsg socketMsg) {
+		if (socketMsg == null || webSocketSet.isEmpty()) {
+			return;
+		}
+		String message = JSON.toJSONString(socketMsg);
+		for (WebSocketServer item : webSocketSet) {
+			try {
+				item.sendMessage(message);
+			} catch (IOException ignored) {
+			}
+		}
+	}
+
+	/**
+	 * 仅向绑定到指定用户 ID 集合的已鉴权在线客户端推送消息
+	 *
+	 * @param socketMsg 消息载荷
+	 * @param userIds   目标用户 ID 集合
+	 */
+	public static void sendToUserIds(SocketMsg socketMsg, Collection<Long> userIds) {
+		if (socketMsg == null || userIds == null || userIds.isEmpty() || webSocketSet.isEmpty()) {
+			return;
+		}
+		Set<Long> targetSet = new HashSet<>();
+		for (Long uid : userIds) {
+			if (uid != null) {
+				targetSet.add(uid);
+			}
+		}
+		if (targetSet.isEmpty()) {
+			return;
+		}
+		String message = JSON.toJSONString(socketMsg);
+		for (WebSocketServer item : webSocketSet) {
+			if (item.userId != null && targetSet.contains(item.userId)) {
+				try {
+					item.sendMessage(message);
+				} catch (IOException ignored) {
+				}
 			}
 		}
 	}

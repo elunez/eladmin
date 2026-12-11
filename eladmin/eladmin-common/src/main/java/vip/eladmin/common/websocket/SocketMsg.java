@@ -16,18 +16,27 @@
 package vip.eladmin.common.websocket;
 
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 /**
  * @author ZhangHouYing
  * @date 2019-08-10 9:55
  */
 @Data
+@NoArgsConstructor
 public class SocketMsg {
 	private String msg;
 	private MsgType msgType;
+	private Object data;
 
 	public SocketMsg(String msg, MsgType msgType) {
 		this.msg = msg;
 		this.msgType = msgType;
+	}
+
+	public SocketMsg(String msg, MsgType msgType, Object data) {
+		this.msg = msg;
+		this.msgType = msgType;
+		this.data = data;
 	}
 }
