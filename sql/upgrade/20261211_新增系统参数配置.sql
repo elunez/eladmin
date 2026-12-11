@@ -59,7 +59,7 @@ INSERT INTO `sys_menu` (
 )
 SELECT
   1, 3, 1, '参数配置', 'SysConfig', 'system/config/index',
-  9, 'system1', 'config', b'0', b'0', b'0',
+  9, 'parameters', 'config', b'0', b'0', b'0',
   'config:list', 'admin', 'admin', NOW(), NOW()
 FROM DUAL
 WHERE EXISTS (SELECT 1 FROM `sys_menu` WHERE `menu_id` = 1)
@@ -69,6 +69,11 @@ WHERE EXISTS (SELECT 1 FROM `sys_menu` WHERE `menu_id` = 1)
        OR `name` = 'SysConfig'
        OR `title` = '参数配置'
   );
+
+UPDATE `sys_menu`
+SET `icon` = 'parameters'
+WHERE `component` = 'system/config/index'
+  AND `icon` = 'system1';
 
 INSERT INTO `sys_menu` (
   `pid`, `sub_count`, `type`, `title`, `name`, `component`,
