@@ -62,8 +62,11 @@ public class DeptController {
     @ApiOperation("查询部门")
     @GetMapping
     @PreAuthorize("@el.check('user:list','user:add','user:edit','dept:list','dept:add','dept:edit','roles:list','roles:edit')")
-    public ResponseEntity<PageResult<DeptDto>> queryDept(DeptQueryCriteria criteria) throws Exception {
-        List<DeptDto> depts = deptService.queryAll(criteria, true);
+    public ResponseEntity<PageResult<DeptDto>> queryDept(DeptQueryCriteria criteria,
+                                                         @RequestParam(defaultValue = "false") Boolean tree) throws Exception {
+        List<DeptDto> depts = Boolean.TRUE.equals(tree)
+                ? deptService.queryTree(criteria)
+                : deptService.queryAll(criteria, true);
         return new ResponseEntity<>(PageUtil.toPage(depts, depts.size()), HttpStatus.OK);
     }
 

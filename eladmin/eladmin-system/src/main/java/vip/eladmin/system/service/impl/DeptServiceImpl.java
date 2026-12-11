@@ -122,6 +122,74 @@ public class DeptServiceImpl implements DeptService {
     }
 
     /**
+     * 按当前操作人数据范围查询部门全量树（无筛选条件时按可见节点重算 {@code subCount}，筛选时保留命中的匹配节点）
+     *
+     * @param criteria 查询条件
+     * @return 部门树根节点 DTO 列表
+     * @throws Exception 反射检查查询条件字段时可能抛出
+     */
+    @Override
+    public List<DeptDto> queryTree(DeptQueryCriteria criteria) throws Exception {
+        DeptQueryCriteria effectiveCriteria = criteria == null ? new DeptQueryCriteria() : criteria;
+        effectiveCriteria.setPidIsNull(null);
+        List<DeptDto> list = queryAll(effectiveCriteria, false);
+        if (CollUtil.isEmpty(list)) {
+            return Collections.emptyList();
+        }
+        return assembleDeptTree(list, !hasTreeFilter(effectiveCriteria));
+    }
+
+    /**
+     * 判断部门全量树查询是否携带业务过滤条件（用于决定是否按可见子节点重算 {@code subCount}）
+     *
+     * @param criteria 查询条件
+     * @return 存在有效业务筛选条件返回 true
+     */
+    private boolean hasTreeFilter(DeptQueryCriteria criteria) {
+        return criteria != null && (StringUtils.isNotBlank(criteria.getName())
+                || criteria.getEnabled() != null
+                || criteria.getPid() != null
+                || CollUtil.isNotEmpty(criteria.getCreateTime()));
+    }
+
+    /**
+     * 将扁平部门 DTO 列表组装为父子嵌套树，父节点不可见或被筛选排除的节点自动作为根节点返回
+     *
+     * @param deptList            已按数据范围与条件过滤的部门 DTO 列表
+     * @param recalculateSubCount 是否将 {@code subCount} 重算为当前可见直接子节点数
+     * @return 树根节点 DTO 列表
+     */
+    private List<DeptDto> assembleDeptTree(List<DeptDto> deptList, boolean recalculateSubCount) {
+        Map<Long, DeptDto> byId = new LinkedHashMap<>(deptList.size());
+        for (DeptDto dept : deptList) {
+            if (dept == null || dept.getId() == null) {
+                continue;
+            }
+            dept.setChildren(null);
+            if (recalculateSubCount) {
+                dept.setSubCount(0);
+            }
+            byId.put(dept.getId(), dept);
+        }
+        List<DeptDto> roots = new ArrayList<>();
+        for (DeptDto dept : byId.values()) {
+            DeptDto parent = dept.getPid() == null ? null : byId.get(dept.getPid());
+            if (parent != null && !Objects.equals(parent.getId(), dept.getId())) {
+                if (parent.getChildren() == null) {
+                    parent.setChildren(new ArrayList<>());
+                }
+                parent.getChildren().add(dept);
+                if (recalculateSubCount) {
+                    parent.setSubCount(parent.getChildren().size());
+                }
+            } else {
+                roots.add(dept);
+            }
+        }
+        return roots;
+    }
+
+    /**
      * 解析本次部门查询应依据的权限码：显式传入时校验白名单，未传时优先 {@code dept:list} 并回退至 {@code user:list}
      *
      * @param operator 当前操作人

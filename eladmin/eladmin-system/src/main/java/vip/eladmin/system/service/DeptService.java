@@ -39,6 +39,15 @@ public interface DeptService {
     List<DeptDto> queryAll(DeptQueryCriteria criteria, Boolean isQuery) throws Exception;
 
     /**
+     * 按当前操作人数据范围查询部门全量树（支持按查询条件过滤并组装可见层级）
+     *
+     * @param criteria 查询条件
+     * @return 部门树根节点 DTO 列表
+     * @throws Exception 反射检查查询条件字段时可能抛出
+     */
+    List<DeptDto> queryTree(DeptQueryCriteria criteria) throws Exception;
+
+    /**
      * 根据ID查询
      * @param id /
      * @return /

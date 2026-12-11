@@ -153,6 +153,7 @@
       :data="crud.data"
       :tree-props="{ children: 'children', hasChildren: '_hasChildren' }"
       row-key="id"
+      @expand-change="handleExpandChange"
       @select="crud.selectChange"
       @select-all="crud.selectAllChange"
       @selection-change="crud.selectionChangeHandler"
@@ -261,6 +262,10 @@ export default {
   data() {
     return {
       isExpandAll: false,
+      expandedRowIds: [],
+      pendingExpandParentId: null,
+      autoExpandParentId: null,
+      isSyncingExpand: false,
       fullMenuTree: [],
       permission: {
         add: ['admin', 'menu:add'],
@@ -385,23 +390,64 @@ export default {
       }
       return 'info'
     },
+    findAncestorPathIds(rows, targetId, trail = []) {
+      if (!Array.isArray(rows) || targetId === null || targetId === undefined) {
+        return []
+      }
+      for (let i = 0; i < rows.length; i++) {
+        const row = rows[i]
+        if (!row) continue
+        const nextTrail = [...trail, row.id]
+        if (row.id === targetId) {
+          return nextTrail
+        }
+        const matched = this.findAncestorPathIds(row.children, targetId, nextTrail)
+        if (matched.length > 0) {
+          return matched
+        }
+      }
+      return []
+    },
+    handleExpandChange(row, expanded) {
+      if (this.isSyncingExpand || !row || row.id == null) {
+        return
+      }
+      if (expanded) {
+        if (!this.expandedRowIds.includes(row.id)) {
+          this.expandedRowIds = [...this.expandedRowIds, row.id]
+        }
+      } else {
+        this.isExpandAll = false
+        this.expandedRowIds = this.expandedRowIds.filter(id => id !== row.id)
+      }
+    },
     toggleExpandAll() {
       this.isExpandAll = !this.isExpandAll
       if (!this.$refs.table) {
         return
       }
+      const nextExpandedIds = []
       const walk = rows => {
         if (!Array.isArray(rows)) {
           return
         }
         rows.forEach(row => {
           if (row && Array.isArray(row.children) && row.children.length > 0) {
+            if (this.isExpandAll) {
+              nextExpandedIds.push(row.id)
+            }
             this.$refs.table.toggleRowExpansion(row, this.isExpandAll)
             walk(row.children)
           }
         })
       }
-      walk(this.crud.data)
+      this.isSyncingExpand = true
+      try {
+        walk(this.crud.data)
+      } finally {
+        this.isSyncingExpand = false
+      }
+      this.expandedRowIds = nextExpandedIds
     },
     handleAddChild(row) {
       if (!row || row.type === 2) {
@@ -469,29 +515,66 @@ export default {
       }
       return true
     },
+    [CRUD.HOOK.beforeSubmit]() {
+      const pid = this.form.pid
+      this.pendingExpandParentId = pid != null && pid !== 0 ? pid : null
+      return true
+    },
     [CRUD.HOOK.afterRefresh]() {
-      if (!this.hasActiveFilter()) {
+      const hasFilter = this.hasActiveFilter()
+      if (!hasFilter) {
         this.fullMenuTree = Array.isArray(this.crud.data) ? this.crud.data : []
       }
-      if (this.isExpandAll) {
-        this.$nextTick(() => {
-          const walk = rows => {
-            if (!Array.isArray(rows) || !this.$refs.table) {
-              return
-            }
-            rows.forEach(row => {
-              if (row && Array.isArray(row.children) && row.children.length > 0) {
-                this.$refs.table.toggleRowExpansion(row, true)
-                walk(row.children)
-              }
-            })
+      this.$nextTick(() => {
+        if (this.autoExpandParentId != null) {
+          const pathIds = this.findAncestorPathIds(this.crud.data, this.autoExpandParentId)
+          if (pathIds.length > 0) {
+            this.expandedRowIds = Array.from(new Set([...this.expandedRowIds, ...pathIds]))
           }
+          this.autoExpandParentId = null
+        }
+        if (!this.$refs.table) {
+          return
+        }
+        const containerIds = []
+        const walk = rows => {
+          if (!Array.isArray(rows)) {
+            return
+          }
+          rows.forEach(row => {
+            if (row && Array.isArray(row.children) && row.children.length > 0) {
+              containerIds.push(row.id)
+              const shouldExpand = this.isExpandAll || hasFilter || this.expandedRowIds.includes(row.id)
+              this.$refs.table.toggleRowExpansion(row, shouldExpand)
+              walk(row.children)
+            }
+          })
+        }
+        this.isSyncingExpand = true
+        try {
           walk(this.crud.data)
-        })
-      }
+        } finally {
+          this.isSyncingExpand = false
+        }
+        if (this.isExpandAll) {
+          this.expandedRowIds = containerIds
+        } else if (!hasFilter) {
+          this.expandedRowIds = this.expandedRowIds.filter(id => containerIds.includes(id))
+        }
+      })
     },
     [CRUD.HOOK.afterSubmit]() {
+      if (this.pendingExpandParentId != null) {
+        this.autoExpandParentId = this.pendingExpandParentId
+      }
+      this.pendingExpandParentId = null
       this.fullMenuTree = []
+    },
+    [CRUD.HOOK.afterAddError]() {
+      this.pendingExpandParentId = null
+    },
+    [CRUD.HOOK.afterEditError]() {
+      this.pendingExpandParentId = null
     },
     [CRUD.HOOK.afterDelete]() {
       this.fullMenuTree = []
