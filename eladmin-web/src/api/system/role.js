@@ -55,6 +55,42 @@ export function edit(data) {
   })
 }
 
+// 分页查询已关联指定角色的用户
+export function getRoleUsers(roleId, params) {
+  return request({
+    url: `api/roles/${roleId}/users`,
+    method: 'get',
+    params
+  })
+}
+
+// 分页查询未关联指定角色的可选用户
+export function getUnallocatedUsers(roleId, params) {
+  return request({
+    url: `api/roles/${roleId}/unallocated-users`,
+    method: 'get',
+    params
+  })
+}
+
+// 批量为角色关联用户
+export function assignRoleUsers(roleId, userIds) {
+  return request({
+    url: `api/roles/${roleId}/users`,
+    method: 'post',
+    data: userIds
+  })
+}
+
+// 批量取消角色下用户的授权
+export function cancelRoleUsers(roleId, userIds) {
+  return request({
+    url: `api/roles/${roleId}/users`,
+    method: 'delete',
+    data: userIds
+  })
+}
+
 export default {
   add,
   edit,
@@ -62,5 +98,9 @@ export default {
   get,
   getAll,
   getAssignable,
-  getDataScopeOptions
+  getDataScopeOptions,
+  getRoleUsers,
+  getUnallocatedUsers,
+  assignRoleUsers,
+  cancelRoleUsers
 }

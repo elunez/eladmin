@@ -225,29 +225,65 @@
           <span v-else>-</span>
         </template>
       </el-table-column>
+      <el-table-column min-width="105" align="center" label="关联用户">
+        <template slot-scope="scope">
+          <span
+            v-if="canViewRoleUsers"
+            :class="(scope.row.userCount || 0) > 0 ? 'user-count-link' : 'user-count-empty'"
+            @click.stop="openUsersDrawer(scope.row)"
+          >{{ scope.row.userCount != null ? scope.row.userCount : 0 }} 人</span>
+          <span v-else>{{ scope.row.userCount != null ? scope.row.userCount : 0 }} 人</span>
+        </template>
+      </el-table-column>
       <el-table-column :show-overflow-tooltip="true" prop="description" min-width="160" label="描述">
         <template slot-scope="scope">
           {{ scope.row.description == null || scope.row.description === '' ? '-' : scope.row.description }}
         </template>
       </el-table-column>
       <el-table-column :show-overflow-tooltip="true" min-width="170" prop="createTime" label="创建日期" />
-      <el-table-column v-if="isAdmin && checkPer(['admin','roles:edit','roles:del'])" label="操作" width="136" align="center" fixed="right">
+      <el-table-column
+        v-if="canViewRoleUsers || (isAdmin && checkPer(['admin','roles:edit','roles:del']))"
+        label="操作"
+        :width="(isAdmin && checkPer(['admin','roles:edit','roles:del'])) ? 220 : 112"
+        align="center"
+        fixed="right"
+      >
         <template slot-scope="scope">
-          <udOperation
-            :data="scope.row"
-            :permission="permission"
-            :disabled-dle="scope.row.code === 'super_admin'"
-          />
+          <div class="role-row-actions">
+            <el-button
+              v-if="canViewRoleUsers"
+              size="mini"
+              type="text"
+              icon="el-icon-user"
+              class="role-action-btn"
+              @click.stop="openUsersDrawer(scope.row)"
+            >{{ canManageRoleUsers(scope.row) ? '分配用户' : '关联用户' }}</el-button>
+            <udOperation
+              v-if="isAdmin && checkPer(['admin','roles:edit','roles:del'])"
+              :data="scope.row"
+              :permission="permission"
+              :disabled-dle="scope.row.code === 'super_admin'"
+            />
+          </div>
         </template>
       </el-table-column>
     </el-table>
     <!--分页组件-->
     <pagination />
+
+    <!--角色关联用户抽屉-->
+    <roleUsersDrawer
+      :visible.sync="usersDrawerVisible"
+      :role="activeRoleForUsers"
+      :can-manage="activeRoleCanManage"
+      @changed="handleRoleUsersChanged"
+    />
   </div>
 </template>
 
 <script>
 import crudRoles from '@/api/system/role'
+import roleUsersDrawer from './roleUsersDrawer'
 import { getDepts, getDeptSuperior } from '@/api/system/dept'
 import { getMenusFullTree } from '@/api/system/menu'
 import CRUD, { presenter, header, form, crud } from '@crud/crud'
@@ -293,13 +329,16 @@ const SCOPE_TAG_TYPE = {
  */
 export default {
   name: 'Role',
-  components: { Treeselect, pagination, crudOperation, rrOperation, udOperation, DateRangePicker },
+  components: { Treeselect, pagination, crudOperation, rrOperation, udOperation, DateRangePicker, roleUsersDrawer },
   cruds() {
     return CRUD({ title: '角色', url: 'api/roles', sort: 'id,asc', crudMethod: { ...crudRoles }})
   },
   mixins: [presenter(), header(), form(defaultForm), crud()],
   data() {
     return {
+      usersDrawerVisible: false,
+      activeRoleForUsers: null,
+      assignableRoleIds: [],
       activeDialogTab: 'basic',
       dialogLoading: false,
       detailRequestSeq: 0,
@@ -374,6 +413,12 @@ export default {
     },
     assignableRoleOptions() {
       return (this.allRoles || []).filter(item => item && item.code !== 'super_admin')
+    },
+    canViewRoleUsers() {
+      return this.isAdmin || this.checkPer(['admin', 'roles:list', 'user:list', 'user:assignRole'])
+    },
+    activeRoleCanManage() {
+      return this.canManageRoleUsers(this.activeRoleForUsers)
     }
   },
   watch: {
@@ -392,8 +437,61 @@ export default {
   },
   created() {
     this.loadScopeOptions()
+    this.loadAssignableRoleIds()
   },
   methods: {
+    loadAssignableRoleIds() {
+      if (this.isAdmin || !this.checkPer(['admin', 'user:assignRole'])) {
+        this.assignableRoleIds = []
+        return
+      }
+      crudRoles.getAssignable().then(res => {
+        this.assignableRoleIds = Array.isArray(res) ? res.map(item => item && item.id).filter(Boolean) : []
+      }).catch(() => {
+        this.assignableRoleIds = []
+      })
+    },
+    canManageRoleUsers(row) {
+      if (!row || row.id == null) {
+        return false
+      }
+      if (this.isAdmin) {
+        return true
+      }
+      if (!this.checkPer(['admin', 'user:assignRole'])) {
+        return false
+      }
+      if (row.code === 'super_admin') {
+        return false
+      }
+      return this.assignableRoleIds.includes(row.id)
+    },
+    openUsersDrawer(row) {
+      if (!row || !this.canViewRoleUsers) {
+        return
+      }
+      this.activeRoleForUsers = {
+        id: row.id,
+        name: row.name,
+        code: row.code
+      }
+      this.usersDrawerVisible = true
+    },
+    handleRoleUsersChanged() {
+      this.crud.refresh()
+    },
+    [CRUD.HOOK.afterRefresh]() {
+      if (this.usersDrawerVisible && this.activeRoleForUsers) {
+        const latest = this.crud.data.find(item => item && item.id === this.activeRoleForUsers.id)
+        if (latest) {
+          this.activeRoleForUsers = {
+            id: latest.id,
+            name: latest.name,
+            code: latest.code
+          }
+        }
+      }
+    },
     loadScopeOptions() {
       crudRoles.getDataScopeOptions().then(res => {
         if (Array.isArray(res) && res.length > 0) {
@@ -636,6 +734,7 @@ export default {
       }
       crud.form.code = (crud.form.code || '').trim()
       crud.form.menuCount = undefined
+      crud.form.userCount = undefined
       if (this.isBuiltInSuperAdminForm) {
         crud.form.deptIds = []
         crud.form.assignableRoleIds = undefined
@@ -862,5 +961,42 @@ export default {
   color: var(--theme-color, #1677ff);
   border-bottom: 1px dashed currentColor;
   padding-bottom: 1px;
+}
+
+.user-count-link {
+  cursor: pointer;
+  color: var(--theme-color, #1677ff);
+  border-bottom: 1px dashed currentColor;
+  padding-bottom: 1px;
+  transition: opacity 0.15s ease;
+
+  &:hover {
+    opacity: 0.8;
+  }
+}
+
+.user-count-empty {
+  cursor: pointer;
+  font-size: 12.5px;
+  color: #94a3b8;
+  transition: color 0.15s ease;
+
+  &:hover {
+    color: var(--theme-color, #1677ff);
+  }
+}
+
+.role-row-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+
+  .role-action-btn {
+    font-size: 13px;
+    padding: 2px 3px;
+    margin-left: 0;
+  }
 }
 </style>

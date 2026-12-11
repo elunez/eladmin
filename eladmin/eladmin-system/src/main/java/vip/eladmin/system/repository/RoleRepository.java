@@ -119,4 +119,13 @@ public interface RoleRepository extends JpaRepository<Role, Long>, JpaSpecificat
     @Query(value = "SELECT r.* FROM sys_role r, sys_roles_menus m WHERE " +
             "r.role_id = m.role_id AND m.menu_id in ?1", nativeQuery = true)
     List<Role> findInMenuId(List<Long> menuIds);
+
+    /**
+     * 批量统计多个角色关联的用户数量（[roleId, userCount]，用于角色列表页展示）
+     *
+     * @param roleIds 角色 ID 集合
+     * @return 角色 ID 与用户数量二元组列表
+     */
+    @Query("SELECT r.id, COUNT(DISTINCT u.id) FROM Role r JOIN r.users u WHERE r.id IN ?1 GROUP BY r.id")
+    List<Object[]> countUsersByRoleIds(Set<Long> roleIds);
 }

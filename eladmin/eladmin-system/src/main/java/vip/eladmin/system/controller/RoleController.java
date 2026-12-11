@@ -26,9 +26,12 @@ import vip.eladmin.system.model.entity.User;
 import vip.eladmin.system.service.AuthorizationService;
 import vip.eladmin.system.service.DataScopePermissions;
 import vip.eladmin.system.service.RoleService;
+import vip.eladmin.system.service.RoleUserService;
 import vip.eladmin.system.model.resp.RoleDto;
 import vip.eladmin.system.model.query.RoleQueryCriteria;
+import vip.eladmin.system.model.query.RoleUserQueryCriteria;
 import vip.eladmin.system.model.resp.RoleSmallDto;
+import vip.eladmin.system.model.resp.RoleUserVo;
 import vip.eladmin.common.model.PageResult;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -55,6 +58,7 @@ import java.util.Set;
 public class RoleController {
 
     private final RoleService roleService;
+    private final RoleUserService roleUserService;
     private final AuthorizationService authorizationService;
 
     private static final String ENTITY_NAME = "角色";
@@ -138,6 +142,46 @@ public class RoleController {
         }
         roleService.verification(ids);
         roleService.delete(ids);
+        return new ResponseEntity<>(HttpStatus.OK);
+    }
+
+    @ApiOperation("分页查询已关联指定角色的用户")
+    @GetMapping(value = "/{roleId}/users")
+    @PreAuthorize("@el.check('roles:list','user:list','user:assignRole')")
+    public ResponseEntity<PageResult<RoleUserVo>> queryAllocatedUsers(
+            @PathVariable Long roleId,
+            RoleUserQueryCriteria criteria,
+            @AllowedSortFields({"id", "username", "nickName", "enabled", "createTime"})
+            Pageable pageable) {
+        return new ResponseEntity<>(roleUserService.queryAllocatedUsers(roleId, criteria, pageable), HttpStatus.OK);
+    }
+
+    @ApiOperation("分页查询未关联指定角色的可选用户")
+    @GetMapping(value = "/{roleId}/unallocated-users")
+    @PreAuthorize("@el.check('user:assignRole')")
+    public ResponseEntity<PageResult<RoleUserVo>> queryUnallocatedUsers(
+            @PathVariable Long roleId,
+            RoleUserQueryCriteria criteria,
+            @AllowedSortFields({"id", "username", "nickName", "enabled", "createTime"})
+            Pageable pageable) {
+        return new ResponseEntity<>(roleUserService.queryUnallocatedUsers(roleId, criteria, pageable), HttpStatus.OK);
+    }
+
+    @Log("角色分配用户")
+    @ApiOperation("批量为角色关联用户")
+    @PostMapping(value = "/{roleId}/users")
+    @PreAuthorize("@el.check('user:assignRole')")
+    public ResponseEntity<Object> assignRoleUsers(@PathVariable Long roleId, @RequestBody Set<Long> userIds) {
+        roleUserService.assignUsers(roleId, userIds);
+        return new ResponseEntity<>(HttpStatus.OK);
+    }
+
+    @Log("角色取消用户授权")
+    @ApiOperation("批量取消角色关联的用户")
+    @DeleteMapping(value = "/{roleId}/users")
+    @PreAuthorize("@el.check('user:assignRole')")
+    public ResponseEntity<Object> cancelRoleUsers(@PathVariable Long roleId, @RequestBody Set<Long> userIds) {
+        roleUserService.cancelUsers(roleId, userIds);
         return new ResponseEntity<>(HttpStatus.OK);
     }
 }

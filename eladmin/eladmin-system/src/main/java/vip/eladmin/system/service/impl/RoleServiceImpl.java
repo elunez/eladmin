@@ -437,12 +437,14 @@ public class RoleServiceImpl implements RoleService {
                 }
             }
         }
+        Set<Long> allRoleIds = new LinkedHashSet<>();
         Set<Long> normalRoleIds = new LinkedHashSet<>();
         boolean needRoleNameMap = false;
         for (RoleDto dto : dtos) {
             if (dto == null || dto.getId() == null) {
                 continue;
             }
+            allRoleIds.add(dto.getId());
             if (!Role.isSuperAdminCode(dto.getCode())) {
                 normalRoleIds.add(dto.getId());
                 Role entity = entityById.get(dto.getId());
@@ -468,6 +470,22 @@ public class RoleServiceImpl implements RoleService {
             }
         }
 
+        Map<Long, Integer> userCountMap = new HashMap<>();
+        if (!allRoleIds.isEmpty()) {
+            List<Object[]> userCountRows = roleRepository.countUsersByRoleIds(allRoleIds);
+            if (userCountRows != null) {
+                for (Object[] row : userCountRows) {
+                    if (row != null && row.length >= 2) {
+                        Long roleId = toLong(row[0]);
+                        Integer count = toInt(row[1]);
+                        if (roleId != null && count != null) {
+                            userCountMap.put(roleId, count);
+                        }
+                    }
+                }
+            }
+        }
+
         Map<Long, String> roleNameMap = needRoleNameMap ? loadRoleNameMap() : Collections.emptyMap();
 
         for (RoleDto dto : dtos) {
@@ -475,6 +493,7 @@ public class RoleServiceImpl implements RoleService {
             dto.setMenuIds(null);
             dto.setDeptIds(null);
             dto.setAssignableRoleIds(null);
+            dto.setUserCount(userCountMap.getOrDefault(dto.getId(), 0));
             if (Role.isSuperAdminCode(dto.getCode())) {
                 dto.setMenuCount(null);
                 dto.setAssignableRoleNames(new ArrayList<>());
