@@ -1,0 +1,20 @@
+{
+  "properties": [
+    {
+      "name": "smtp.credential-key",
+      "type": "java.lang.String",
+      "description": "SMTP 密码加密密钥（16 字节 Base64，建议通过环境变量 SMTP_CREDENTIAL_KEY 注入）。"
+    },
+    {
+      "name": "alipay.credential-key",
+      "type": "java.lang.String",
+      "description": "支付宝应用私钥加密密钥（16 字节 Base64，未单独配置时默认复用 smtp.credential-key）。"
+    },
+    {
+      "name": "monitor.mask-sensitive",
+      "type": "java.lang.Boolean",
+      "description": "服务监控与缓存监控敏感信息脱敏开关，开启后自动对 IP 打码并隐藏 Redis 端口与非根挂载路径。",
+      "defaultValue": true
+    }
+  ]
+}

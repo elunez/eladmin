@@ -15,9 +15,11 @@
  */
 package vip.eladmin.tools.service.impl;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 import vip.eladmin.common.exception.BadRequestException;
 import javax.crypto.Cipher;
 import javax.crypto.spec.GCMParameterSpec;
@@ -44,7 +46,14 @@ public class AlipayCredentialCipher {
     private final SecureRandom random = new SecureRandom();
     private final String encodedKey;
 
-    public AlipayCredentialCipher(@Value("${alipay.credential-key:${smtp.credential-key:}}") String encodedKey) {
+    @Autowired
+    public AlipayCredentialCipher(
+            @Value("${alipay.credential-key:}") String alipayCredentialKey,
+            @Value("${smtp.credential-key:}") String smtpCredentialKey) {
+        this(StringUtils.hasText(alipayCredentialKey) ? alipayCredentialKey : smtpCredentialKey);
+    }
+
+    public AlipayCredentialCipher(String encodedKey) {
         this.encodedKey = encodedKey;
     }
 
