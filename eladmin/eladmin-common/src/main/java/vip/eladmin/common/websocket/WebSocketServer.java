@@ -18,9 +18,8 @@ package vip.eladmin.common.websocket;
 import com.alibaba.fastjson2.JSON;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
-import vip.eladmin.common.api.TokenAuthApi;
+import vip.eladmin.common.api.WebSocketAuthApi;
 import vip.eladmin.common.utils.SpringBeanHolder;
-import vip.eladmin.common.utils.StringUtils;
 import javax.websocket.*;
 import javax.websocket.server.PathParam;
 import javax.websocket.server.ServerEndpoint;
@@ -65,27 +64,26 @@ public class WebSocketServer {
 	private Long userId;
 
 	/**
-	 * 服务端鉴权绑定后的在线用户名
+	 * 服务端鉴权绑定后的在线会话标识
 	 */
-	private String username;
+	private String sessionId;
+	private WebSocketAuthApi webSocketAuthApi;
 
 	/**
-	 * 连接建立时校验在线会话 Token 并绑定可信用户身份，未认证连接直接拒绝
+	 * 连接建立时消费一次性凭据并绑定可信用户身份，未认证连接直接拒绝
 	 */
 	@OnOpen
 	public void onOpen(Session session, @PathParam("sid") String sid) {
 		this.session = session;
 		this.sid = sid == null ? "" : sid;
 		if (!authenticate(session)) {
-			try {
-				session.close(new CloseReason(CloseReason.CloseCodes.VIOLATED_POLICY, "未授权访问"));
-			} catch (IOException e) {
-				log.debug("关闭未授权 WebSocket 会话异常: {}", e.getMessage());
-			}
+			closeUnauthorized();
 			return;
 		}
-		// 先赋值 sid 与用户身份再加入集合，确保 hashCode/equals 与定向推送一致性
+		// 将通道和已验证的用户身份绑定到连接后，再加入推送集合。
 		webSocketSet.add(this);
+		// 会话可能在凭据校验与加入在线集合之间被撤销。
+		checkSession();
 	}
 
 	/**
@@ -110,7 +108,7 @@ public class WebSocketServer {
 			}
 			return;
 		}
-		log.debug("收到来自 {} ({}) 的 WebSocket 消息（已忽略广播）", username, sid);
+		log.debug("收到来自 {} ({}) 的 WebSocket 消息（已忽略广播）", userId, sid);
 	}
 
 	/**
@@ -123,26 +121,60 @@ public class WebSocketServer {
 	}
 
 	/**
-	 * 校验握手请求中的 token 查询参数是否对应有效在线会话
+	 * 校验握手凭据并绑定可信的在线会话。
 	 */
 	private boolean authenticate(Session session) {
 		try {
 			Map<String, List<String>> params = session.getRequestParameterMap();
-			List<String> tokens = params == null ? null : params.get("token");
-			if (tokens == null || tokens.isEmpty() || StringUtils.isBlank(tokens.get(0))) {
+			List<String> tickets = params == null ? null : params.get("ticket");
+			if (tickets == null || tickets.size() != 1) {
 				return false;
 			}
-			String rawToken = tokens.get(0).trim();
-			TokenAuthApi tokenAuthApi = SpringBeanHolder.getBean(TokenAuthApi.class);
-			if (!tokenAuthApi.isValidToken(rawToken)) {
+			webSocketAuthApi = SpringBeanHolder.getBean(WebSocketAuthApi.class);
+			WebSocketAuthApi.Connection connection = webSocketAuthApi.consumeTicket(tickets.get(0), sid);
+			if (connection == null) {
 				return false;
 			}
-			this.userId = tokenAuthApi.resolveUserId(rawToken);
-			this.username = tokenAuthApi.resolveUsername(rawToken);
+			sessionId = connection.getSessionId();
+			userId = connection.getUserId();
 			return true;
 		} catch (Exception e) {
-			log.warn("WebSocket 鉴权失败: {}", e.getMessage());
+			log.warn("WebSocket 鉴权失败，异常类型：{}", e.getClass().getSimpleName());
 			return false;
+		}
+	}
+
+	private boolean checkSession() {
+		if (webSocketAuthApi.isSessionActive(sessionId)) {
+			return true;
+		}
+		closeUnauthorized();
+		return false;
+	}
+
+	private void closeUnauthorized() {
+		webSocketSet.remove(this);
+		Session currentSession = this.session;
+		if (currentSession == null) {
+			return;
+		}
+		synchronized (currentSession) {
+			if (!currentSession.isOpen()) {
+				return;
+			}
+			try {
+				currentSession.close(new CloseReason(CloseReason.CloseCodes.VIOLATED_POLICY, "会话已失效"));
+			} catch (IOException | IllegalStateException e) {
+				log.debug("关闭 WebSocket 会话失败", e);
+			}
+		}
+	}
+
+	public static void closeSession(String sessionId) {
+		for (WebSocketServer socket : webSocketSet) {
+			if (Objects.equals(sessionId, socket.sessionId)) {
+				socket.closeUnauthorized();
+			}
 		}
 	}
 
@@ -155,7 +187,8 @@ public class WebSocketServer {
 			return;
 		}
 		synchronized (currentSession) {
-			if (currentSession.isOpen()) {
+			// 每次发送前校验在线会话，覆盖过期和其他节点触发的强制下线。
+			if (currentSession.isOpen() && checkSession()) {
 				currentSession.getBasicRemote().sendText(message);
 			}
 		}

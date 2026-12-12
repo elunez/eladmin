@@ -204,7 +204,7 @@
 import { mapGetters } from 'vuex'
 import { getToken } from '@/utils/auth'
 import { sanitizeRichHtml } from '@/utils/sanitizeHtml'
-import { getMyNoticeDetail, getMyNotices, getUnreadCount, markAllNoticeRead } from '@/api/system/notice'
+import { getMyNoticeDetail, getMyNotices, getNoticeSocketTicket, getUnreadCount, markAllNoticeRead } from '@/api/system/notice'
 
 const MAX_RECONNECT_ATTEMPTS = 5
 const HEARTBEAT_INTERVAL_MS = 30000
@@ -231,6 +231,7 @@ export default {
       detailLoading: false,
       detailData: null,
       ws: null,
+      connectionAttempt: 0,
       heartbeatTimer: null,
       reconnectTimer: null,
       reconnectAttempts: 0,
@@ -425,20 +426,33 @@ export default {
       if (configured && configured !== '/' && /^wss?:\/\//i.test(configured)) {
         return configured.replace(/\/+$/, '')
       }
-      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
-      return `${protocol}//${window.location.host}`
+      const api = new URL(process.env.VUE_APP_BASE_API || '/', window.location.origin)
+      api.protocol = api.protocol === 'https:' ? 'wss:' : 'ws:'
+      return (api.origin + api.pathname).replace(/\/+$/, '')
     },
-    connectWebSocket() {
+    async connectWebSocket() {
       const token = getToken()
       if (!token || this.destroyed || typeof WebSocket === 'undefined') {
         return
       }
       this.cleanupWebSocket()
-      const wsUrl = `${this.resolveWsBaseUrl()}/webSocket/notice?token=${encodeURIComponent(token)}`
+      const attempt = this.connectionAttempt
       try {
+        const { ticket } = await getNoticeSocketTicket()
+        if (attempt !== this.connectionAttempt || token !== getToken()) {
+          return
+        }
+        if (!ticket) {
+          this.scheduleReconnect()
+          return
+        }
+        const wsUrl = `${this.resolveWsBaseUrl()}/webSocket/notice?ticket=${encodeURIComponent(ticket)}`
         this.ws = new WebSocket(wsUrl)
       } catch (e) {
-        this.scheduleReconnect()
+        const status = e && e.response && e.response.status
+        if (attempt === this.connectionAttempt && status !== 401 && status !== 403) {
+          this.scheduleReconnect()
+        }
         return
       }
       this.ws.onopen = () => {
@@ -483,6 +497,7 @@ export default {
       }, delay)
     },
     cleanupWebSocket() {
+      this.connectionAttempt += 1
       this.stopHeartbeat()
       if (this.reconnectTimer) {
         clearTimeout(this.reconnectTimer)

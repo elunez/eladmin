@@ -132,3 +132,12 @@ export function markAllNoticeRead() {
 }
 
 export default { add, edit, del }
+
+/** 获取当前登录会话的一次性 WebSocket 凭据 */
+export function getNoticeSocketTicket() {
+  return request({
+    url: 'auth/websocket-ticket',
+    method: 'post',
+    params: { channel: 'notice' }
+  })
+}

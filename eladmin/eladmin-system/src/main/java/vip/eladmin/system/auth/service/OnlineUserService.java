@@ -18,6 +18,7 @@ package vip.eladmin.system.auth.service;
 import cn.hutool.crypto.digest.DigestUtil;
 import lombok.AllArgsConstructor;
 import vip.eladmin.common.exception.BadRequestException;
+import vip.eladmin.common.websocket.WebSocketServer;
 import vip.eladmin.system.auth.config.SecurityProperties;
 import vip.eladmin.system.model.resp.OnlineUserExportVo;
 import vip.eladmin.system.auth.token.TokenProvider;
@@ -39,7 +40,6 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
-import java.util.stream.Collectors;
 
 /**
  * @author Zheng Jie
@@ -119,6 +119,7 @@ public class OnlineUserService {
         String loginKey = tokenProvider.loginKey(token);
         if (loginKey != null && matchesToken(loginKey, token)) {
             redisUtils.del(loginKey);
+            WebSocketServer.closeSession(tokenProvider.getSessionId(token));
         }
     }
 
@@ -136,8 +137,10 @@ public class OnlineUserService {
      * 按会话标识集合批量踢出在线用户
      */
     public void kickOutSessions(Set<String> sessionIds) {
-        List<String> keys = sessionIds.stream().map(tokenProvider::sessionKey).collect(Collectors.toList());
-        keys.forEach(redisUtils::del);
+        sessionIds.forEach(sessionId -> {
+            redisUtils.del(tokenProvider.sessionKey(sessionId));
+            WebSocketServer.closeSession(sessionId);
+        });
     }
 
     /**
@@ -172,6 +175,7 @@ public class OnlineUserService {
         for (String key : redisUtils.scan(prefix + "*")) {
             if (key.startsWith(prefix)) {
                 redisUtils.del(key);
+                WebSocketServer.closeSession(key.substring(tokenProvider.sessionKeyPrefix().length()));
             }
         }
     }
