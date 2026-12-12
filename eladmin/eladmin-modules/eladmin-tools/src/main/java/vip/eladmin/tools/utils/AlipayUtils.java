@@ -17,8 +17,9 @@ package vip.eladmin.tools.utils;
 
 import com.alipay.api.AlipayApiException;
 import com.alipay.api.internal.util.AlipaySignature;
-import vip.eladmin.tools.model.entity.AlipayConfig;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
+import vip.eladmin.tools.model.entity.AlipayConfig;
 import javax.servlet.http.HttpServletRequest;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
@@ -56,17 +57,25 @@ public class AlipayUtils {
      * @return 验签是否通过
      */
     public boolean rsaCheck(HttpServletRequest request, AlipayConfig alipay) {
+        if (request == null || alipay == null || !StringUtils.hasText(alipay.getPublicKey())) {
+            return false;
+        }
         Map<String, String> params = new HashMap<>(16);
         Map<String, String[]> requestParams = request.getParameterMap();
+        if (requestParams == null || requestParams.isEmpty()) {
+            return false;
+        }
         for (Map.Entry<String, String[]> entry : requestParams.entrySet()) {
             String[] values = entry.getValue();
             params.put(entry.getKey(), values == null ? "" : String.join(",", values));
         }
+        String charset = StringUtils.hasText(alipay.getCharset()) ? alipay.getCharset().trim() : "UTF-8";
+        String signType = StringUtils.hasText(alipay.getSignType()) ? alipay.getSignType().trim() : "RSA2";
         try {
             return AlipaySignature.rsaCheckV1(params,
-                    alipay.getPublicKey(),
-                    alipay.getCharset(),
-                    alipay.getSignType());
+                    alipay.getPublicKey().trim(),
+                    charset,
+                    signType);
         } catch (AlipayApiException e) {
             return false;
         }

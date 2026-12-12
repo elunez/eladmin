@@ -22,7 +22,8 @@ import javax.validation.constraints.NotBlank;
 import java.io.Serializable;
 
 /**
- * 支付宝配置类
+ * 支付宝配置实体
+ *
  * @author Zheng Jie
  * @date 2018-12-31
  */
@@ -40,41 +41,36 @@ public class AlipayConfig implements Serializable {
     @ApiModelProperty(value = "应用ID")
     private String appId;
 
-    // 不在持久化实体上标注 @JSONField(serialize = false)，避免 Fastjson2 Redis 缓存丢失私钥；接口脱敏由 AliPayController 构造视图保证
-    @ApiModelProperty(value = "商户私钥")
+    // 密文私钥仅在持久化实体与服务端内部流转，接口脱敏由 AlipayConfigForm 保证
+    @ApiModelProperty(value = "应用私钥")
     private String privateKey;
-
-    @Transient
-    @ApiModelProperty(value = "商户私钥是否已配置", hidden = true)
-    private Boolean privateKeyConfigured;
 
     @NotBlank
     @ApiModelProperty(value = "支付宝公钥")
     private String publicKey;
 
     @ApiModelProperty(value = "签名方式")
-    private String signType="RSA2";
+    private String signType = "RSA2";
 
     @Column(name = "gateway_url")
-    @ApiModelProperty(value = "支付宝开放安全地址", hidden = true)
-    private String gatewayUrl = "https://openapi.alipaydev.com/gateway.do";
+    @ApiModelProperty(value = "支付宝网关地址")
+    private String gatewayUrl = "https://openapi-sandbox.dl.alipaydev.com/gateway.do";
 
     @ApiModelProperty(value = "编码", hidden = true)
-    private String charset= "utf-8";
+    private String charset = "UTF-8";
 
     @NotBlank
     @ApiModelProperty(value = "异步通知地址")
     private String notifyUrl;
 
     @NotBlank
-    @ApiModelProperty(value = "订单完成后返回的页面")
+    @ApiModelProperty(value = "同步回调地址")
     private String returnUrl;
 
     @ApiModelProperty(value = "类型")
-    private String format="JSON";
+    private String format = "JSON";
 
-    @NotBlank
-    @ApiModelProperty(value = "商户号")
+    @ApiModelProperty(value = "系统商编号（ISV服务商返佣PID，选填）")
     private String sysServiceProviderId;
 
 }

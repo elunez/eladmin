@@ -58,6 +58,8 @@ public class EmailController {
         config.setPort(form.getPort());
         config.setUser(form.getUser());
         config.setFromUser(form.getFromUser());
+        config.setAuthUser(form.getAuthUser());
+        config.setSecurityType(form.getSecurityType());
         config.setPass(form.getPass());
         emailService.config(config);
         return new ResponseEntity<>(HttpStatus.OK);

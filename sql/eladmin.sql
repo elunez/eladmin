@@ -754,15 +754,15 @@ CREATE TABLE `tool_alipay_config` (
   `app_id` varchar(255) DEFAULT NULL COMMENT '应用ID',
   `charset` varchar(255) DEFAULT NULL COMMENT '编码',
   `format` varchar(255) DEFAULT NULL COMMENT '类型 固定格式json',
-  `gateway_url` varchar(255) DEFAULT NULL COMMENT '网关地址',
-  `notify_url` varchar(255) DEFAULT NULL COMMENT '异步回调',
-  `private_key` text DEFAULT NULL COMMENT '私钥',
-  `public_key` text DEFAULT NULL COMMENT '公钥',
-  `return_url` varchar(255) DEFAULT NULL COMMENT '回调地址',
+  `gateway_url` varchar(255) DEFAULT NULL COMMENT '支付宝网关地址',
+  `notify_url` varchar(255) DEFAULT NULL COMMENT '异步通知地址',
+  `private_key` text DEFAULT NULL COMMENT '应用私钥（加密存储）',
+  `public_key` text DEFAULT NULL COMMENT '支付宝公钥',
+  `return_url` varchar(255) DEFAULT NULL COMMENT '同步回调地址',
   `sign_type` varchar(255) DEFAULT NULL COMMENT '签名方式',
-  `sys_service_provider_id` varchar(255) DEFAULT NULL COMMENT '商户号',
+  `sys_service_provider_id` varchar(255) DEFAULT NULL COMMENT '系统商编号（ISV服务商返佣PID，选填）',
   PRIMARY KEY (`config_id`) USING BTREE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=COMPACT COMMENT='支付宝配置类';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=COMPACT COMMENT='支付宝配置';
 
 -- ----------------------------
 -- Records of tool_alipay_config
@@ -776,11 +776,13 @@ COMMIT;
 DROP TABLE IF EXISTS `tool_email_config`;
 CREATE TABLE `tool_email_config` (
   `config_id` bigint(20) NOT NULL COMMENT 'ID',
-  `from_user` varchar(255) DEFAULT NULL COMMENT '收件人',
+  `from_user` varchar(255) DEFAULT NULL COMMENT '发件人邮箱',
   `host` varchar(255) DEFAULT NULL COMMENT '邮件服务器SMTP地址',
-  `pass` varchar(255) DEFAULT NULL COMMENT '密码',
-  `port` varchar(255) DEFAULT NULL COMMENT '端口',
-  `user` varchar(255) DEFAULT NULL COMMENT '发件者用户名',
+  `pass` varchar(255) DEFAULT NULL COMMENT 'SMTP密码或授权码（加密存储）',
+  `port` varchar(255) DEFAULT NULL COMMENT 'SMTP端口',
+  `user` varchar(255) DEFAULT NULL COMMENT '发件人显示名称',
+  `auth_user` varchar(255) DEFAULT NULL COMMENT 'SMTP登录账号（留空默认使用发件人邮箱）',
+  `security_type` varchar(16) NOT NULL DEFAULT 'SSL' COMMENT '加密方式（SSL/STARTTLS/NONE）',
   PRIMARY KEY (`config_id`) USING BTREE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=COMPACT COMMENT='邮箱配置';
 

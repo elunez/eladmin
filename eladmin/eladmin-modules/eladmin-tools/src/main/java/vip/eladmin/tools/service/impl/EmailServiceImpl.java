@@ -15,10 +15,14 @@
  */
 package vip.eladmin.tools.service.impl;
 
+import cn.hutool.core.lang.Validator;
 import cn.hutool.extra.mail.Mail;
 import cn.hutool.extra.mail.MailAccount;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 import vip.eladmin.common.api.MailApi;
 import vip.eladmin.common.exception.BadRequestException;
 import vip.eladmin.common.model.MailMessage;
@@ -26,12 +30,16 @@ import vip.eladmin.tools.model.entity.EmailConfig;
 import vip.eladmin.tools.model.req.EmailVo;
 import vip.eladmin.tools.repository.EmailRepository;
 import vip.eladmin.tools.service.EmailService;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.StringUtils;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 
 /**
+ * 邮件配置与 SMTP 发信服务实现
+ *
  * @author Zheng Jie
  * @date 2018-12-26
  */
@@ -40,14 +48,76 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class EmailServiceImpl implements EmailService, MailApi {
 
-    private final EmailRepository emailRepository;
+    public static final String SECURITY_SSL = "SSL";
+    public static final String SECURITY_STARTTLS = "STARTTLS";
+    public static final String SECURITY_NONE = "NONE";
 
+    private static final long SMTP_CONNECTION_TIMEOUT_MS = 10_000L;
+    private static final long SMTP_IO_TIMEOUT_MS = 15_000L;
+    private static final int MAX_RECIPIENTS = 50;
+    private static final int MIN_PORT = 1;
+    private static final int MAX_PORT = 65535;
+    private static final String TLS_PROTOCOLS = "TLSv1.2 TLSv1.3";
+
+    private final EmailRepository emailRepository;
     private final SmtpCredentialCipher credentialCipher;
+
+    /**
+     * 解析并校验 SMTP 加密方式；历史数据未显式指定时按端口推断默认值
+     *
+     * @param securityType 配置的加密方式
+     * @param port         SMTP 端口
+     * @return 规范化后的加密方式（SSL / STARTTLS / NONE）
+     */
+    public static String resolveSecurityType(String securityType, String port) {
+        if (StringUtils.hasText(securityType)) {
+            String normalized = securityType.trim().toUpperCase(Locale.ROOT);
+            if (!SECURITY_SSL.equals(normalized)
+                    && !SECURITY_STARTTLS.equals(normalized)
+                    && !SECURITY_NONE.equals(normalized)) {
+                throw new BadRequestException("不支持的 SMTP 加密方式，仅支持 SSL、STARTTLS 或 NONE");
+            }
+            return normalized;
+        }
+        String trimmedPort = port == null ? "" : port.trim();
+        if ("587".equals(trimmedPort)) {
+            return SECURITY_STARTTLS;
+        }
+        if ("25".equals(trimmedPort)) {
+            return SECURITY_NONE;
+        }
+        return SECURITY_SSL;
+    }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public EmailConfig config(EmailConfig emailConfig) {
+        if (emailConfig == null) {
+            throw new BadRequestException("邮件配置不能为空");
+        }
+        String host = trimToNull(emailConfig.getHost());
+        String fromUser = trimToNull(emailConfig.getFromUser());
+        String displayUser = trimToNull(emailConfig.getUser());
+        int port = parsePort(emailConfig.getPort());
+        String securityType = resolveSecurityType(emailConfig.getSecurityType(), String.valueOf(port));
+        if (host == null) {
+            throw new BadRequestException("SMTP 地址不能为空");
+        }
+        if (fromUser == null || !Validator.isEmail(fromUser)) {
+            throw new BadRequestException("发件人邮箱格式不正确");
+        }
+        if (displayUser == null) {
+            throw new BadRequestException("发件人显示名称不能为空");
+        }
+
         emailConfig.setId(1L);
+        emailConfig.setHost(host);
+        emailConfig.setPort(String.valueOf(port));
+        emailConfig.setFromUser(fromUser);
+        emailConfig.setUser(displayUser);
+        emailConfig.setAuthUser(trimToNull(emailConfig.getAuthUser()));
+        emailConfig.setSecurityType(securityType);
+
         if (StringUtils.hasText(emailConfig.getPass())) {
             emailConfig.setPass(credentialCipher.encrypt(emailConfig.getPass()));
         } else {
@@ -76,42 +146,142 @@ public class EmailServiceImpl implements EmailService, MailApi {
     }
 
     @Override
-    public void send(EmailVo emailVo, EmailConfig emailConfig){
-        if(emailConfig.getId() == null){
+    public void send(EmailVo emailVo, EmailConfig emailConfig) {
+        if (emailConfig == null || emailConfig.getId() == null) {
             throw new BadRequestException("请先配置，再操作");
         }
+        if (emailVo == null) {
+            throw new BadRequestException("邮件参数不能为空");
+        }
+        if (!StringUtils.hasText(emailVo.getSubject())) {
+            throw new BadRequestException("邮件主题不能为空");
+        }
+        if (emailVo.getSubject().contains("\r") || emailVo.getSubject().contains("\n")) {
+            throw new BadRequestException("邮件主题不能包含换行符");
+        }
+        if (!StringUtils.hasText(emailVo.getContent())) {
+            throw new BadRequestException("邮件内容不能为空");
+        }
+        List<String> recipients = normalizeRecipients(emailVo.getTos());
         String password = credentialCipher.decrypt(emailConfig.getPass());
-        // 封装
-        MailAccount account = new MailAccount();
-        // 设置用户
-        String user = emailConfig.getFromUser().split("@")[0];
-        account.setUser(user);
-        account.setHost(emailConfig.getHost());
-        account.setPort(Integer.parseInt(emailConfig.getPort()));
-        account.setAuth(true);
-        account.setPass(password);
-        account.setFrom(emailConfig.getUser()+"<"+emailConfig.getFromUser()+">");
-        // ssl方式发送
-        account.setSslEnable(true);
-        // 使用STARTTLS安全连接
-        account.setStarttlsEnable(true);
-        // 仅启用安全的现代 TLS 协议版本
-        account.setSslProtocols("TLSv1.2 TLSv1.3");
-        String content = emailVo.getContent();
-        // 发送
+        MailAccount account = buildMailAccount(emailConfig, password);
         try {
-            int size = emailVo.getTos().size();
             Mail.create(account)
-                    .setTos(emailVo.getTos().toArray(new String[size]))
-                    .setTitle(emailVo.getSubject())
-                    .setContent(content)
+                    .setTos(recipients.toArray(new String[0]))
+                    .setTitle(emailVo.getSubject().trim())
+                    .setContent(emailVo.getContent())
                     .setHtml(true)
-                    //关闭session
                     .setUseGlobalSession(false)
                     .send();
         } catch (Exception e) {
             log.warn("SMTP 邮件发送失败，异常类型 {}", e.getClass().getSimpleName());
             throw new BadRequestException("发送邮件失败，请检查 SMTP 配置和服务器状态");
         }
+    }
+
+    MailAccount buildMailAccount(EmailConfig emailConfig, String password) {
+        String host = trimToNull(emailConfig.getHost());
+        String fromUser = trimToNull(emailConfig.getFromUser());
+        if (host == null) {
+            throw new BadRequestException("SMTP 地址不能为空");
+        }
+        if (fromUser == null || !Validator.isEmail(fromUser)) {
+            throw new BadRequestException("发件人邮箱格式不正确");
+        }
+        int port = parsePort(emailConfig.getPort());
+        String authUser = trimToNull(emailConfig.getAuthUser());
+        String loginUser = authUser != null ? authUser : fromUser;
+        String displayName = sanitizeDisplayName(emailConfig.getUser());
+        String from = StringUtils.hasText(displayName) ? displayName + "<" + fromUser + ">" : fromUser;
+        String securityType = resolveSecurityType(emailConfig.getSecurityType(), String.valueOf(port));
+
+        MailAccount account = new MailAccount();
+        account.setHost(host);
+        account.setPort(port);
+        account.setAuth(true);
+        account.setUser(loginUser);
+        account.setPass(password);
+        account.setFrom(from);
+        account.setConnectionTimeout(SMTP_CONNECTION_TIMEOUT_MS);
+        account.setTimeout(SMTP_IO_TIMEOUT_MS);
+        account.setWriteTimeout(SMTP_IO_TIMEOUT_MS);
+
+        if (SECURITY_SSL.equals(securityType)) {
+            account.setSslEnable(true);
+            account.setStarttlsEnable(false);
+            account.setSslProtocols(TLS_PROTOCOLS);
+            account.setCustomProperty("mail.smtp.ssl.checkserveridentity", "true");
+        } else if (SECURITY_STARTTLS.equals(securityType)) {
+            account.setSslEnable(false);
+            account.setStarttlsEnable(true);
+            account.setSslProtocols(TLS_PROTOCOLS);
+            account.setCustomProperty("mail.smtp.starttls.required", "true");
+            account.setCustomProperty("mail.smtp.ssl.checkserveridentity", "true");
+        } else {
+            account.setSslEnable(false);
+            account.setStarttlsEnable(false);
+        }
+        return account;
+    }
+
+    List<String> normalizeRecipients(List<String> tos) {
+        if (tos == null || tos.isEmpty()) {
+            throw new BadRequestException("收件人不能为空");
+        }
+        Set<String> deduplicated = new LinkedHashSet<>();
+        for (String to : tos) {
+            String trimmed = to == null ? "" : to.trim();
+            if (!StringUtils.hasText(trimmed)) {
+                throw new BadRequestException("收件人邮箱不能为空");
+            }
+            if (!Validator.isEmail(trimmed)) {
+                throw new BadRequestException("收件人邮箱格式不正确：" + trimmed);
+            }
+            deduplicated.add(trimmed);
+        }
+        if (deduplicated.size() > MAX_RECIPIENTS) {
+            throw new BadRequestException("单次最多支持向 " + MAX_RECIPIENTS + " 个收件人发送邮件");
+        }
+        return new ArrayList<>(deduplicated);
+    }
+
+    private static int parsePort(String portText) {
+        String trimmed = trimToNull(portText);
+        if (trimmed == null) {
+            throw new BadRequestException("SMTP 端口须为 1~65535 之间的整数");
+        }
+        for (int i = 0; i < trimmed.length(); i++) {
+            if (!Character.isDigit(trimmed.charAt(i))) {
+                throw new BadRequestException("SMTP 端口须为 1~65535 之间的整数");
+            }
+        }
+        int port;
+        try {
+            port = Integer.parseInt(trimmed);
+        } catch (NumberFormatException e) {
+            throw new BadRequestException("SMTP 端口须为 1~65535 之间的整数");
+        }
+        if (port < MIN_PORT || port > MAX_PORT) {
+            throw new BadRequestException("SMTP 端口须为 1~65535 之间的整数");
+        }
+        return port;
+    }
+
+    private static String sanitizeDisplayName(String user) {
+        if (!StringUtils.hasText(user)) {
+            return "";
+        }
+        return user.replace("\r", "")
+                .replace("\n", "")
+                .replace("<", "")
+                .replace(">", "")
+                .trim();
+    }
+
+    private static String trimToNull(String value) {
+        if (!StringUtils.hasText(value)) {
+            return null;
+        }
+        return value.trim();
     }
 }

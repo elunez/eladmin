@@ -18,7 +18,10 @@ package vip.eladmin.tools.model.req;
 import com.alibaba.fastjson2.annotation.JSONField;
 import lombok.Getter;
 import lombok.Setter;
+import org.springframework.util.StringUtils;
 import vip.eladmin.tools.model.entity.EmailConfig;
+import vip.eladmin.tools.service.impl.EmailServiceImpl;
+import javax.validation.constraints.Email;
 import javax.validation.constraints.NotBlank;
 
 /**
@@ -28,30 +31,48 @@ import javax.validation.constraints.NotBlank;
 @Setter
 public class EmailConfigForm {
 
-    @NotBlank
+    @NotBlank(message = "SMTP地址不能为空")
     private String host;
 
-    @NotBlank
+    @NotBlank(message = "SMTP端口不能为空")
     private String port;
 
-    @NotBlank
+    @NotBlank(message = "发件人显示名称不能为空")
     private String user;
 
     @JSONField(serialize = false)
     private String pass;
 
-    @NotBlank
+    private Boolean passConfigured;
+
+    @NotBlank(message = "发件人邮箱不能为空")
+    @Email(message = "发件人邮箱格式不正确")
     private String fromUser;
+
+    private String authUser;
+
+    private String securityType;
 
     /**
      * 从邮件配置实体转换为不含密码字段的表单对象
+     *
+     * @param config 邮件配置实体
+     * @return 脱敏后的表单对象
      */
     public static EmailConfigForm from(EmailConfig config) {
         EmailConfigForm form = new EmailConfigForm();
+        if (config == null) {
+            form.setPassConfigured(Boolean.FALSE);
+            form.setSecurityType(EmailServiceImpl.SECURITY_SSL);
+            return form;
+        }
         form.setHost(config.getHost());
         form.setPort(config.getPort());
         form.setUser(config.getUser());
         form.setFromUser(config.getFromUser());
+        form.setAuthUser(config.getAuthUser());
+        form.setSecurityType(EmailServiceImpl.resolveSecurityType(config.getSecurityType(), config.getPort()));
+        form.setPassConfigured(StringUtils.hasText(config.getPass()));
         return form;
     }
 }

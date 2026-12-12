@@ -11,8 +11,7 @@
     <name>工具模块</name>
 
     <properties>
-        <mail.version>1.4.7</mail.version>
-        <alipay.version>4.38.4.ALL</alipay.version>
+        <alipay.version>4.40.1107.ALL</alipay.version>
     </properties>
 
     <dependencies>
@@ -21,11 +20,10 @@
             <artifactId>eladmin-common</artifactId>
         </dependency>
 
-        <!--邮件依赖-->
+        <!--邮件依赖（由 Spring Boot 2.7 BOM 托管版本，保留 javax.mail.* 兼容 JDK 8）-->
         <dependency>
-            <groupId>javax.mail</groupId>
-            <artifactId>mail</artifactId>
-            <version>${mail.version}</version>
+            <groupId>com.sun.mail</groupId>
+            <artifactId>jakarta.mail</artifactId>
         </dependency>
 
         <!--支付宝依赖-->

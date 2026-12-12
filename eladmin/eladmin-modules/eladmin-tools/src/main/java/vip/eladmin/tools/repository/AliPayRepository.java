@@ -15,12 +15,21 @@
  */
 package vip.eladmin.tools.repository;
 
-import vip.eladmin.tools.model.entity.AlipayConfig;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import vip.eladmin.tools.model.entity.AlipayConfig;
+import javax.persistence.LockModeType;
+import java.util.Optional;
 
 /**
  * @author Zheng Jie
  * @date 2018-12-31
  */
-public interface AliPayRepository extends JpaRepository<AlipayConfig,Long> {
+public interface AliPayRepository extends JpaRepository<AlipayConfig, Long> {
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select config from AlipayConfig config where config.id = :id")
+    Optional<AlipayConfig> findByIdForUpdate(@Param("id") Long id);
 }

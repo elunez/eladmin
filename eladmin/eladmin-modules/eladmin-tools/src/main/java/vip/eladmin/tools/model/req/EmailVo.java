@@ -19,6 +19,7 @@ import io.swagger.annotations.ApiModelProperty;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import javax.validation.constraints.Email;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotEmpty;
 import java.util.List;
@@ -33,15 +34,15 @@ import java.util.List;
 @NoArgsConstructor
 public class EmailVo {
 
-    @NotEmpty
+    @NotEmpty(message = "收件人不能为空")
     @ApiModelProperty(value = "收件人")
-    private List<String> tos;
+    private List<@NotBlank(message = "收件人邮箱不能为空") @Email(message = "收件人邮箱格式不正确") String> tos;
 
-    @NotBlank
+    @NotBlank(message = "邮件主题不能为空")
     @ApiModelProperty(value = "主题")
     private String subject;
 
-    @NotBlank
+    @NotBlank(message = "邮件内容不能为空")
     @ApiModelProperty(value = "内容")
     private String content;
 }

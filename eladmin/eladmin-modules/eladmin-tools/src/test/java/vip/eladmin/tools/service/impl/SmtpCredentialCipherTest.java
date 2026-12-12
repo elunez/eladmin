@@ -72,7 +72,12 @@ class SmtpCredentialCipherTest {
         config.setPass(cipher.encrypt("smtp-test"));
         EmailConfigForm response = EmailConfigForm.from(config);
         assertNull(response.getPass());
+        assertEquals(Boolean.TRUE, response.getPassConfigured());
         assertFalse(JSON.parseObject(JSON.toJSONString(response)).containsKey("pass"));
+
+        EmailConfig emptyPassConfig = new EmailConfig();
+        emptyPassConfig.setHost("smtp.example");
+        assertEquals(Boolean.FALSE, EmailConfigForm.from(emptyPassConfig).getPassConfigured());
     }
 
     private static SmtpCredentialCipher cipherWithKey(byte value) {

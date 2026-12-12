@@ -71,6 +71,10 @@ code:
 smtp:
   credential-key: ${SMTP_CREDENTIAL_KEY:}
 
+# 支付宝应用私钥加密密钥（16 字节 Base64，留空时默认复用 SMTP_CREDENTIAL_KEY）
+alipay:
+  credential-key: ${ALIPAY_CREDENTIAL_KEY:${SMTP_CREDENTIAL_KEY:}}
+
 # 服务监控脱敏开关（设为 true，自动对 IP 打码，并隐藏 Redis 端口与非根挂载路径）
 monitor:
   mask-sensitive: ${MONITOR_MASK_SENSITIVE:true}
