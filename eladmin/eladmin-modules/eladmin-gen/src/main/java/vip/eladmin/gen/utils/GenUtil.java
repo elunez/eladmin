@@ -18,6 +18,7 @@ package vip.eladmin.gen.utils;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.template.*;
 import cn.hutool.http.HtmlUtil;
+import vip.eladmin.gen.model.dto.PreviewFileDto;
 import vip.eladmin.gen.model.entity.GenConfig;
 import vip.eladmin.gen.model.entity.ColumnInfo;
 import vip.eladmin.common.exception.BadRequestException;
@@ -40,7 +41,6 @@ import vip.eladmin.common.utils.StringUtils;
  * @author Zheng Jie
  * @date 2019-01-02
  */
-@SuppressWarnings({"unchecked", "all"})
 public class GenUtil {
 
     private static final String TIMESTAMP = "Timestamp";
@@ -84,30 +84,37 @@ public class GenUtil {
     private static final TemplateEngine TEMPLATE_ENGINE = TemplateUtil.createEngine(
             new TemplateConfig("template", TemplateConfig.ResourceMode.CLASSPATH));
 
+    private static final String MENU_SQL_TEMPLATE = "sql/menu.sql.ftl";
+
     /**
-     * 预览前后端代码生成内容
+     * 预览前后端代码与菜单 SQL 生成内容
      */
-    public static List<Map<String, Object>> preview(List<ColumnInfo> columns, GenConfig genConfig) {
+    public static List<PreviewFileDto> preview(List<ColumnInfo> columns, GenConfig genConfig) {
         Map<String, Object> genMap = getGenMap(columns, genConfig);
-        List<Map<String, Object>> genList = new ArrayList<>();
-        // 获取后端模板
-        List<String> templates = getAdminTemplateNames();
-        for (String templateName : templates) {
-            Map<String, Object> map = new HashMap<>(2);
+        String className = genMap.get("className").toString();
+        String apiName = genMap.get("changeClassName").toString();
+        String views = genMap.get("viewPath").toString();
+        List<PreviewFileDto> genList = new ArrayList<>();
+        // 后端模板
+        for (String templateName : getAdminTemplateNames()) {
             Template template = TEMPLATE_ENGINE.getTemplate("admin/" + templateName + ".ftl");
-            map.put("content", template.render(genMap));
-            map.put("name", templateName);
-            genList.add(map);
+            Path relative = getAdminFilePath(templateName, genConfig, className);
+            String path = "eladmin/" + relative.toString().replace('\\', '/');
+            genList.add(new PreviewFileDto(templateName, path, "java", template.render(genMap)));
         }
-        // 获取前端模板（单次渲染避免重复开销）
-        templates = getFrontTemplateNames();
-        for (String templateName : templates) {
-            Map<String, Object> map = new HashMap<>(2);
+        // 前端模板
+        for (String templateName : getFrontTemplateNames()) {
             Template template = TEMPLATE_ENGINE.getTemplate("front/" + templateName + ".ftl");
-            map.put("content", template.render(genMap));
-            map.put("name", templateName);
-            genList.add(map);
+            boolean isApi = "api".equals(templateName);
+            String path = isApi
+                    ? "eladmin-web/" + GeneratorPaths.FRONTEND_API_PATH + "/" + apiName + ".js"
+                    : "eladmin-web/src/views/" + views + "/index.vue";
+            String language = isApi ? "javascript" : "vue";
+            genList.add(new PreviewFileDto(templateName, path, language, template.render(genMap)));
         }
+        // 菜单权限 SQL 模板（仅用于预览与打包下载）
+        Template menuTemplate = TEMPLATE_ENGINE.getTemplate(MENU_SQL_TEMPLATE);
+        genList.add(new PreviewFileDto("menu.sql", "sql/" + apiName + "_menu.sql", "sql", menuTemplate.render(genMap)));
         return genList;
     }
 
@@ -118,7 +125,8 @@ public class GenUtil {
     public static void download(List<ColumnInfo> columns, GenConfig genConfig, Path output,
                                 Map<String, Boolean> archivePaths) throws IOException {
         Path archiveRoot = output.toRealPath();
-        writeFiles(columns, genConfig, archiveRoot.resolve("eladmin"), archiveRoot.resolve("eladmin-web"), false, archivePaths);
+        writeFiles(columns, genConfig, archiveRoot.resolve("eladmin"), archiveRoot.resolve("eladmin-web"),
+                false, archivePaths, true);
     }
 
     public static void generatorCode(List<ColumnInfo> columns, GenConfig genConfig,
@@ -130,15 +138,15 @@ public class GenUtil {
         if (!Files.isDirectory(backend.resolve(modulePathStr), LinkOption.NOFOLLOW_LINKS)) {
             throw new BadRequestException("后端模块不存在或不是实际目录");
         }
-        writeFiles(columns, genConfig, backend, frontend, Boolean.TRUE.equals(genConfig.getCover()), null);
+        writeFiles(columns, genConfig, backend, frontend, Boolean.TRUE.equals(genConfig.getCover()), null, false);
     }
 
     private static void writeFiles(List<ColumnInfo> columns, GenConfig genConfig, Path backend, Path frontend,
-                                   boolean cover, Map<String, Boolean> archivePaths) throws IOException {
+                                   boolean cover, Map<String, Boolean> archivePaths, boolean includeMenuSql) throws IOException {
         Map<String, Object> genMap = getGenMap(columns, genConfig);
         String className = genMap.get("className").toString();
         String apiName = genMap.get("changeClassName").toString();
-        String views = GeneratorPaths.frontendViewPath(genConfig.getPath());
+        String views = genMap.get("viewPath").toString();
         Map<Path, String> targets = new LinkedHashMap<>();
         for (String templateName : getAdminTemplateNames()) {
             Path relative = getAdminFilePath(templateName, genConfig, className);
@@ -150,6 +158,10 @@ public class GenUtil {
                     : Paths.get("src", "views", views, "index.vue");
             targets.put(GeneratorPaths.resolveOutput(frontend, relative), "front/" + templateName + ".ftl");
         }
+        if (includeMenuSql) {
+            Path archiveRoot = backend.getParent();
+            targets.put(GeneratorPaths.resolveOutput(archiveRoot, Paths.get("sql", apiName + "_menu.sql")), MENU_SQL_TEMPLATE);
+        }
 
         if (archivePaths != null) {
             Path archiveRoot = backend.getParent();
@@ -157,9 +169,8 @@ public class GenUtil {
                 reserveArchivePath(archiveRoot.relativize(target), archivePaths);
             }
         }
-        TemplateEngine engine = TemplateUtil.createEngine(new TemplateConfig("template", TemplateConfig.ResourceMode.CLASSPATH));
         for (Map.Entry<Path, String> target : targets.entrySet()) {
-            genFile(target.getKey(), engine.getTemplate(target.getValue()), genMap, cover);
+            genFile(target.getKey(), TEMPLATE_ENGINE.getTemplate(target.getValue()), genMap, cover);
         }
     }
 
@@ -185,8 +196,14 @@ public class GenUtil {
         }
         // 存储模版字段数据
         Map<String, Object> genMap = new HashMap<>(16);
+        String viewPath = GeneratorPaths.frontendViewPath(genConfig.getPath());
+        String apiAlias = StringUtils.defaultIfBlank(genConfig.getApiAlias(), genConfig.getTableName());
         // 接口别名
         genMap.put("apiAlias", StringUtils.defaultString(genConfig.getApiAlias()));
+        // SQL 转义文本
+        genMap.put("apiAliasSql", apiAlias.replace("'", "''"));
+        genMap.put("viewPath", viewPath);
+        genMap.put("viewPathSql", viewPath.replace("'", "''"));
         // 包名称
         genMap.put("package", genConfig.getPack());
         // 模块名称
@@ -292,12 +309,13 @@ public class GenUtil {
             listMap.put("columnType", colType);
             // 存储字原始段名称
             listMap.put("columnName", columnName);
+            boolean notNull = Boolean.TRUE.equals(column.getNotNull());
             // 不为空
-            listMap.put("istNotNull", column.getNotNull());
+            listMap.put("istNotNull", notNull);
             // 字段列表显示
-            listMap.put("columnShow", column.getListShow());
+            listMap.put("columnShow", Boolean.TRUE.equals(column.getListShow()));
             // 表单显示
-            listMap.put("formShow", column.getFormShow());
+            listMap.put("formShow", Boolean.TRUE.equals(column.getFormShow()));
             // 表单组件类型
             listMap.put("formType", StringUtils.isNotBlank(column.getFormType()) ? column.getFormType() : "Input");
             // 小写开头的字段名称
@@ -312,7 +330,7 @@ public class GenUtil {
                 genMap.put("hasDateAnnotation", true);
             }
             // 添加非空字段信息
-            if (column.getNotNull()) {
+            if (notNull) {
                 isNotNullColumns.add(listMap);
             }
             // 判断是否有查询，如有则把查询的字段set进columnQuery

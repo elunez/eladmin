@@ -16,28 +16,29 @@
 package vip.eladmin.gen.service.impl;
 
 import cn.hutool.core.collection.CollectionUtil;
+import cn.hutool.core.exceptions.UtilException;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.ZipUtil;
-import cn.hutool.core.exceptions.UtilException;
 import cn.hutool.extra.template.TemplateException;
 import lombok.RequiredArgsConstructor;
-import vip.eladmin.gen.model.entity.GenConfig;
-import vip.eladmin.gen.model.entity.ColumnInfo;
-import vip.eladmin.gen.model.dto.TableInfo;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import vip.eladmin.common.exception.BadRequestException;
-import vip.eladmin.gen.repository.ColumnInfoRepository;
-import vip.eladmin.gen.service.GeneratorService;
-import vip.eladmin.common.utils.FileUtil;
-import vip.eladmin.gen.utils.GenUtil;
 import vip.eladmin.common.model.PageResult;
+import vip.eladmin.common.utils.FileUtil;
 import vip.eladmin.common.utils.PageUtil;
 import vip.eladmin.common.utils.StringUtils;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.stereotype.Service;
+import vip.eladmin.gen.model.dto.PreviewFileDto;
+import vip.eladmin.gen.model.dto.TableInfo;
+import vip.eladmin.gen.model.entity.ColumnInfo;
+import vip.eladmin.gen.model.entity.GenConfig;
+import vip.eladmin.gen.repository.ColumnInfoRepository;
+import vip.eladmin.gen.repository.GenConfigRepository;
+import vip.eladmin.gen.service.GeneratorService;
+import vip.eladmin.gen.utils.GenUtil;
+import vip.eladmin.gen.utils.GeneratorPaths;
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import javax.persistence.Query;
@@ -48,25 +49,39 @@ import java.math.BigInteger;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
  * @author Zheng Jie
  * @date 2019-01-02
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
-@SuppressWarnings({"unchecked","all"})
 public class GeneratorServiceImpl implements GeneratorService {
-    private static final Logger log = LoggerFactory.getLogger(GeneratorServiceImpl.class);
+
+    private static final Set<String> AUDIT_COLUMNS = Collections.unmodifiableSet(
+            new HashSet<>(Arrays.asList("create_by", "update_by", "create_time", "update_time")));
+    private static final Set<String> DATE_COLUMN_TYPES = Collections.unmodifiableSet(
+            new HashSet<>(Arrays.asList("date", "datetime", "timestamp")));
+    private static final Set<String> TEXTAREA_COLUMN_TYPES = Collections.unmodifiableSet(
+            new HashSet<>(Arrays.asList("text", "mediumtext", "longtext", "json")));
+
     @PersistenceContext
     private EntityManager em;
 
     private final ColumnInfoRepository columnInfoRepository;
+    private final GenConfigRepository genConfigRepository;
 
     @Value("${generator.backend-root:}")
     private String backendRoot;
@@ -75,18 +90,8 @@ public class GeneratorServiceImpl implements GeneratorService {
     private String frontendRoot;
 
     @Override
-    public Object getTables() {
-        // 使用预编译防止sql注入
-        String sql = "select table_name ,create_time , engine, table_collation, table_comment from information_schema.tables " +
-                "where table_schema = (select database()) " +
-                "order by create_time desc";
-        Query query = em.createNativeQuery(sql);
-        return query.getResultList();
-    }
-
-    @Override
+    @SuppressWarnings("unchecked")
     public PageResult<TableInfo> getTables(String name, int[] startEnd) {
-        // 使用预编译防止sql注入
         String sql = "select table_name ,create_time , engine, table_collation, table_comment from information_schema.tables " +
                 "where table_schema = (select database()) " +
                 "and table_name like :table order by create_time desc";
@@ -94,10 +99,9 @@ public class GeneratorServiceImpl implements GeneratorService {
         query.setFirstResult(startEnd[0]);
         query.setMaxResults(startEnd[1] - startEnd[0]);
         query.setParameter("table", StringUtils.isNotBlank(name) ? ("%" + name + "%") : "%%");
-        List result = query.getResultList();
+        List<Object[]> result = query.getResultList();
         List<TableInfo> tableInfos = new ArrayList<>();
-        for (Object obj : result) {
-            Object[] arr = (Object[]) obj;
+        for (Object[] arr : result) {
             tableInfos.add(new TableInfo(arr[0], arr[1], arr[2], arr[3], ObjectUtil.isNotEmpty(arr[4]) ? arr[4] : "-"));
         }
         String countSql = "select count(1) from information_schema.tables " +
@@ -105,13 +109,53 @@ public class GeneratorServiceImpl implements GeneratorService {
         Query queryCount = em.createNativeQuery(countSql);
         queryCount.setParameter("table", StringUtils.isNotBlank(name) ? ("%" + name + "%") : "%%");
         BigInteger totalElements = (BigInteger) queryCount.getSingleResult();
+        if (!tableInfos.isEmpty()) {
+            fillConfigFlags(tableInfos);
+        }
         return PageUtil.toPage(tableInfos, totalElements.longValue());
     }
 
+    private void fillConfigFlags(List<TableInfo> tables) {
+        List<String> tableNames = tables.stream()
+                .map(TableInfo::getTableName)
+                .filter(Objects::nonNull)
+                .map(Object::toString)
+                .distinct()
+                .collect(Collectors.toList());
+        if (tableNames.isEmpty()) {
+            return;
+        }
+        List<GenConfig> configs = genConfigRepository.findByTableNameIn(tableNames);
+        if (CollectionUtil.isEmpty(configs)) {
+            return;
+        }
+        Map<String, GenConfig> configMap = configs.stream()
+                .filter(c -> c.getTableName() != null)
+                .collect(Collectors.toMap(GenConfig::getTableName, c -> c, (a, b) -> a));
+        for (TableInfo table : tables) {
+            if (table.getTableName() == null) {
+                continue;
+            }
+            GenConfig config = configMap.get(table.getTableName().toString());
+            if (config != null) {
+                table.setConfigured(true);
+                table.setCover(Boolean.TRUE.equals(config.getCover()));
+            }
+        }
+    }
+
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public List<ColumnInfo> getColumns(String tableName) {
         List<ColumnInfo> columnInfos = columnInfoRepository.findByTableNameOrderByIdAsc(tableName);
-        return CollectionUtil.isNotEmpty(columnInfos) ? columnInfos : columnInfoRepository.saveAll(query(tableName));
+        if (CollectionUtil.isNotEmpty(columnInfos)) {
+            return columnInfos;
+        }
+        columnInfos = query(tableName);
+        if (CollectionUtil.isNotEmpty(columnInfos)) {
+            return columnInfoRepository.saveAll(columnInfos);
+        }
+        return columnInfos;
     }
 
     private List<ColumnInfo> getColumnsForRender(String tableName) {
@@ -120,64 +164,122 @@ public class GeneratorServiceImpl implements GeneratorService {
     }
 
     @Override
+    @SuppressWarnings("unchecked")
     public List<ColumnInfo> query(String tableName) {
-        // 使用预编译防止sql注入
         String sql = "select column_name, is_nullable, data_type, column_comment, column_key, extra from information_schema.columns " +
                 "where table_name = ? and table_schema = (select database()) order by ordinal_position";
         Query query = em.createNativeQuery(sql);
         query.setParameter(1, tableName);
-        List result = query.getResultList();
+        List<Object[]> result = query.getResultList();
         List<ColumnInfo> columnInfos = new ArrayList<>();
-        for (Object obj : result) {
-            Object[] arr = (Object[]) obj;
-            columnInfos.add(
-                    new ColumnInfo(
-                            tableName,
-                            arr[0].toString(),
-                            "NO".equals(arr[1]),
-                            arr[2].toString(),
-                            ObjectUtil.isNotNull(arr[3]) ? arr[3].toString() : null,
-                            ObjectUtil.isNotNull(arr[4]) ? arr[4].toString() : null,
-                            ObjectUtil.isNotNull(arr[5]) ? arr[5].toString() : null)
-            );
+        for (Object[] arr : result) {
+            ColumnInfo columnInfo = new ColumnInfo(
+                    tableName,
+                    arr[0].toString(),
+                    "NO".equals(arr[1]),
+                    arr[2].toString(),
+                    ObjectUtil.isNotNull(arr[3]) ? arr[3].toString() : null,
+                    ObjectUtil.isNotNull(arr[4]) ? arr[4].toString() : null,
+                    ObjectUtil.isNotNull(arr[5]) ? arr[5].toString() : null);
+            applyColumnDefaults(columnInfo);
+            columnInfos.add(columnInfo);
         }
         return columnInfos;
     }
 
-    @Override
-    public void sync(List<ColumnInfo> columnInfos, List<ColumnInfo> columnInfoList) {
-        // 第一种情况，数据库类字段改变或者新增字段
-        for (ColumnInfo columnInfo : columnInfoList) {
-            // 根据字段名称查找
-            List<ColumnInfo> columns = columnInfos.stream().filter(c -> c.getColumnName().equals(columnInfo.getColumnName())).collect(Collectors.toList());
-            // 如果能找到，就修改部分可能被字段
-            if (CollectionUtil.isNotEmpty(columns)) {
-                ColumnInfo column = columns.get(0);
-                column.setColumnType(columnInfo.getColumnType());
-                column.setExtra(columnInfo.getExtra());
-                column.setKeyType(columnInfo.getKeyType());
-                if (StringUtils.isBlank(column.getRemark())) {
-                    column.setRemark(columnInfo.getRemark());
-                }
-                columnInfoRepository.save(column);
-            } else {
-                // 如果找不到，则保存新字段信息
-                columnInfoRepository.save(columnInfo);
-            }
+    private void applyColumnDefaults(ColumnInfo columnInfo) {
+        boolean isAutoPk = GenUtil.PK.equalsIgnoreCase(columnInfo.getKeyType())
+                && GenUtil.EXTRA.equalsIgnoreCase(columnInfo.getExtra());
+        if (isAutoPk) {
+            columnInfo.setNotNull(false);
+            columnInfo.setFormShow(false);
+        } else if (columnInfo.getColumnName() != null
+                && AUDIT_COLUMNS.contains(columnInfo.getColumnName().toLowerCase(Locale.ROOT))) {
+            columnInfo.setFormShow(false);
+        } else if (columnInfo.getFormShow() == null) {
+            columnInfo.setFormShow(true);
         }
-        // 第二种情况，数据库字段删除了
-        for (ColumnInfo columnInfo : columnInfos) {
-            // 根据字段名称查找
-            List<ColumnInfo> columns = columnInfoList.stream().filter(c -> c.getColumnName().equals(columnInfo.getColumnName())).collect(Collectors.toList());
-            // 如果找不到，就代表字段被删除了，则需要删除该字段
-            if (CollectionUtil.isEmpty(columns)) {
-                columnInfoRepository.delete(columnInfo);
+        if (columnInfo.getListShow() == null) {
+            columnInfo.setListShow(true);
+        }
+        if (StringUtils.isBlank(columnInfo.getFormType())) {
+            String columnType = columnInfo.getColumnType() == null
+                    ? "" : columnInfo.getColumnType().toLowerCase(Locale.ROOT);
+            if (DATE_COLUMN_TYPES.contains(columnType)) {
+                columnInfo.setFormType("Date");
+            } else if (TEXTAREA_COLUMN_TYPES.contains(columnType)) {
+                columnInfo.setFormType("Textarea");
+            } else {
+                columnInfo.setFormType("Input");
             }
         }
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void sync(List<ColumnInfo> columnInfos, List<ColumnInfo> columnInfoList) {
+        Map<String, ColumnInfo> existingMap = new LinkedHashMap<>();
+        if (columnInfos != null) {
+            for (ColumnInfo column : columnInfos) {
+                existingMap.put(column.getColumnName(), column);
+            }
+        }
+        Map<String, ColumnInfo> latestMap = new LinkedHashMap<>();
+        List<ColumnInfo> toSave = new ArrayList<>();
+        if (columnInfoList != null) {
+            for (ColumnInfo latest : columnInfoList) {
+                latestMap.put(latest.getColumnName(), latest);
+                ColumnInfo existing = existingMap.get(latest.getColumnName());
+                if (existing != null) {
+                    existing.setColumnType(latest.getColumnType());
+                    existing.setExtra(latest.getExtra());
+                    existing.setKeyType(latest.getKeyType());
+                    if (StringUtils.isBlank(existing.getRemark())) {
+                        existing.setRemark(latest.getRemark());
+                    }
+                    toSave.add(existing);
+                } else {
+                    applyColumnDefaults(latest);
+                    toSave.add(latest);
+                }
+            }
+        }
+        if (!toSave.isEmpty()) {
+            columnInfoRepository.saveAll(toSave);
+        }
+        if (columnInfos != null && !columnInfos.isEmpty()) {
+            List<ColumnInfo> toDelete = columnInfos.stream()
+                    .filter(col -> !latestMap.containsKey(col.getColumnName()))
+                    .collect(Collectors.toList());
+            if (!toDelete.isEmpty()) {
+                columnInfoRepository.deleteAllInBatch(toDelete);
+            }
+        }
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
     public void save(List<ColumnInfo> columnInfos) {
+        if (CollectionUtil.isEmpty(columnInfos)) {
+            throw new BadRequestException("字段配置不能为空");
+        }
+        String tableName = columnInfos.get(0).getTableName();
+        GeneratorPaths.validateTableName(tableName);
+        for (ColumnInfo columnInfo : columnInfos) {
+            if (!tableName.equals(columnInfo.getTableName())) {
+                throw new BadRequestException("每次只能保存同一张表的字段配置");
+            }
+        }
+        List<ColumnInfo> existing = columnInfoRepository.findByTableNameOrderByIdAsc(tableName);
+        Set<Long> existingIds = existing == null ? Collections.emptySet() : existing.stream()
+                .map(ColumnInfo::getId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        for (ColumnInfo columnInfo : columnInfos) {
+            if (columnInfo.getId() != null && !existingIds.contains(columnInfo.getId())) {
+                throw new BadRequestException("包含无效的字段配置 ID");
+            }
+        }
         columnInfoRepository.saveAll(columnInfos);
     }
 
@@ -195,9 +297,13 @@ public class GeneratorServiceImpl implements GeneratorService {
     }
 
     @Override
-    public ResponseEntity<Object> preview(GenConfig genConfig) {
-        List<Map<String, Object>> genList = GenUtil.preview(getColumnsForRender(genConfig.getTableName()), genConfig);
-        return new ResponseEntity<>(genList, HttpStatus.OK);
+    public List<PreviewFileDto> preview(GenConfig genConfig) {
+        return GenUtil.preview(getColumnsForRender(genConfig.getTableName()), genConfig);
+    }
+
+    @Override
+    public List<String> listModules() {
+        return GeneratorPaths.listBackendModules(backendRoot);
     }
 
     @Override

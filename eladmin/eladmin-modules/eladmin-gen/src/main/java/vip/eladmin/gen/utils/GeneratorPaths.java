@@ -7,7 +7,12 @@ import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import vip.eladmin.common.utils.StringUtils;
 
 /**
@@ -120,6 +125,58 @@ public final class GeneratorPaths {
     private static boolean isBackendProject(Path path) {
         return Files.isRegularFile(path.resolve("pom.xml"))
                 && (Files.isDirectory(path.resolve("eladmin-server")) || Files.isDirectory(path.resolve("eladmin-system")));
+    }
+
+    /**
+     * 扫描后端项目根目录下包含源码目录的 Maven 模块（支持一层聚合目录，如 eladmin-modules/eladmin-gen）
+     */
+    public static List<String> listBackendModules(String configuredRoot) {
+        Path backend;
+        try {
+            backend = backendRoot(configuredRoot);
+        } catch (IOException | BadRequestException e) {
+            return Collections.emptyList();
+        }
+        List<String> modules = new ArrayList<>();
+        try (Stream<Path> children = Files.list(backend)) {
+            children.filter(GeneratorPaths::isScannableDirectory).forEach(dir -> {
+                String name = dir.getFileName().toString();
+                if (isJavaModule(dir)) {
+                    modules.add(name);
+                } else if (Files.isRegularFile(dir.resolve("pom.xml"), LinkOption.NOFOLLOW_LINKS)) {
+                    collectNestedModules(dir, name, modules);
+                }
+            });
+        } catch (IOException e) {
+            return Collections.emptyList();
+        }
+        modules.sort(Comparator.comparing((String m) -> !"eladmin-system".equals(m)).thenComparing(Comparator.naturalOrder()));
+        return modules;
+    }
+
+    private static void collectNestedModules(Path parent, String parentName, List<String> modules) {
+        try (Stream<Path> nested = Files.list(parent)) {
+            nested.filter(GeneratorPaths::isScannableDirectory).forEach(sub -> {
+                if (isJavaModule(sub)) {
+                    modules.add(parentName + "/" + sub.getFileName().toString());
+                }
+            });
+        } catch (IOException ignored) {
+            // 忽略单个聚合目录扫描失败
+        }
+    }
+
+    private static boolean isScannableDirectory(Path path) {
+        String name = path.getFileName().toString();
+        return !name.startsWith(".")
+                && !"target".equals(name)
+                && !Files.isSymbolicLink(path)
+                && Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS);
+    }
+
+    private static boolean isJavaModule(Path dir) {
+        return Files.isRegularFile(dir.resolve("pom.xml"), LinkOption.NOFOLLOW_LINKS)
+                && Files.isDirectory(dir.resolve("src/main"), LinkOption.NOFOLLOW_LINKS);
     }
 
     static Path frontendRoot(Path backendRoot, String configuredRoot) throws IOException {

@@ -16,14 +16,16 @@
 package ${package}.service.impl;
 
 import ${package}.model.entity.${className};
+<#assign hasUnique = false>
 <#if columns??>
     <#list columns as column>
         <#if column.columnKey = 'UNI'>
-            <#if column_index = 1>
-import vip.eladmin.common.exception.EntityExistException;
-            </#if>
+            <#assign hasUnique = true>
         </#if>
     </#list>
+</#if>
+<#if hasUnique>
+import vip.eladmin.common.exception.EntityExistException;
 </#if>
 import vip.eladmin.common.utils.ValidationUtil;
 import vip.eladmin.common.utils.ExcelUtil;
@@ -110,12 +112,12 @@ public class ${className}ServiceImpl implements ${className}Service {
     public void update(${className} resources) {
         ${className} ${changeClassName} = ${changeClassName}Repository.findById(resources.get${pkCapitalColName}()).orElseGet(${className}::new);
         ValidationUtil.isNull(${changeClassName}.get${pkCapitalColName}(),"<#if apiAlias != ''>${apiAlias?j_string}<#else>${className}</#if>","${pkChangeColName}",resources.get${pkCapitalColName}());
+<#if hasUnique>
+        ${className} ${changeClassName}1;
+</#if>
 <#if columns??>
     <#list columns as column>
         <#if column.columnKey = 'UNI'>
-        <#if column_index = 1>
-        ${className} ${changeClassName}1 = null;
-        </#if>
         ${changeClassName}1 = ${changeClassName}Repository.findBy${column.capitalColumnName}(resources.get${column.capitalColumnName}());
         if(${changeClassName}1 != null && !${changeClassName}1.get${pkCapitalColName}().equals(${changeClassName}.get${pkCapitalColName}())){
             throw new EntityExistException("<#if column.remark != ''>${column.remark?j_string}<#else>${column.columnName}</#if> [" + resources.get${column.capitalColumnName}() + "] 已存在");
@@ -128,6 +130,7 @@ public class ${className}ServiceImpl implements ${className}Service {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void deleteAll(${pkColumnType}[] ids) {
         for (${pkColumnType} ${pkChangeColName} : ids) {
             ${changeClassName}Repository.deleteById(${pkChangeColName});

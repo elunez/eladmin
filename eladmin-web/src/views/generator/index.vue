@@ -39,11 +39,20 @@
       <el-table-column type="selection" width="48" reserve-selection />
       <el-table-column type="index" :index="crud.getRowIndex" label="序号" width="72" />
       <el-table-column :show-overflow-tooltip="true" prop="tableName" min-width="160" label="表名" />
-      <el-table-column :show-overflow-tooltip="true" prop="engine" min-width="115" label="数据库引擎" />
-      <el-table-column :show-overflow-tooltip="true" prop="coding" min-width="165" label="字符编码集" />
-      <el-table-column :show-overflow-tooltip="true" prop="remark" min-width="150" label="备注" />
-      <el-table-column :show-overflow-tooltip="true" prop="createTime" min-width="175" label="创建日期" />
-      <el-table-column label="操作" width="174" align="center" fixed="right">
+      <el-table-column :show-overflow-tooltip="true" prop="engine" min-width="105" label="数据库引擎" />
+      <el-table-column :show-overflow-tooltip="true" prop="coding" min-width="155" label="字符编码集" />
+      <el-table-column :show-overflow-tooltip="true" prop="remark" min-width="145" label="备注" />
+      <el-table-column label="配置状态" width="110" align="center">
+        <template slot-scope="scope">
+          <el-tooltip v-if="scope.row.configured && scope.row.cover" content="已开启覆盖同名文件" placement="top">
+            <el-tag size="mini" type="warning" effect="plain">已配置(覆盖)</el-tag>
+          </el-tooltip>
+          <el-tag v-else-if="scope.row.configured" size="mini" type="success" effect="plain">已配置</el-tag>
+          <el-tag v-else size="mini" type="info" effect="plain">默认</el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column :show-overflow-tooltip="true" prop="createTime" min-width="165" label="创建日期" />
+      <el-table-column label="操作" width="196" align="center" fixed="right">
         <template slot-scope="scope">
           <div class="table-action-group">
             <el-button size="mini" type="text">
@@ -51,13 +60,33 @@
                 预览
               </router-link>
             </el-button>
-            <el-button size="mini" type="text" @click="toDownload(scope.row.tableName)">下载</el-button>
+            <el-button
+              size="mini"
+              type="text"
+              :loading="!!downloadLoadingMap[scope.row.tableName]"
+              @click="toDownload(scope.row.tableName)"
+            >下载</el-button>
             <el-button size="mini" type="text">
               <router-link :to="'/sys-tools/generator/config/' + encodeURIComponent(scope.row.tableName)">
                 配置
               </router-link>
             </el-button>
-            <el-button type="text" size="mini" @click="toGen(scope.row.tableName)">生成</el-button>
+            <el-tooltip
+              v-if="!generatorEnabled"
+              content="当前环境禁止直接生成到本地，请使用预览或下载"
+              placement="top"
+            >
+              <span class="disabled-action-wrap">
+                <el-button type="text" size="mini" disabled>生成</el-button>
+              </span>
+            </el-tooltip>
+            <el-button
+              v-else
+              type="text"
+              size="mini"
+              :loading="!!genLoadingMap[scope.row.tableName]"
+              @click="toGen(scope.row)"
+            >生成</el-button>
           </div>
         </template>
       </el-table-column>
@@ -68,8 +97,7 @@
 </template>
 
 <script>
-
-import { downloadBatch, generator, sync } from '@/api/generator/generator'
+import { download, downloadBatch, generate, getMeta, sync } from '@/api/generator/generator'
 import { downloadFile } from '@/utils/index'
 import CRUD, { presenter, header } from '@crud/crud'
 import rrOperation from '@crud/RR.operation'
@@ -85,8 +113,11 @@ export default {
   mixins: [presenter(), header()],
   data() {
     return {
+      generatorEnabled: true,
       syncLoading: false,
-      batchDownloadLoading: false
+      batchDownloadLoading: false,
+      downloadLoadingMap: {},
+      genLoadingMap: {}
     }
   },
   computed: {
@@ -97,22 +128,51 @@ export default {
   },
   created() {
     this.crud.optShow = { add: false, edit: false, del: false, download: false }
+    getMeta().then(data => {
+      if (data && typeof data.generatorEnabled === 'boolean') {
+        this.generatorEnabled = data.generatorEnabled
+      }
+    }).catch(() => {
+      // 忽略元信息加载异常，避免阻塞列表展示
+    })
   },
   methods: {
-    toGen(tableName) {
-      // 生成代码
-      generator(tableName, 0).then(data => {
-        this.$notify({
-          title: '生成成功',
-          type: 'success',
-          duration: 2500
+    toGen(row) {
+      const tableName = row.tableName
+      if (!row.configured) {
+        this.$message.warning('请先进入「配置」保存生成配置后再直接生成')
+        return
+      }
+      const message = row.cover
+        ? `表「${tableName}」已开启覆盖模式，直接生成将覆盖本地同名源码文件，是否继续？`
+        : `确定将表「${tableName}」的代码生成到本地项目目录吗？`
+      this.$confirm(message, '生成确认', {
+        confirmButtonText: '确定生成',
+        cancelButtonText: '取消',
+        type: row.cover ? 'warning' : 'info'
+      }).then(() => {
+        this.$set(this.genLoadingMap, tableName, true)
+        generate(tableName).then(() => {
+          this.$notify({
+            title: '生成成功',
+            type: 'success',
+            duration: 2500
+          })
+        }).catch(() => {
+          // 错误提示由响应拦截器处理
+        }).finally(() => {
+          this.$set(this.genLoadingMap, tableName, false)
         })
-      })
+      }).catch(() => {})
     },
     toDownload(tableName) {
-      // 打包下载
-      generator(tableName, 2).then(data => {
+      this.$set(this.downloadLoadingMap, tableName, true)
+      download(tableName).then(data => {
         downloadFile(data, tableName, 'zip')
+      }).catch(() => {
+        // 下载错误由响应拦截器提示
+      }).finally(() => {
+        this.$set(this.downloadLoadingMap, tableName, false)
       })
     },
     toDownloadBatch() {
@@ -121,7 +181,7 @@ export default {
       return downloadBatch(tables).then(data => {
         downloadFile(data, 'eladmin-batch', 'zip')
       }).catch(() => {
-        // 下载错误由响应拦截器提示。
+        // 下载错误由响应拦截器提示
       }).finally(() => {
         this.batchDownloadLoading = false
       })
@@ -131,8 +191,9 @@ export default {
       sync(this.selectedTablesOnPage).then(() => {
         this.crud.refresh()
         this.crud.notify('同步成功', CRUD.NOTIFICATION_TYPE.SUCCESS)
-        this.syncLoading = false
-      }).then(() => {
+      }).catch(() => {
+        // 错误提示由响应拦截器处理
+      }).finally(() => {
         this.syncLoading = false
       })
     }
@@ -141,5 +202,8 @@ export default {
 </script>
 
 <style scoped>
-
+.disabled-action-wrap {
+  display: inline-flex;
+  align-items: center;
+}
 </style>

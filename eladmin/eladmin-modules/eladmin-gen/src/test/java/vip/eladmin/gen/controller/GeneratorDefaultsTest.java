@@ -44,7 +44,7 @@ class GeneratorDefaultsTest {
     private final ColumnInfoRepository columns = mock(ColumnInfoRepository.class);
     private final EntityManager metadata = mock(EntityManager.class);
     private final GenConfigServiceImpl configService = new GenConfigServiceImpl(configs);
-    private final GeneratorServiceImpl generatorService = new GeneratorServiceImpl(columns);
+    private final GeneratorServiceImpl generatorService = new GeneratorServiceImpl(columns, configs);
     private final GeneratorController generatorController = new GeneratorController(generatorService, configService);
     private MockMvc mvc;
 
@@ -87,29 +87,38 @@ class GeneratorDefaultsTest {
                 new Object[]{"id", "NO", "bigint", "编号", "PRI", "auto_increment"},
                 new Object[]{"display_name", "YES", "varchar", "姓名", "", ""}));
 
-        generate(1).andExpect(status().isOk())
+        preview().andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.name == 'Entity')].path").value(
+                        hasItem("eladmin/eladmin-system/src/main/java/vip/eladmin/generated/model/entity/People.java")))
+                .andExpect(jsonPath("$[?(@.name == 'Entity')].language").value(hasItem("java")))
                 .andExpect(jsonPath("$[?(@.name == 'Entity')].content").value(
                         hasItem(containsString("private String displayName;"))))
                 .andExpect(jsonPath("$[?(@.name == 'index')].content").value(
-                        hasItem(containsString("from '@/api/people'"))));
+                        hasItem(containsString("from '@/api/people'"))))
+                .andExpect(jsonPath("$[?(@.name == 'menu.sql')].path").value(hasItem("sql/people_menu.sql")))
+                .andExpect(jsonPath("$[?(@.name == 'menu.sql')].language").value(hasItem("sql")));
 
-        byte[] zip = generate(2).andExpect(status().isOk())
+        byte[] zip = download().andExpect(status().isOk())
                 .andExpect(header().string("Content-Disposition", "attachment; filename*=UTF-8''eladmin.zip"))
                 .andReturn().getResponse().getContentAsByteArray();
         Set<String> entries = zipEntries(zip);
         assertTrue(entries.contains("eladmin/eladmin-system/src/main/java/vip/eladmin/generated/model/entity/People.java"));
         assertTrue(entries.contains("eladmin-web/src/views/generated/people/index.vue"));
         assertTrue(entries.contains("eladmin-web/src/api/people.js"));
+        assertTrue(entries.contains("sql/people_menu.sql"));
         verify(configs, never()).save(any(GenConfig.class));
         verify(columns, never()).saveAll(any());
     }
 
     @Test
     void directGenerationRequiresSavedConfigAndKeepsTheEnvironmentSwitch() throws Exception {
-        generate(0).andExpect(status().isBadRequest())
+        generate().andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("请先保存生成配置"));
         ReflectionTestUtils.setField(generatorController, "generatorEnabled", false);
-        generate(0).andExpect(status().isBadRequest())
+        mvc.perform(get("/api/generator/meta"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.generatorEnabled").value(false));
+        generate().andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value(containsString("此环境不允许生成代码")));
         verifyNoInteractions(columns, metadata);
     }
@@ -136,13 +145,14 @@ class GeneratorDefaultsTest {
                 .andExpect(jsonPath("$.author").value("自定义作者"))
                 .andExpect(jsonPath("$.path").value("custom/records"))
                 .andExpect(jsonPath("$.cover").value(true));
-        generate(1).andExpect(status().isOk())
+        preview().andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.name == 'index')].content").value(
                         hasItem(containsString("自定义编号"))));
-        byte[] zip = generate(2).andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+        byte[] zip = download().andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
         Set<String> entries = zipEntries(zip);
         assertTrue(entries.contains("eladmin-web/src/views/custom/records/index.vue"));
         assertTrue(entries.contains("eladmin-web/src/api/ople.js"));
+        assertTrue(entries.contains("sql/ople_menu.sql"));
 
         Path backend = projects.resolve("eladmin");
         Path frontend = projects.resolve("eladmin-web");
@@ -151,10 +161,11 @@ class GeneratorDefaultsTest {
         Files.createDirectories(frontend.resolve("src/api"));
         ReflectionTestUtils.setField(generatorService, "backendRoot", backend.toString());
         ReflectionTestUtils.setField(generatorService, "frontendRoot", frontend.toString());
-        generate(0).andExpect(status().isOk());
+        generate().andExpect(status().isOk());
         assertTrue(Files.isRegularFile(frontend.resolve("src/views/custom/records/index.vue")));
         assertTrue(Files.isRegularFile(backend.resolve(
                 "eladmin-system/src/main/java/vip/eladmin/custom/model/entity/Ople.java")));
+        assertTrue(!Files.exists(projects.resolve("sql/ople_menu.sql")));
         verifyNoInteractions(metadata);
         verify(configs, never()).save(any(GenConfig.class));
         verify(columns, never()).saveAll(any());
@@ -163,17 +174,17 @@ class GeneratorDefaultsTest {
     @Test
     void rejectsMissingTableAndTablesWithoutASupportedPrimaryKey() throws Exception {
         when(configs.findTableComment("people")).thenReturn(Optional.empty());
-        generate(1).andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("表 people 不存在"));
+        preview().andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("表 people 不存在"));
         verifyNoInteractions(columns, metadata);
 
         when(configs.findTableComment("people")).thenReturn(Optional.of(""));
         tableColumns(Collections.singletonList(new Object[]{"name", "YES", "varchar", "", "", ""}));
-        generate(1).andExpect(status().isBadRequest())
+        preview().andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("表 people 必须有且仅有一个主键字段"));
         tableColumns(Arrays.asList(
                 new Object[]{"id", "NO", "bigint", "", "PRI", ""},
                 new Object[]{"other_id", "NO", "bigint", "", "PRI", ""}));
-        generate(2).andExpect(status().isBadRequest())
+        download().andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("表 people 必须有且仅有一个主键字段"));
     }
 
@@ -182,7 +193,7 @@ class GeneratorDefaultsTest {
         tableColumns(Arrays.asList(
                 new Object[]{"id", "NO", "bigint", "", "PRI", ""},
                 new Object[]{"shape", "YES", "geometry", "", "", ""}));
-        generate(2).andExpect(status().isBadRequest())
+        download().andExpect(status().isBadRequest())
                 .andExpect(header().doesNotExist("Content-Disposition"))
                 .andExpect(jsonPath("$.message").value("字段 shape 的数据库类型不受支持：geometry"));
     }
@@ -265,9 +276,16 @@ class GeneratorDefaultsTest {
         when(query.getResultList()).thenReturn(rows);
     }
 
-    private ResultActions generate(int type) throws Exception {
-        return mvc.perform(post("/api/generator").contentType(MediaType.APPLICATION_JSON)
-                .characterEncoding("UTF-8").content("{\"tableName\":\"people\",\"type\":" + type + "}"));
+    private ResultActions preview() throws Exception {
+        return mvc.perform(get("/api/generator/preview").param("tableName", "people"));
+    }
+
+    private ResultActions download() throws Exception {
+        return mvc.perform(get("/api/generator/download").param("tableName", "people"));
+    }
+
+    private ResultActions generate() throws Exception {
+        return mvc.perform(post("/api/generator/generate").param("tableName", "people"));
     }
 
     private static Set<String> zipEntries(byte[] bytes) throws Exception {

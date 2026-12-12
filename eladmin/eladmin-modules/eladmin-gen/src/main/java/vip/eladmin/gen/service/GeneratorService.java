@@ -15,11 +15,11 @@
  */
 package vip.eladmin.gen.service;
 
+import vip.eladmin.gen.model.dto.PreviewFileDto;
 import vip.eladmin.gen.model.entity.GenConfig;
 import vip.eladmin.gen.model.entity.ColumnInfo;
 import vip.eladmin.gen.model.dto.TableInfo;
 import vip.eladmin.common.model.PageResult;
-import org.springframework.http.ResponseEntity;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.util.List;
@@ -59,12 +59,6 @@ public interface GeneratorService {
     void save(List<ColumnInfo> columnInfos);
 
     /**
-     * 获取所有table
-     * @return /
-     */
-    Object getTables();
-
-    /**
      * 代码生成
      * @param genConfig 配置信息
      */
@@ -75,7 +69,13 @@ public interface GeneratorService {
      * @param genConfig 配置信息
      * @return /
      */
-    ResponseEntity<Object> preview(GenConfig genConfig);
+    List<PreviewFileDto> preview(GenConfig genConfig);
+
+    /**
+     * 扫描可选后端模块列表
+     * @return 模块列表
+     */
+    List<String> listModules();
 
     /**
      * 打包下载

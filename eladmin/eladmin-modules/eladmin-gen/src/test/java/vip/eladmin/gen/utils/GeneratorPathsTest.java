@@ -97,11 +97,13 @@ class GeneratorPathsTest {
                 "eladmin/eladmin-system/src/main/java/vip/eladmin/report/convert/ReportRecordMapper.java")));
         assertTrue(Files.isRegularFile(root.resolve(
                 "eladmin/eladmin-system/src/main/java/vip/eladmin/report/model/query/ReportRecordQueryCriteria.java")));
+        assertTrue(Files.isRegularFile(root.resolve("sql/reportRecord_menu.sql")));
         assertTrue(new String(Files.readAllBytes(view), StandardCharsets.UTF_8).contains("from '@/api/reportRecord'"));
         assertFalse(Files.exists(root.resolve("unused-api")));
 
-        Path onlineBackend = root.resolve("online-backend");
-        Path onlineFrontend = root.resolve("online-frontend");
+        Path onlineRoot = Files.createDirectory(root.resolve("online"));
+        Path onlineBackend = onlineRoot.resolve("eladmin");
+        Path onlineFrontend = onlineRoot.resolve("eladmin-web");
         Files.createDirectories(onlineBackend.resolve("eladmin-system"));
         Files.createDirectories(onlineFrontend.resolve("src/api"));
         Path existing = onlineFrontend.resolve("src/views/system/report/index.vue");
@@ -111,6 +113,7 @@ class GeneratorPathsTest {
         GenUtil.generatorCode(columns, config, onlineBackend.toString(), onlineFrontend.toString());
         assertEquals("已有页面", new String(Files.readAllBytes(existing), StandardCharsets.UTF_8));
         assertTrue(Files.isRegularFile(onlineFrontend.resolve("src/api/reportRecord.js")));
+        assertFalse(Files.exists(onlineRoot.resolve("sql/reportRecord_menu.sql")));
         assertFalse(Files.exists(root.resolve("unused-api")));
     }
 }

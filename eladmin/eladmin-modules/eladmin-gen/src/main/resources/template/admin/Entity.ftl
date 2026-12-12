@@ -20,12 +20,7 @@ import cn.hutool.core.bean.BeanUtil;
 import io.swagger.annotations.ApiModelProperty;
 import cn.hutool.core.bean.copier.CopyOptions;
 import javax.persistence.*;
-<#if isNotNullColumns??>
-import javax.validation.constraints.*;
-</#if>
 <#if hasDateAnnotation>
-import javax.persistence.Entity;
-import javax.persistence.Table;
 import org.hibernate.annotations.*;
 </#if>
 <#if hasTimestamp>

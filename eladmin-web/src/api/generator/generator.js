@@ -1,19 +1,68 @@
 /**
- * 代码生成器接口模块（表结构同步、代码生成/预览/下载）
+ * 代码生成器接口模块（元信息、字段结构同步、预览/下载/生成）
  */
 import request from '@/utils/request'
 
 /**
- * 触发代码生成、预览或打包下载
+ * 获取代码生成器环境与模块元信息
+ */
+export function getMeta() {
+  return request({
+    url: 'api/generator/meta',
+    method: 'get'
+  })
+}
+
+/**
+ * 获取指定表的字段配置列表
  *
  * @param {string} tableName 数据表名
- * @param {number} type 操作类型：0 生成到本地、1 预览代码、2 打包下载
  */
-export function generator(tableName, type) {
+export function getColumns(tableName) {
   return request({
-    url: 'api/generator/' + tableName + '/' + type,
+    url: 'api/generator/columns',
+    method: 'get',
+    params: { tableName }
+  })
+}
+
+/**
+ * 预览前后端代码与菜单 SQL
+ *
+ * @param {string} tableName 数据表名
+ */
+export function preview(tableName) {
+  return request({
+    url: 'api/generator/preview',
+    method: 'get',
+    params: { tableName }
+  })
+}
+
+/**
+ * 单表代码打包下载
+ *
+ * @param {string} tableName 数据表名
+ */
+export function download(tableName) {
+  return request({
+    url: 'api/generator/download',
+    method: 'get',
+    params: { tableName },
+    responseType: 'blob'
+  })
+}
+
+/**
+ * 生成代码到本地源码目录
+ *
+ * @param {string} tableName 数据表名
+ */
+export function generate(tableName) {
+  return request({
+    url: 'api/generator/generate',
     method: 'post',
-    responseType: type === 2 ? 'blob' : ''
+    params: { tableName }
   })
 }
 
@@ -50,7 +99,7 @@ export function sync(tables) {
  */
 export function downloadBatch(tables) {
   return request({
-    url: 'api/generator/downloadBatch',
+    url: 'api/generator/download/batch',
     method: 'post',
     data: tables,
     responseType: 'blob'

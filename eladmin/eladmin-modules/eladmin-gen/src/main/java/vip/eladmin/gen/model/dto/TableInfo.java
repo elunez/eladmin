@@ -17,7 +17,6 @@ package vip.eladmin.gen.model.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import io.swagger.annotations.ApiModelProperty;
-import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
@@ -27,7 +26,6 @@ import lombok.NoArgsConstructor;
  * @date 2019-01-02
  */
 @Data
-@AllArgsConstructor
 @NoArgsConstructor
 public class TableInfo {
 
@@ -46,4 +44,18 @@ public class TableInfo {
 
     @ApiModelProperty(value = "备注")
     private Object remark;
+
+    @ApiModelProperty(value = "是否已保存生成配置")
+    private Boolean configured = false;
+
+    @ApiModelProperty(value = "是否覆盖同名文件")
+    private Boolean cover = false;
+
+    public TableInfo(Object tableName, Object createTime, Object engine, Object coding, Object remark) {
+        this.tableName = tableName;
+        this.createTime = createTime;
+        this.engine = engine;
+        this.coding = coding;
+        this.remark = remark;
+    }
 }

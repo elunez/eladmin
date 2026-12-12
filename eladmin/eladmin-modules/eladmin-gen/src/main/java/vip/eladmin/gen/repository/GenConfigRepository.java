@@ -19,6 +19,8 @@ import vip.eladmin.gen.model.entity.GenConfig;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -33,6 +35,11 @@ public interface GenConfigRepository extends JpaRepository<GenConfig,Long> {
      * @return /
      */
     GenConfig findByTableName(String tableName);
+
+    /**
+     * 按表名集合批量查询配置
+     */
+    List<GenConfig> findByTableNameIn(Collection<String> tableNames);
 
     @Query(value = "select coalesce(table_comment, '') from information_schema.tables " +
             "where table_schema = database() and table_name = :tableName", nativeQuery = true)

@@ -22,10 +22,10 @@ import java.sql.Timestamp;
 <#if queryHasBigDecimal>
 import java.math.BigDecimal;
 </#if>
-<#if betweens??>
+<#if betweens?? && (betweens?size > 0)>
 import java.util.List;
 </#if>
-<#if queryColumns??>
+<#if (queryColumns?? && (queryColumns?size > 0)) || (betweens?? && (betweens?size > 0))>
 import vip.eladmin.common.annotation.Query;
 </#if>
 import io.swagger.annotations.ApiModelProperty;
