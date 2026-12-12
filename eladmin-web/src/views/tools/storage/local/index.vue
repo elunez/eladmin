@@ -274,9 +274,10 @@ export default {
         // 保持默认错误提示
       }
       this.$notify({
-        title: msg,
+        title: '',
+        message: msg,
         type: 'error',
-        duration: 2500
+        duration: 5000
       })
       this.loading = false
     }

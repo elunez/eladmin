@@ -153,6 +153,15 @@ export default {
       })
     },
     notify(title, type) {
+      if (type === 'error') {
+        this.$notify({
+          title: '',
+          message: title,
+          type,
+          duration: 5000
+        })
+        return
+      }
       this.$notify({
         title: title,
         type: type,

@@ -9,6 +9,16 @@ import Cookies from 'js-cookie'
 // 401 登出并发锁，避免多接口同时 401 时重复触发登出与刷新
 let isLoggingOut = false
 
+// 统一以无标题正文展示接口错误，保持单行紧凑与多行清晰折行
+function notifyError(rawMessage, fallbackMessage = '操作失败') {
+  const text = rawMessage === undefined || rawMessage === null ? '' : String(rawMessage).trim()
+  Notification.error({
+    title: '',
+    message: text || fallbackMessage,
+    duration: 5000
+  })
+}
+
 // 创建 axios 实例
 const service = axios.create({
   baseURL: process.env.NODE_ENV === 'production' ? process.env.VUE_APP_BASE_API : '/', // api 的 base_url
@@ -46,15 +56,9 @@ service.interceptors.response.use(
       reader.onload = function() {
         try {
           const errorMsg = JSON.parse(reader.result).message
-          Notification.error({
-            title: errorMsg || '文件下载失败',
-            duration: 5000
-          })
+          notifyError(errorMsg, '文件下载失败')
         } catch (e) {
-          Notification.error({
-            title: '文件下载失败',
-            duration: 5000
-          })
+          notifyError('', '文件下载失败')
         }
       }
       return Promise.reject(error)
@@ -63,15 +67,9 @@ service.interceptors.response.use(
     const code = error.response && error.response.data ? error.response.data.status : 0
     if (!code) {
       if (error.code === 'ECONNABORTED' || String(error).indexOf('timeout') !== -1) {
-        Notification.error({
-          title: '网络请求超时',
-          duration: 5000
-        })
+        notifyError('网络请求超时')
       } else {
-        Notification.error({
-          title: '接口请求失败',
-          duration: 5000
-        })
+        notifyError('接口请求失败')
       }
       return Promise.reject(error)
     }
@@ -90,10 +88,7 @@ service.interceptors.response.use(
     } else {
       const errorMsg = error.response.data.message
       if (errorMsg !== undefined) {
-        Notification.error({
-          title: errorMsg,
-          duration: 5000
-        })
+        notifyError(errorMsg)
       }
     }
     return Promise.reject(error)

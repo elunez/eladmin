@@ -61,9 +61,10 @@ export default {
               } catch (err) {
                 const msg = (err && err.response && err.response.data && err.response.data.message) || '图片上传失败'
                 _this.$notify({
-                  title: msg,
+                  title: '',
+                  message: msg,
                   type: 'error',
-                  duration: 2500
+                  duration: 5000
                 })
               }
             }

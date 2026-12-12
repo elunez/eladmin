@@ -536,6 +536,15 @@ function CRUD(options) {
       return target ? target.vm : null
     },
     notify(title, type = CRUD.NOTIFICATION_TYPE.INFO) {
+      if (type === CRUD.NOTIFICATION_TYPE.ERROR) {
+        crud.vms[0].vm.$notify({
+          title: '',
+          message: title,
+          type,
+          duration: 5000
+        })
+        return
+      }
       crud.vms[0].vm.$notify({
         title,
         type,
