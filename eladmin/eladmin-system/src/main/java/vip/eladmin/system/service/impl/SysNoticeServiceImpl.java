@@ -115,12 +115,12 @@ public class SysNoticeServiceImpl implements SysNoticeService {
     }
 
     @Override
-    public PageResult<NoticeReaderVo> queryReaders(Long id, String blurry, Pageable pageable) {
+    public PageResult<NoticeReaderVo> queryReaders(Long id, String blurry, boolean history, Pageable pageable) {
         requireNotice(id);
         String keyword = blurry == null ? null : blurry.trim();
         // 原生 SQL 分页已在查询中显式排序，避免 Spring Data 拼接非蛇形列名报错
         Pageable nativePageable = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize());
-        Page<Object[]> page = sysNoticeUserRepository.queryReaders(id, keyword, nativePageable);
+        Page<Object[]> page = sysNoticeUserRepository.queryReaders(id, keyword, history, nativePageable);
         List<NoticeReaderVo> content = new ArrayList<>(page.getContent().size());
         for (Object[] row : page.getContent()) {
             content.add(toNoticeReaderVo(row));
@@ -168,7 +168,7 @@ public class SysNoticeServiceImpl implements SysNoticeService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void publish(Long id) {
-        SysNotice notice = requireNotice(id);
+        SysNotice notice = requireNoticeForUpdate(id);
         publishNoticeEntity(notice);
     }
 
@@ -176,7 +176,7 @@ public class SysNoticeServiceImpl implements SysNoticeService {
         if (req.getId() == null) {
             throw new BadRequestException("修改通知公告必须指定 ID");
         }
-        SysNotice existing = requireNotice(req.getId());
+        SysNotice existing = requireNoticeForUpdate(req.getId());
         if (STATUS_PUBLISHED.equals(existing.getStatus())) {
             throw new BadRequestException("已发布的通知请先撤回后再修改");
         }
@@ -188,14 +188,18 @@ public class SysNoticeServiceImpl implements SysNoticeService {
         if (STATUS_PUBLISHED.equals(notice.getStatus())) {
             throw new BadRequestException("该通知公告已发布，请勿重复发布");
         }
+        // 每次发布建立独立的接收与已读记录，前一轮记录仍可在管理端查阅。
+        int publishVersion = notice.getPublishVersion() + 1;
         List<Long> targetUserIds = Collections.emptyList();
         if (TARGET_USER.equals(notice.getTargetType())) {
             targetUserIds = resolveValidUserIdsForPublish(parseTargetUserIds(notice.getTargetUserIds()));
+            notice.setTargetUserIds(joinUserIds(targetUserIds));
             for (Long uid : targetUserIds) {
-                sysNoticeUserRepository.insertIgnoreRecord(notice.getId(), uid);
+                sysNoticeUserRepository.insertIgnoreRecord(notice.getId(), publishVersion, uid);
             }
         }
         Timestamp now = new Timestamp(System.currentTimeMillis());
+        notice.setPublishVersion(publishVersion);
         notice.setStatus(STATUS_PUBLISHED);
         notice.setPublishTime(now);
         notice.setRevokeTime(null);
@@ -210,7 +214,7 @@ public class SysNoticeServiceImpl implements SysNoticeService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void revoke(Long id) {
-        SysNotice notice = requireNotice(id);
+        SysNotice notice = requireNoticeForUpdate(id);
         if (!STATUS_PUBLISHED.equals(notice.getStatus())) {
             throw new BadRequestException("仅已发布状态的通知公告允许撤回");
         }
@@ -230,7 +234,7 @@ public class SysNoticeServiceImpl implements SysNoticeService {
         if (ids == null || ids.isEmpty()) {
             return;
         }
-        List<SysNotice> targets = sysNoticeRepository.findAllByIdIn(ids);
+        List<SysNotice> targets = sysNoticeRepository.findAllForUpdate(ids);
         if (targets == null || targets.isEmpty()) {
             return;
         }
@@ -277,7 +281,7 @@ public class SysNoticeServiceImpl implements SysNoticeService {
         }
         UserNoticeVo detail = toUserNoticeVo(rows.get(0));
         if (!Boolean.TRUE.equals(detail.getRead())) {
-            sysNoticeUserRepository.upsertRead(id, userId);
+            sysNoticeUserRepository.upsertRead(id, userId, detail.getPublishVersion());
             detail.setRead(Boolean.TRUE);
             if (detail.getReadTime() == null) {
                 detail.setReadTime(new Timestamp(System.currentTimeMillis()));
@@ -294,7 +298,7 @@ public class SysNoticeServiceImpl implements SysNoticeService {
         if (rows == null || rows.isEmpty()) {
             throw new BadRequestException("通知不存在或无权查看");
         }
-        sysNoticeUserRepository.upsertRead(id, userId);
+        sysNoticeUserRepository.upsertRead(id, userId, ((Number) rows.get(0)[10]).intValue());
     }
 
     @Override
@@ -311,6 +315,18 @@ public class SysNoticeServiceImpl implements SysNoticeService {
         }
         return sysNoticeRepository.findById(id)
                 .orElseThrow(() -> new BadRequestException("通知公告不存在"));
+    }
+
+    /** 在同一事务内锁定公告，避免并发发布、撤回或编辑使用同一个旧状态。 */
+    private SysNotice requireNoticeForUpdate(Long id) {
+        if (id == null) {
+            throw new BadRequestException("通知 ID 不能为空");
+        }
+        SysNotice notice = sysNoticeRepository.findForUpdate(id).orElse(null);
+        if (notice == null) {
+            throw new BadRequestException("通知公告不存在");
+        }
+        return notice;
     }
 
     private void applyAndValidateSaveReq(SysNotice notice, NoticeSaveReq req) {
@@ -445,6 +461,7 @@ public class SysNoticeServiceImpl implements SysNoticeService {
         vo.setNickName(toStr(row[2]));
         vo.setDeptName(toStr(row[3]));
         vo.setReadTime(toTimestamp(row[4]));
+        vo.setPublishVersion(((Number) row[5]).intValue());
         return vo;
     }
 
@@ -460,6 +477,7 @@ public class SysNoticeServiceImpl implements SysNoticeService {
         vo.setCreateBy(toStr(row[7]));
         vo.setRead(toBoolean(row[8]));
         vo.setReadTime(toTimestamp(row[9]));
+        vo.setPublishVersion(((Number) row[10]).intValue());
         return vo;
     }
 

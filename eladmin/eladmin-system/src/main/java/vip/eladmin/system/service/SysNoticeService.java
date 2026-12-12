@@ -29,9 +29,9 @@ public interface SysNoticeService {
     SysNotice getDetail(Long id);
 
     /**
-     * 分页查询指定通知的已读用户明细
+     * 分页查询指定通知的已读用户明细，history 为 true 时包含历史发布轮次。
      */
-    PageResult<NoticeReaderVo> queryReaders(Long id, String blurry, Pageable pageable);
+    PageResult<NoticeReaderVo> queryReaders(Long id, String blurry, boolean history, Pageable pageable);
 
     /**
      * 搜索启用的接收人选项

@@ -18,6 +18,9 @@ public class NoticeReaderVo implements Serializable {
     @ApiModelProperty(value = "用户 ID")
     private Long userId;
 
+    @ApiModelProperty(value = "发布轮次")
+    private int publishVersion;
+
     @ApiModelProperty(value = "用户名")
     private String username;
 

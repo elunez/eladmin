@@ -59,6 +59,10 @@ public class SysNotice extends BaseEntity implements Serializable {
     @ApiModelProperty(value = "状态：DRAFT 草稿 / PUBLISHED 已发布 / REVOKED 已撤回")
     private String status;
 
+    @Column(name = "publish_version", nullable = false)
+    @ApiModelProperty(value = "发布轮次（0 为初始数据）")
+    private int publishVersion;
+
     @Column(name = "publish_time")
     @ApiModelProperty(value = "发布时间")
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss")

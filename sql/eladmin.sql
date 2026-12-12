@@ -409,6 +409,7 @@ CREATE TABLE `sys_notice` (
   `target_type` varchar(20) NOT NULL DEFAULT 'ALL' COMMENT '推送范围：ALL全部用户 / USER指定用户',
   `target_user_ids` varchar(2000) DEFAULT NULL COMMENT '指定接收用户ID列表（逗号分隔）',
   `status` varchar(20) NOT NULL DEFAULT 'DRAFT' COMMENT '状态：DRAFT草稿 / PUBLISHED已发布 / REVOKED已撤回',
+  `publish_version` int NOT NULL DEFAULT 0 COMMENT '发布轮次',
   `publish_time` datetime DEFAULT NULL COMMENT '发布时间',
   `revoke_time` datetime DEFAULT NULL COMMENT '撤回时间',
   `create_by` varchar(255) DEFAULT NULL COMMENT '创建者',
@@ -436,10 +437,11 @@ CREATE TABLE `sys_notice_user` (
   `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT 'ID',
   `notice_id` bigint(20) NOT NULL COMMENT '通知ID',
   `user_id` bigint(20) NOT NULL COMMENT '用户ID',
+  `publish_version` int NOT NULL DEFAULT 0 COMMENT '发布轮次',
   `is_read` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否已读（1已读 0未读）',
   `read_time` datetime DEFAULT NULL COMMENT '阅读时间',
   PRIMARY KEY (`id`) USING BTREE,
-  UNIQUE KEY `uniq_notice_user` (`notice_id`, `user_id`),
+  UNIQUE KEY `uniq_notice_version_user` (`notice_id`, `publish_version`, `user_id`),
   KEY `idx_user_read` (`user_id`, `is_read`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=COMPACT COMMENT='用户通知阅读记录';
 

@@ -33,6 +33,9 @@ public class SysNoticeUser implements Serializable {
     @ApiModelProperty(value = "用户 ID")
     private Long userId;
 
+    @Column(name = "publish_version", nullable = false)
+    private int publishVersion;
+
     @Column(name = "is_read", nullable = false)
     @ApiModelProperty(value = "是否已读")
     private Boolean isRead;

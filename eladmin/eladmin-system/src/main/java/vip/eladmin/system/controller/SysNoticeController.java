@@ -60,9 +60,10 @@ public class SysNoticeController {
     public ResponseEntity<PageResult<NoticeReaderVo>> queryNoticeReaders(
             @PathVariable Long id,
             @RequestParam(value = "blurry", required = false) String blurry,
+            @RequestParam(defaultValue = "false") boolean history,
             @AllowedSortFields({"readTime", "id"})
             Pageable pageable) {
-        return new ResponseEntity<>(sysNoticeService.queryReaders(id, blurry, pageable), HttpStatus.OK);
+        return new ResponseEntity<>(sysNoticeService.queryReaders(id, blurry, history, pageable), HttpStatus.OK);
     }
 
     @GetMapping("/users")

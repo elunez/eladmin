@@ -1,6 +1,7 @@
 package vip.eladmin.system.model.resp;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
@@ -17,6 +18,9 @@ public class UserNoticeVo implements Serializable {
 
     @ApiModelProperty(value = "通知 ID")
     private Long id;
+
+    @JsonIgnore
+    private int publishVersion;
 
     @ApiModelProperty(value = "标题")
     private String title;
