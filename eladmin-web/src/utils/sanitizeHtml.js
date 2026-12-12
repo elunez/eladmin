@@ -8,6 +8,8 @@ const ALLOWED_TAGS = new Set([
   'hr', 'a', 'img', 'table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td', 'colgroup', 'col'
 ])
 
+const FOOTER_TAGS = new Set(['a', 'br', 'strong', 'b', 'em', 'i'])
+
 const DROP_SUBTREE_TAGS = new Set([
   'script', 'style', 'iframe', 'object', 'embed', 'form', 'input', 'button',
   'textarea', 'select', 'svg', 'math', 'meta', 'link', 'base'
@@ -50,7 +52,7 @@ function sanitizeStyle(rawStyle) {
   return safeDeclarations.join('; ')
 }
 
-function cleanNode(node, doc) {
+function cleanNode(node, doc, allowedTags, allowStyle) {
   if (!node) {
     return null
   }
@@ -66,9 +68,9 @@ function cleanNode(node, doc) {
   }
 
   const fragment = doc.createDocumentFragment()
-  if (!ALLOWED_TAGS.has(tag)) {
+  if (!allowedTags.has(tag)) {
     Array.from(node.childNodes).forEach(child => {
-      const cleaned = cleanNode(child, doc)
+      const cleaned = cleanNode(child, doc, allowedTags, allowStyle)
       if (cleaned) {
         fragment.appendChild(cleaned)
       }
@@ -77,7 +79,7 @@ function cleanNode(node, doc) {
   }
 
   const el = doc.createElement(tag)
-  const safeStyle = sanitizeStyle(node.getAttribute('style'))
+  const safeStyle = allowStyle ? sanitizeStyle(node.getAttribute('style')) : ''
   if (safeStyle) {
     el.setAttribute('style', safeStyle)
   }
@@ -119,7 +121,7 @@ function cleanNode(node, doc) {
   }
 
   Array.from(node.childNodes).forEach(child => {
-    const cleaned = cleanNode(child, doc)
+    const cleaned = cleanNode(child, doc, allowedTags, allowStyle)
     if (cleaned) {
       el.appendChild(cleaned)
     }
@@ -128,9 +130,9 @@ function cleanNode(node, doc) {
 }
 
 /**
- * 清洗通知公告 HTML，仅保留安全标签与属性；兼容存量纯文本换行渲染
+ * 按调用方指定的白名单清洗 HTML，兼容存量纯文本换行渲染。
  */
-export function sanitizeRichHtml(raw) {
+function sanitizeHtml(raw, allowedTags, allowStyle) {
   if (raw == null || raw === '') {
     return ''
   }
@@ -145,12 +147,22 @@ export function sanitizeRichHtml(raw) {
   const doc = parser.parseFromString(text, 'text/html')
   const container = doc.createElement('div')
   Array.from(doc.body.childNodes).forEach(child => {
-    const cleaned = cleanNode(child, doc)
+    const cleaned = cleanNode(child, doc, allowedTags, allowStyle)
     if (cleaned) {
       container.appendChild(cleaned)
     }
   })
   return container.innerHTML
+}
+
+/** 清洗通知公告富文本，保留白名单内的排版、链接和图片。 */
+export function sanitizeRichHtml(raw) {
+  return sanitizeHtml(raw, ALLOWED_TAGS, true)
+}
+
+/** 登录页和后台页脚只保留链接与基本文字格式。 */
+export function sanitizeFooterHtml(raw) {
+  return sanitizeHtml(raw, FOOTER_TAGS, false)
 }
 
 /**

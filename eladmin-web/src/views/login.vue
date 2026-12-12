@@ -287,10 +287,10 @@ export default {
   methods: {
     getCode() {
       if (this.codeLoading) {
-        return
+        return Promise.resolve()
       }
       this.codeLoading = true
-      getCodeImg().then(res => {
+      return getCodeImg().then(res => {
         const enabled = res.captchaEnabled !== false
         this.captchaEnabled = enabled
         if (enabled) {
@@ -353,18 +353,20 @@ export default {
             this.$router.push({ path: this.redirect || '/' })
           }).catch(() => {
             this.loading = false
+            // 管理员可能在登录页打开后切换验证码，失败时重新获取开关状态。
             this.loginForm.code = ''
-            if (this.captchaEnabled) {
-              this.getCode()
-              this.$nextTick(() => {
-                if (this.$refs.loginForm) {
-                  this.$refs.loginForm.clearValidate('code')
-                }
-                if (this.$refs.codeInput) {
-                  this.$refs.codeInput.focus()
-                }
-              })
-            }
+            this.getCode().then(() => {
+              if (this.captchaEnabled) {
+                this.$nextTick(() => {
+                  if (this.$refs.loginForm) {
+                    this.$refs.loginForm.clearValidate('code')
+                  }
+                  if (this.$refs.codeInput) {
+                    this.$refs.codeInput.focus()
+                  }
+                })
+              }
+            })
           })
         } else {
           return false

@@ -1,3 +1,4 @@
+import { sanitizeFooterHtml } from '@/utils/sanitizeHtml'
 /**
  * 系统主题色、CSS 变量动态注入与偏好持久化 Store
  */
@@ -86,7 +87,7 @@ const state = {
   fixedHeader: saved.fixedHeader !== undefined ? saved.fixedHeader : fixedHeader,
   sidebarLogo: saved.sidebarLogo !== undefined ? saved.sidebarLogo : sidebarLogo,
   showFooter: saved.showFooter !== undefined ? saved.showFooter : showFooter,
-  footerTxt: footerTxt,
+  footerTxt: sanitizeFooterHtml(footerTxt),
   caseNumber: caseNumber
 }
 
@@ -113,7 +114,7 @@ const mutations = {
       state.title = siteConfig.title.trim()
     }
     if (typeof siteConfig.footerTxt === 'string') {
-      state.footerTxt = siteConfig.footerTxt
+      state.footerTxt = sanitizeFooterHtml(siteConfig.footerTxt)
     }
     if (typeof siteConfig.caseNumber === 'string') {
       state.caseNumber = siteConfig.caseNumber
