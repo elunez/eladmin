@@ -265,7 +265,7 @@ public class GenUtil {
             // 字段描述
             listMap.put("remark", StringUtils.defaultString(column.getRemark()));
             // 字段类型
-            listMap.put("columnKey", column.getKeyType());
+            listMap.put("columnKey", StringUtils.defaultString(column.getKeyType()));
             // 主键类型
             String colType = ColUtil.cloToJava(column.getColumnType());
             if (colType == null) {

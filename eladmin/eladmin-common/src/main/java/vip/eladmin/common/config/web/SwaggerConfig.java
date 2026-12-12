@@ -85,7 +85,7 @@ public class SwaggerConfig {
         return new ApiInfoBuilder()
                 .description("一个简单且易上手的 Spring boot 后台管理框架")
                 .title("ELADMIN 接口文档")
-                .version("3.1-beta")
+                .version("3.1")
                 .build();
     }
 

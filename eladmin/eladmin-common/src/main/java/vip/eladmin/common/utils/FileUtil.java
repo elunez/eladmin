@@ -314,7 +314,7 @@ public class FileUtil extends cn.hutool.core.io.FileUtil {
      * @param deleteOnExit 下载完成后是否立即删除该临时文件
      */
     public static void downloadFile(HttpServletRequest request, HttpServletResponse response, File file, boolean deleteOnExit) {
-        response.setCharacterEncoding(request.getCharacterEncoding());
+        response.setCharacterEncoding(StringUtils.defaultIfBlank(request.getCharacterEncoding(), "UTF-8"));
         response.setContentType("application/octet-stream");
         try (FileInputStream fis = new FileInputStream(file)) {
             String encodedName = java.net.URLEncoder.encode(file.getName(), "UTF-8").replaceAll("\\+", "%20");
