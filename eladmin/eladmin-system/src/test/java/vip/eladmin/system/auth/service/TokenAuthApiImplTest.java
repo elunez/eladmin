@@ -31,7 +31,7 @@ class TokenAuthApiImplTest {
     @BeforeEach
     void setUp() {
         securityProperties = new SecurityProperties();
-        securityProperties.setTokenStartWith("Bearer ");
+        securityProperties.setTokenStartWith("Bearer");
         tokenAuthApi = new TokenAuthApiImpl(securityProperties, tokenProvider, onlineUserService);
     }
 

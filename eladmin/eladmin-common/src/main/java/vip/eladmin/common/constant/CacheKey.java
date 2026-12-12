@@ -37,6 +37,7 @@ public interface CacheKey {
      * 角色授权
      */
     String ROLE_AUTH = "role::auth:";
+    String ROLE_AUTH_REVISION = "role::auth-revision:";
     String ROLE_USER = "role::user:";
 
     /**
@@ -69,4 +70,6 @@ public interface CacheKey {
      */
     String LOGIN_FAIL_COUNT = "login::fail:count:";
     String LOGIN_LOCK = "login::lock:";
+    String LOGIN_FAIL_COUNT_BY_ID = "login::id:fail:";
+    String LOGIN_LOCK_BY_ID = "login::id:lock:";
 }

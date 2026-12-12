@@ -114,25 +114,28 @@ public class AuthController {
                     throw new BadRequestException("验证码错误");
                 }
             }
-            // 先校验账号是否处于锁定窗口，避免后续 RSA 解密和数据库/BCrypt 计算消耗
-            loginSecurityService.checkNotLocked(username);
-            // 密码解密（先过长度校验）
+            // 在查询用户及解密前检查密文长度
             if (authUser.getPassword().length() > 4096) {
                 throw new BadRequestException("密码长度超出限制");
             }
+            // 在 RSA 解密与完整权限加载前按用户名轻量拦截已锁定账号，不提前暴露不存在账号
+            loginSecurityService.checkNotLockedByUsername(username);
             String password;
             try {
                 password = RsaUtils.decryptByPrivateKey(RsaProperties.privateKey, authUser.getPassword());
             } catch (Exception e) {
                 throw new BadRequestException("密码解密失败，请刷新页面后重试");
             }
-            // 获取用户信息
+            // 获取数据库确认的用户身份，同一账号按用户 ID 统一计数并二次兜底锁定状态
             JwtUserDto jwtUser = userDetailsService.loadUserByUsername(username);
+            Long userId = jwtUser.getUser().getId();
+            username = jwtUser.getUsername();
+            loginSecurityService.checkNotLocked(userId, username);
             // 验证用户密码
             if (!passwordEncoder.matches(password, jwtUser.getPassword())) {
-                throw new BadRequestException(loginSecurityService.recordLoginFailure(username));
+                throw new BadRequestException(loginSecurityService.recordLoginFailure(userId));
             }
-            loginSecurityService.clearLoginFailure(username);
+            loginSecurityService.clearLoginFailure(userId, username);
             Authentication authentication = new UsernamePasswordAuthenticationToken(jwtUser, null, jwtUser.getAuthorities());
             SecurityContextHolder.getContext().setAuthentication(authentication);
             // 生成令牌

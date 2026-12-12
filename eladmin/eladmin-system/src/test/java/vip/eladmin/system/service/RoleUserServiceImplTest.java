@@ -114,9 +114,7 @@ class RoleUserServiceImplTest {
         assertTrue(u1.getRoles().contains(role));
         verify(userRepository).saveAll(Collections.singletonList(u1));
         verify(redisUtils).del(CacheKey.ROLE_ID + 3L);
-        verify(redisUtils).del(CacheKey.MENU_USER + 11L);
-        verify(redisUtils).del(CacheKey.ROLE_AUTH + 11L);
-        verify(redisUtils).del(CacheKey.ROLE_USER + 11L);
+        verify(userCacheManager).advanceAuthorizationRevision(11L);
         verify(redisUtils).del(CacheKey.USER_ID + 11L);
         verify(userCacheManager).cleanUserCache("alice");
         verify(userCacheManager, never()).cleanUserCache("bob");
@@ -161,9 +159,7 @@ class RoleUserServiceImplTest {
         assertTrue(target.getRoles().isEmpty());
         verify(userRepository).saveAll(Collections.singletonList(target));
         verify(redisUtils).del(CacheKey.ROLE_ID + 2L);
-        verify(redisUtils).del(CacheKey.MENU_USER + 20L);
-        verify(redisUtils).del(CacheKey.ROLE_AUTH + 20L);
-        verify(redisUtils).del(CacheKey.ROLE_USER + 20L);
+        verify(userCacheManager).advanceAuthorizationRevision(20L);
         verify(redisUtils).del(CacheKey.USER_ID + 20L);
         verify(userCacheManager).cleanUserCache("member");
     }

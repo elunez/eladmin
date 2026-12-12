@@ -50,10 +50,12 @@ public class UserDetailsServiceImpl implements UserDetailsService {
                 if (!user.getEnabled()) {
                     throw new BadRequestException("账号未激活！");
                 }
+                long revision = userCacheManager.authorizationRevision(user.getId());
                 // 获取用户的权限
                 List<AuthorityDto> authorities = roleService.buildPermissions(user);
                 // 初始化JwtUserDto
                 jwtUserDto = new JwtUserDto(user, authorities);
+                jwtUserDto.setAuthorizationRevision(revision);
                 // 添加缓存数据
                 userCacheManager.addUserCache(username, jwtUserDto);
             }

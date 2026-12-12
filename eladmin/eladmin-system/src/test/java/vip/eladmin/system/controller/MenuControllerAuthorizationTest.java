@@ -173,6 +173,7 @@ class MenuControllerAuthorizationTest {
         role.setCode("dept_mgr");
         role.setMenus(new LinkedHashSet<>(Arrays.asList(normalMenu, reservedMenu, rolePrefixedMenu)));
 
+        when(userCacheManager.authorizationCacheKey(CacheKey.ROLE_AUTH, 20L)).thenReturn(CacheKey.ROLE_AUTH + 20L);
         when(redisUtils.getList(CacheKey.ROLE_AUTH + 20L, AuthorityDto.class)).thenReturn(null);
         when(roleRepository.findByUserId(20L)).thenReturn(Collections.singleton(role));
 

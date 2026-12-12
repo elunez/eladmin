@@ -17,8 +17,8 @@ package vip.eladmin.system.model.resp;
 
 import com.alibaba.fastjson2.annotation.JSONField;
 import io.swagger.annotations.ApiModelProperty;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
+import lombok.Setter;
 import org.springframework.security.core.userdetails.UserDetails;
 import vip.eladmin.common.constant.ElConstant;
 import vip.eladmin.common.utils.StringUtils;
@@ -33,7 +33,6 @@ import java.util.Set;
  * @date 2018-11-23
  */
 @Getter
-@AllArgsConstructor
 public class JwtUserDto implements UserDetails {
 
     @ApiModelProperty(value = "用户")
@@ -41,6 +40,15 @@ public class JwtUserDto implements UserDetails {
 
     @ApiModelProperty(value = "角色权限")
     private final List<AuthorityDto> authorities;
+
+    /** 生成当前权限快照时的版本，用于判断登录缓存是否过期。 */
+    @Setter
+    private long authorizationRevision;
+
+    public JwtUserDto(UserDto user, List<AuthorityDto> authorities) {
+        this.user = user;
+        this.authorities = authorities;
+    }
 
     /**
      * 获取当前用户的角色编码集合（从带 {@code ROLE_} 前缀的 Authority 中提取）

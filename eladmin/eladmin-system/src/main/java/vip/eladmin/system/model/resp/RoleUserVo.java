@@ -41,9 +41,6 @@ public class RoleUserVo implements Serializable {
     @ApiModelProperty(value = "手机号")
     private String phone;
 
-    @ApiModelProperty(value = "邮箱")
-    private String email;
-
     @ApiModelProperty(value = "部门 ID")
     private Long deptId;
 

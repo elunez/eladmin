@@ -177,7 +177,7 @@ public class RoleUserServiceImpl implements RoleUserService {
 
         if (!modifiedUsers.isEmpty()) {
             userRepository.saveAll(modifiedUsers);
-            evictAffectedCaches(roleId, modifiedUsers);
+            evictCachesAfterCommit(roleId, modifiedUsers);
         }
     }
 
@@ -226,7 +226,7 @@ public class RoleUserServiceImpl implements RoleUserService {
 
         if (!modifiedUsers.isEmpty()) {
             userRepository.saveAll(modifiedUsers);
-            evictAffectedCaches(roleId, modifiedUsers);
+            evictCachesAfterCommit(roleId, modifiedUsers);
         }
     }
 
@@ -454,13 +454,16 @@ public class RoleUserServiceImpl implements RoleUserService {
                 .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
+    /** 事务提交后再切换缓存版本，避免并发请求按尚未提交的旧角色关系重建当前缓存。 */
+    private void evictCachesAfterCommit(Long roleId, List<User> users) {
+        UserCacheManager.runAfterCommit(() -> evictAffectedCaches(roleId, users));
+    }
+
     private void evictAffectedCaches(Long roleId, List<User> users) {
         redisUtils.del(CacheKey.ROLE_ID + roleId);
         for (User user : users) {
             Long userId = user.getId();
-            redisUtils.del(CacheKey.MENU_USER + userId);
-            redisUtils.del(CacheKey.ROLE_AUTH + userId);
-            redisUtils.del(CacheKey.ROLE_USER + userId);
+            userCacheManager.advanceAuthorizationRevision(userId);
             redisUtils.del(CacheKey.USER_ID + userId);
             userCacheManager.cleanUserCache(user.getUsername());
         }
@@ -472,7 +475,6 @@ public class RoleUserServiceImpl implements RoleUserService {
         vo.setUsername(user.getUsername());
         vo.setNickName(user.getNickName());
         vo.setPhone(user.getPhone());
-        vo.setEmail(user.getEmail());
         vo.setDeptId(user.getDept() == null ? null : user.getDept().getId());
         vo.setDeptName(user.getDept() == null ? null : user.getDept().getName());
         vo.setEnabled(user.getEnabled());

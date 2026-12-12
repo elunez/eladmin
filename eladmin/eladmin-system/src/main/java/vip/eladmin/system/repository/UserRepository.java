@@ -38,6 +38,15 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
     User findByUsername(String username);
 
     /**
+     * 按用户名轻量查询账号 ID 与规范用户名（避免加载 EAGER 角色与岗位关联）
+     *
+     * @param username 用户名
+     * @return 结果行，每行依次为 user_id、username
+     */
+    @Query(value = "select user_id, username from sys_user where username = ?1", nativeQuery = true)
+    List<Object[]> findBasicByUsername(String username);
+
+    /**
      * 根据邮箱查询
      * @param email 邮箱
      * @return /
