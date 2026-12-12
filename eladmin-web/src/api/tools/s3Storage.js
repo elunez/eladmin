@@ -20,4 +20,13 @@ export function del(ids) {
   })
 }
 
-export default { del, download }
+/** 修改记录 */
+export function edit(data) {
+  return request({
+    url: 'api/s3Storage',
+    method: 'put',
+    data
+  })
+}
+
+export default { edit, del, download }

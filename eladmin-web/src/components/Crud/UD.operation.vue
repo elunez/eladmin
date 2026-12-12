@@ -1,6 +1,8 @@
 <template>
   <div class="ud-operation">
+    <slot name="left" />
     <el-button
+      v-if="permission.edit"
       v-permission="permission.edit"
       :loading="crud.status.cu === 2"
       :disabled="disabledEdit"
@@ -10,6 +12,7 @@
       @click.stop="toEdit"
     >修改</el-button>
     <el-popover
+      v-if="permission.del"
       ref="popover"
       v-model="pop"
       v-permission="permission.del"

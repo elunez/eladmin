@@ -56,7 +56,7 @@ export default {
               try {
                 const res = await upload(_this.imagesUploadApi, file)
                 const data = res.data
-                const url = _this.baseApi + '/file/' + data.type + '/' + data.realName
+                const url = _this.baseApi + data.url
                 insertFn(url, '', '')
               } catch (err) {
                 const msg = (err && err.response && err.response.data && err.response.data.message) || '图片上传失败'

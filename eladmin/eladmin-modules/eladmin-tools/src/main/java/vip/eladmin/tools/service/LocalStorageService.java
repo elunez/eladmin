@@ -15,12 +15,13 @@
  */
 package vip.eladmin.tools.service;
 
-import vip.eladmin.tools.model.entity.LocalStorage;
-import vip.eladmin.tools.model.resp.LocalStorageDto;
+import vip.eladmin.tools.model.req.LocalStorageUpdateReq;
+import vip.eladmin.tools.model.resp.LocalStorageVo;
 import vip.eladmin.tools.model.query.LocalStorageQueryCriteria;
 import vip.eladmin.common.model.PageResult;
 import org.springframework.data.domain.Pageable;
 import org.springframework.web.multipart.MultipartFile;
+import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.List;
@@ -37,21 +38,21 @@ public interface LocalStorageService {
      * @param pageable 分页参数
      * @return /
      */
-    PageResult<LocalStorageDto> queryAll(LocalStorageQueryCriteria criteria, Pageable pageable);
+    PageResult<LocalStorageVo> queryAll(LocalStorageQueryCriteria criteria, Pageable pageable);
 
     /**
      * 查询全部数据
      * @param criteria 条件
      * @return /
      */
-    List<LocalStorageDto> queryAll(LocalStorageQueryCriteria criteria);
+    List<LocalStorageVo> queryAll(LocalStorageQueryCriteria criteria);
 
     /**
      * 根据ID查询
      * @param id /
      * @return /
      */
-    LocalStorageDto findById(Long id);
+    LocalStorageVo findById(Long id);
 
     /**
      * 上传
@@ -59,13 +60,13 @@ public interface LocalStorageService {
      * @param file 文件
      * @return /
      */
-    LocalStorage create(String name, MultipartFile file);
+    LocalStorageVo create(String name, MultipartFile file);
 
     /**
      * 编辑
      * @param resources 文件信息
      */
-    void update(LocalStorage resources);
+    void update(LocalStorageUpdateReq resources);
 
     /**
      * 多选删除
@@ -75,9 +76,18 @@ public interface LocalStorageService {
 
     /**
      * 导出数据
-     * @param localStorageDtos 待导出的数据
+     * @param localStorageVos 待导出的数据
      * @param response /
      * @throws IOException /
      */
-    void download(List<LocalStorageDto> localStorageDtos, HttpServletResponse response) throws IOException;
+    void download(List<LocalStorageVo> localStorageVos, HttpServletResponse response) throws IOException;
+
+    /**
+     * 下载单个本地存储文件
+     * @param id 文件ID
+     * @param request 请求对象
+     * @param response 响应对象
+     * @throws IOException /
+     */
+    void downloadFile(Long id, HttpServletRequest request, HttpServletResponse response) throws IOException;
 }

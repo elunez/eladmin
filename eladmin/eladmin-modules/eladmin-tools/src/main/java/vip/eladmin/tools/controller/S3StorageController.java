@@ -20,8 +20,12 @@ import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
 import vip.eladmin.common.annotation.AllowedSortFields;
 import vip.eladmin.common.annotation.Log;
+import vip.eladmin.common.exception.BadRequestException;
+import vip.eladmin.common.utils.StringUtils;
 import vip.eladmin.tools.config.AmzS3Config;
 import vip.eladmin.tools.model.entity.S3Storage;
+import vip.eladmin.tools.model.req.S3StorageUpdateReq;
+import vip.eladmin.tools.model.resp.S3StorageVo;
 import vip.eladmin.tools.service.S3StorageService;
 import vip.eladmin.tools.model.query.S3StorageQueryCriteria;
 import vip.eladmin.common.model.PageResult;
@@ -29,6 +33,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import javax.servlet.http.HttpServletResponse;
@@ -61,9 +66,8 @@ public class S3StorageController {
     @GetMapping
     @ApiOperation("查询文件")
     @PreAuthorize("@el.check('storage:list')")
-    public ResponseEntity<PageResult<S3Storage>> queryS3Storage(S3StorageQueryCriteria criteria,
-            @AllowedSortFields({"id", "createTime", "updateTime", "fileName", "fileRealName", "fileSize",
-                    "fileMimeType", "fileType"})
+    public ResponseEntity<PageResult<S3StorageVo>> queryS3Storage(S3StorageQueryCriteria criteria,
+            @AllowedSortFields({"id", "createTime", "updateTime", "name", "bucket", "suffix", "type", "size"})
             Pageable pageable){
         return new ResponseEntity<>(s3StorageService.queryAll(criteria, pageable),HttpStatus.OK);
     }
@@ -71,13 +75,8 @@ public class S3StorageController {
     @PostMapping
     @ApiOperation("上传文件")
     @PreAuthorize("@el.check('storage:add')")
-    public ResponseEntity<Object> uploadS3Storage(@RequestParam MultipartFile file){
-        S3Storage storage = s3StorageService.upload(file);
-        Map<String,Object> map = new HashMap<>(3);
-        map.put("id",storage.getId());
-        map.put("errno",0);
-        map.put("data",new String[]{amzS3Config.getDomain() + "/" + storage.getFilePath()});
-        return new ResponseEntity<>(map,HttpStatus.OK);
+    public ResponseEntity<S3StorageVo> uploadS3Storage(@RequestParam MultipartFile file){
+        return new ResponseEntity<>(s3StorageService.upload(file), HttpStatus.OK);
     }
 
     @Log("下载文件")
@@ -91,10 +90,24 @@ public class S3StorageController {
             map.put("message", "文件不存在或已被删除");
             return new ResponseEntity<>(map, HttpStatus.NOT_FOUND);
         }
+        String objectKey = StringUtils.trimToEmpty(storage.getObjectKey()).replaceAll("^/+", "");
+        if (StringUtils.isBlank(objectKey)) {
+            throw new BadRequestException("文件路径无效");
+        }
         // 仅适合公开文件访问，私有文件可以使用服务中的 privateDownload 方法
-        String url = amzS3Config.getDomain() + "/" + storage.getFilePath();
+        String domain = StringUtils.trimToEmpty(amzS3Config.getDomain()).replaceAll("/+$", "");
+        String url = domain + "/" + objectKey;
         map.put("url", url);
         return new ResponseEntity<>(map,HttpStatus.OK);
+    }
+
+    @PutMapping
+    @Log("修改文件")
+    @ApiOperation("修改文件")
+    @PreAuthorize("@el.check('storage:edit')")
+    public ResponseEntity<Object> updateS3Storage(@Validated @RequestBody S3StorageUpdateReq resources){
+        s3StorageService.update(resources);
+        return new ResponseEntity<>(HttpStatus.NO_CONTENT);
     }
 
     @Log("删除多个文件")

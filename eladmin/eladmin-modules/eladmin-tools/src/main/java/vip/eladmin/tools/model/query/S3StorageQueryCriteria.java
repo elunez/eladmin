@@ -28,9 +28,9 @@ import java.util.List;
 @Data
 public class S3StorageQueryCriteria {
 
-    @Query(type =  Query.Type.INNER_LIKE)
-    @ApiModelProperty(value = "文件名称")
-    private String fileName;
+    @Query(blurry = "name,bucket,suffix,type,createBy")
+    @ApiModelProperty(value = "模糊查询")
+    private String blurry;
 
     @Query(type = Query.Type.BETWEEN)
     @ApiModelProperty(value = "创建时间")

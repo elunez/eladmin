@@ -13,37 +13,30 @@
  *  See the License for the specific language governing permissions and
  *  limitations under the License.
  */
-package vip.eladmin.tools.model.resp;
+package vip.eladmin.tools.model.req;
 
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Getter;
 import lombok.Setter;
-import vip.eladmin.common.base.BaseDTO;
-import java.io.Serializable;
+import javax.validation.constraints.NotBlank;
+import javax.validation.constraints.NotNull;
+import javax.validation.constraints.Size;
 
 /**
-* @author Zheng Jie
-* @date 2019-09-05
-*/
+ * S3 对象存储文件名称修改请求对象
+ *
+ * @author Zheng Jie
+ */
 @Getter
 @Setter
-public class LocalStorageDto extends BaseDTO implements Serializable {
+public class S3StorageUpdateReq {
 
-    @ApiModelProperty(value = "ID")
+    @NotNull(message = "文件ID不能为空")
+    @ApiModelProperty(value = "ID", required = true)
     private Long id;
 
-    @ApiModelProperty(value = "真实文件名")
-    private String realName;
-
-    @ApiModelProperty(value = "文件名")
+    @NotBlank(message = "文件名不能为空")
+    @Size(max = 255, message = "文件名最多 255 个字符")
+    @ApiModelProperty(value = "文件名称", required = true)
     private String name;
-
-    @ApiModelProperty(value = "后缀")
-    private String suffix;
-
-    @ApiModelProperty(value = "文件类型")
-    private String type;
-
-    @ApiModelProperty(value = "文件大小")
-    private String size;
 }

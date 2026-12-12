@@ -15,14 +15,13 @@
 */
 package vip.eladmin.tools.model.entity;
 
-import cn.hutool.core.bean.BeanUtil;
-import cn.hutool.core.bean.copier.CopyOptions;
+import com.alibaba.fastjson2.annotation.JSONField;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import vip.eladmin.common.base.BaseEntity;
 import javax.persistence.*;
-import javax.validation.constraints.NotBlank;
 import java.io.Serializable;
 
 /**
@@ -42,31 +41,28 @@ public class S3Storage extends BaseEntity implements Serializable {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @NotBlank
     @ApiModelProperty(value = "文件名称")
-    private String fileName;
+    private String name;
 
-    @NotBlank
-    @ApiModelProperty(value = "真实存储的名称")
-    private String fileRealName;
+    @ApiModelProperty(value = "存储桶")
+    private String bucket;
 
-    @NotBlank
-    @ApiModelProperty(value = "文件大小")
-    private String fileSize;
+    @ApiModelProperty(value = "文件后缀")
+    private String suffix;
 
-    @NotBlank
-    @ApiModelProperty(value = "文件MIME 类型")
-    private String fileMimeType;
+    @ApiModelProperty(value = "文件分类")
+    private String type;
 
-    @NotBlank
-    @ApiModelProperty(value = "文件类型")
-    private String fileType;
+    @Column(name = "mime_type")
+    @ApiModelProperty(value = "文件MIME类型")
+    private String mimeType;
 
-    @NotBlank
-    @ApiModelProperty(value = "文件路径")
-    private String filePath;
+    @ApiModelProperty(value = "文件大小（字节）")
+    private Long size;
 
-    public void copy(S3Storage source){
-        BeanUtil.copyProperties(source,this, CopyOptions.create().setIgnoreNullValue(true));
-    }
+    @JsonIgnore
+    @JSONField(serialize = false, deserialize = false)
+    @Column(name = "object_key")
+    @ApiModelProperty(value = "服务端对象键", hidden = true)
+    private String objectKey;
 }

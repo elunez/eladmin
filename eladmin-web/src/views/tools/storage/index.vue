@@ -4,12 +4,6 @@
       <Local ref="local" />
     </el-tab-pane>
     <el-tab-pane label="对象存储" name="second">
-      <template slot="label">
-        对象存储
-        <el-tooltip content="兼容 Amazon S3 协议的对象存储，暂不提供测试，请自行运行测试" placement="top">
-          <i class="el-icon-question" style="margin-left: 8px; cursor: pointer;" />
-        </el-tooltip>
-      </template>
       <S3 ref="s3" />
     </el-tab-pane>
   </el-tabs>
@@ -39,9 +33,8 @@ export default {
 </script>
 
 <style scoped>
-/* 自定义问号图标样式 */
-.el-icon-question {
-  font-size: 16px;
-  color: var(--theme-color, #1677ff);
+/* 表格已有底边线，隐藏右侧固定列单独绘制的底边线。 */
+.el-tabs ::v-deep .el-table__fixed-right::before {
+  display: none;
 }
 </style>

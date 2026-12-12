@@ -18,10 +18,10 @@ package vip.eladmin.tools.controller;
 import lombok.RequiredArgsConstructor;
 import vip.eladmin.common.annotation.AllowedSortFields;
 import vip.eladmin.common.annotation.Log;
-import vip.eladmin.tools.model.entity.LocalStorage;
 import vip.eladmin.common.exception.BadRequestException;
 import vip.eladmin.tools.service.LocalStorageService;
-import vip.eladmin.tools.model.resp.LocalStorageDto;
+import vip.eladmin.tools.model.req.LocalStorageUpdateReq;
+import vip.eladmin.tools.model.resp.LocalStorageVo;
 import vip.eladmin.tools.model.query.LocalStorageQueryCriteria;
 import vip.eladmin.common.utils.FileUtil;
 import vip.eladmin.common.model.PageResult;
@@ -33,6 +33,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import io.swagger.annotations.*;
 import org.springframework.web.multipart.MultipartFile;
+import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 
@@ -51,9 +52,8 @@ public class LocalStorageController {
     @GetMapping
     @ApiOperation("查询文件")
     @PreAuthorize("@el.check('storage:list')")
-    public ResponseEntity<PageResult<LocalStorageDto>> queryFile(LocalStorageQueryCriteria criteria,
-            @AllowedSortFields({"id", "createTime", "updateTime", "name", "realName", "suffix", "type",
-                    "size"})
+    public ResponseEntity<PageResult<LocalStorageVo>> queryFile(LocalStorageQueryCriteria criteria,
+            @AllowedSortFields({"id", "createTime", "updateTime", "name", "suffix", "type", "size"})
             Pageable pageable){
         return new ResponseEntity<>(localStorageService.queryAll(criteria,pageable),HttpStatus.OK);
     }
@@ -65,23 +65,31 @@ public class LocalStorageController {
         localStorageService.download(localStorageService.queryAll(criteria), response);
     }
 
+    @Log("下载文件")
+    @ApiOperation("下载文件")
+    @GetMapping(value = "/download/{id}")
+    @PreAuthorize("@el.check('storage:list')")
+    public void downloadFile(@PathVariable Long id, HttpServletRequest request, HttpServletResponse response) throws IOException {
+        localStorageService.downloadFile(id, request, response);
+    }
+
     @PostMapping
     @ApiOperation("上传文件")
     @PreAuthorize("@el.check('storage:add')")
-    public ResponseEntity<Object> createFile(@RequestParam String name, @RequestParam("file") MultipartFile file){
+    public ResponseEntity<Object> createFile(@RequestParam(required = false) String name, @RequestParam("file") MultipartFile file){
         localStorageService.create(name, file);
         return new ResponseEntity<>(HttpStatus.CREATED);
     }
 
     @ApiOperation("上传图片")
     @PostMapping("/pictures")
-    public ResponseEntity<LocalStorage> uploadPicture(@RequestParam MultipartFile file){
+    public ResponseEntity<LocalStorageVo> uploadPicture(@RequestParam MultipartFile file){
         // 判断文件是否为图片
         String suffix = FileUtil.getUploadExtension(file.getOriginalFilename());
         if(!FileUtil.IMAGE.equals(FileUtil.getFileType(suffix))){
             throw new BadRequestException("只能上传图片");
         }
-        LocalStorage localStorage = localStorageService.create(null, file);
+        LocalStorageVo localStorage = localStorageService.create(null, file);
         return new ResponseEntity<>(localStorage, HttpStatus.OK);
     }
 
@@ -89,7 +97,7 @@ public class LocalStorageController {
     @Log("修改文件")
     @ApiOperation("修改文件")
     @PreAuthorize("@el.check('storage:edit')")
-    public ResponseEntity<Object> updateFile(@Validated @RequestBody LocalStorage resources){
+    public ResponseEntity<Object> updateFile(@Validated @RequestBody LocalStorageUpdateReq resources){
         localStorageService.update(resources);
         return new ResponseEntity<>(HttpStatus.NO_CONTENT);
     }

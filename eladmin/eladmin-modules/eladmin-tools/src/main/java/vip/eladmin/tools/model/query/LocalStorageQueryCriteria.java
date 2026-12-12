@@ -29,7 +29,7 @@ import vip.eladmin.common.annotation.Query;
 public class LocalStorageQueryCriteria{
 
     @ApiModelProperty(value = "模糊查询")
-    @Query(blurry = "name,suffix,type,createBy,size")
+    @Query(blurry = "name,suffix,type,createBy")
     private String blurry;
 
     @ApiModelProperty(value = "创建时间")

@@ -395,6 +395,60 @@
   }
 }
 
+.el-input-group {
+  .el-input__inner {
+    vertical-align: middle;
+
+    &:focus {
+      position: relative;
+      z-index: 1;
+    }
+  }
+
+  .el-input-group__prepend,
+  .el-input-group__append {
+    border-radius: 6px;
+    border-color: #dcdfe6;
+    background-color: #f8fafc;
+    color: #64748b;
+    padding: 0 12px;
+    box-sizing: border-box;
+    vertical-align: middle;
+  }
+
+  &.el-input--small {
+    line-height: normal;
+
+    .el-input-group__prepend,
+    .el-input-group__append {
+      height: 32px;
+      line-height: 30px;
+    }
+  }
+}
+
+.el-input-group--append .el-input__inner {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.el-input-group--prepend .el-input__inner {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.el-input-group--append .el-input-group__append {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  border-left: 0;
+}
+
+.el-input-group--prepend .el-input-group__prepend {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+  border-right: 0;
+}
+
 .el-input-number--small {
   line-height: 30px;
 

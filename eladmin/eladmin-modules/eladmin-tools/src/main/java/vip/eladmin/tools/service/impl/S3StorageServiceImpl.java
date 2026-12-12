@@ -19,9 +19,14 @@ import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.IdUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import vip.eladmin.common.api.ConfigApi;
+import vip.eladmin.common.config.properties.FileProperties;
+import vip.eladmin.common.constant.SysConfigKeys;
 import vip.eladmin.tools.config.AmzS3Config;
 import vip.eladmin.tools.model.entity.S3Storage;
+import vip.eladmin.tools.model.req.S3StorageUpdateReq;
 import vip.eladmin.tools.model.resp.S3StorageExportVo;
+import vip.eladmin.tools.model.resp.S3StorageVo;
 import vip.eladmin.common.exception.BadRequestException;
 import vip.eladmin.tools.repository.S3StorageRepository;
 import vip.eladmin.tools.service.S3StorageService;
@@ -61,6 +66,8 @@ public class S3StorageServiceImpl implements S3StorageService {
     private final S3Client s3Client;
     private final AmzS3Config amzS3Config;
     private final S3StorageRepository s3StorageRepository;
+    private final FileProperties properties;
+    private final ConfigApi configApi;
 
     @Override
     public S3Storage getById(Long id) {
@@ -68,42 +75,46 @@ public class S3StorageServiceImpl implements S3StorageService {
     }
 
     @Override
-    public PageResult<S3Storage> queryAll(S3StorageQueryCriteria criteria, Pageable pageable){
+    public PageResult<S3StorageVo> queryAll(S3StorageQueryCriteria criteria, Pageable pageable){
         Page<S3Storage> page = s3StorageRepository.findAll((root, criteriaQuery, criteriaBuilder)
                 -> QueryHelp.getPredicate(root,criteria,criteriaBuilder),pageable);
-        return PageUtil.toPage(page);
+        return PageUtil.toPage(page.map(S3StorageVo::from));
     }
 
     @Override
-    public List<S3Storage> queryAll(S3StorageQueryCriteria criteria){
-        return s3StorageRepository.findAll((root, criteriaQuery, criteriaBuilder)
-                -> QueryHelp.getPredicate(root,criteria,criteriaBuilder));
+    public List<S3StorageVo> queryAll(S3StorageQueryCriteria criteria){
+        return S3StorageVo.fromList(s3StorageRepository.findAll((root, criteriaQuery, criteriaBuilder)
+                -> QueryHelp.getPredicate(root,criteria,criteriaBuilder)));
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void deleteAll(List<Long> ids) {
-        // 检查桶是否存在
-        String bucketName = amzS3Config.getDefaultBucket();
-        if (!bucketExists(bucketName)) {
-            throw new BadRequestException("存储桶不存在，请检查配置或权限。");
+        if (ids == null || ids.isEmpty()) {
+            return;
         }
-        // 遍历 ID 列表，删除对应的文件和数据库记录
+        Set<String> checkedBuckets = new HashSet<>();
         for (Long id : ids) {
-            String filePath = s3StorageRepository.selectFilePathById(id);
-            if (filePath == null) {
+            S3Storage storage = s3StorageRepository.findById(id).orElse(null);
+            if (storage == null) {
                 log.warn("未找到 ID 为 {} 的文件记录，跳过删除", id);
                 continue;
             }
+            String bucketName = resolveBucket(storage);
+            if (!checkedBuckets.contains(bucketName)) {
+                if (!bucketExists(bucketName)) {
+                    throw new BadRequestException("存储桶不存在，请检查配置或权限。");
+                }
+                checkedBuckets.add(bucketName);
+            }
             try {
-                // 创建 DeleteObjectRequest，指定存储桶和文件键
-                DeleteObjectRequest deleteObjectRequest = DeleteObjectRequest.builder()
-                        .bucket(bucketName)
-                        .key(filePath)
-                        .build();
-                // 调用 deleteObject 方法
-                s3Client.deleteObject(deleteObjectRequest);
-                // 删除数据库数据
+                if (StringUtils.isNotBlank(storage.getObjectKey())) {
+                    DeleteObjectRequest deleteObjectRequest = DeleteObjectRequest.builder()
+                            .bucket(bucketName)
+                            .key(storage.getObjectKey())
+                            .build();
+                    s3Client.deleteObject(deleteObjectRequest);
+                }
                 s3StorageRepository.deleteById(id);
             } catch (S3Exception e) {
                 log.error("从 S3 删除文件时出错: {}", e.awsErrorDetails().errorMessage(), e);
@@ -113,9 +124,21 @@ public class S3StorageServiceImpl implements S3StorageService {
     }
 
     @Override
-    public S3Storage upload(MultipartFile file) {
+    public S3StorageVo upload(MultipartFile file) {
+        long fallbackMaxSize = properties.getMaxSize() != null && properties.getMaxSize() > 0 ? properties.getMaxSize() : 100L;
+        int configuredMaxSize = configApi.getInt(SysConfigKeys.FILE_MAX_SIZE, (int) fallbackMaxSize);
+        long maxSize = configuredMaxSize > 0 ? configuredMaxSize : fallbackMaxSize;
+        FileUtil.checkSize(maxSize, file.getSize());
+
+        String originalName = StorageSupport.extractOriginalFileName(file.getOriginalFilename());
+        if (StringUtils.isBlank(originalName)) {
+            throw new BadRequestException("文件名不能为空");
+        }
+        if (originalName.length() > StorageSupport.MAX_NAME_LENGTH) {
+            throw new BadRequestException("文件名最多 255 个字符");
+        }
+
         String bucketName = amzS3Config.getDefaultBucket();
-        // 检查存储桶是否存在
         if (!bucketExists(bucketName)) {
             log.warn("存储桶 {} 不存在，尝试创建...", bucketName);
             if (createBucket(bucketName)){
@@ -124,56 +147,75 @@ public class S3StorageServiceImpl implements S3StorageService {
                 throw new BadRequestException("存储桶创建失败，请检查配置或权限。");
             }
         }
-        // 获取文件名
-        String originalName = file.getOriginalFilename();
-        if (StringUtils.isBlank(originalName)) {
-            throw new IllegalArgumentException("文件名不能为空");
-        }
-        // 生成存储路径和文件名
+
+        String suffix = FileUtil.getUploadExtension(originalName).toLowerCase(Locale.ROOT);
+        String type = FileUtil.getFileType(suffix);
+        String mimeType = StorageSupport.resolveMimeType(originalName, file.getContentType());
         String folder = DateUtil.format(new Date(), amzS3Config.getTimeformat());
-        String fileName = IdUtil.simpleUUID() + "." + FileUtil.getExtensionName(originalName);
-        String filePath = folder + "/" + fileName;
-        // 构建上传请求
-        PutObjectRequest putObjectRequest = PutObjectRequest.builder()
-                .bucket(amzS3Config.getDefaultBucket())
-                .key(filePath)
-                .build();
-        // 创建 S3Storage 实例
+        String storedName = StringUtils.isBlank(suffix) ? IdUtil.simpleUUID() : IdUtil.simpleUUID() + "." + suffix;
+        String objectKey = folder + "/" + storedName;
+
+        PutObjectRequest.Builder requestBuilder = PutObjectRequest.builder()
+                .bucket(bucketName)
+                .key(objectKey);
+        if (StringUtils.isNotBlank(mimeType)) {
+            requestBuilder.contentType(mimeType);
+        }
+
         S3Storage s3Storage = new S3Storage();
+        boolean uploaded = false;
         try (java.io.InputStream inputStream = file.getInputStream()) {
-            // 上传文件到 S3（try-with-resources 确保输入流关闭）
-            s3Client.putObject(putObjectRequest, RequestBody.fromInputStream(inputStream, file.getSize()));
-            // 设置 S3Storage 属性
-            s3Storage.setFileMimeType(FileUtil.getMimeType(originalName));
-            s3Storage.setFileName(originalName);
-            s3Storage.setFileRealName(fileName);
-            s3Storage.setFileSize(FileUtil.getSize(file.getSize()));
-            s3Storage.setFileType(FileUtil.getExtensionName(originalName));
-            s3Storage.setFilePath(filePath);
-            // 保存入库
-            s3StorageRepository.save(s3Storage);
+            s3Client.putObject(requestBuilder.build(), RequestBody.fromInputStream(inputStream, file.getSize()));
+            uploaded = true;
+            s3Storage.setName(originalName);
+            s3Storage.setBucket(bucketName);
+            s3Storage.setSuffix(suffix);
+            s3Storage.setType(type);
+            s3Storage.setMimeType(mimeType);
+            s3Storage.setSize(file.getSize());
+            s3Storage.setObjectKey(objectKey);
+            s3Storage = s3StorageRepository.save(s3Storage);
+            return S3StorageVo.from(s3Storage);
         } catch (IOException e) {
             throw new BadRequestException("上传文件失败: " + e.getMessage());
+        } catch (RuntimeException e) {
+            if (uploaded) {
+                try {
+                    s3Client.deleteObject(DeleteObjectRequest.builder().bucket(bucketName).key(objectKey).build());
+                } catch (Exception cleanupError) {
+                    log.warn("清理 S3 孤儿对象失败: {}", objectKey, cleanupError);
+                }
+            }
+            throw e;
         }
-        // 设置地址
-        return s3Storage;
     }
 
     @Override
-    public void download(List<S3Storage> all, HttpServletResponse response) throws IOException {
+    @Transactional(rollbackFor = Exception.class)
+    public void update(S3StorageUpdateReq resources) {
+        if (resources.getId() == null) {
+            throw new BadRequestException("文件记录不存在");
+        }
+        S3Storage existing = s3StorageRepository.findById(resources.getId()).orElse(null);
+        if (existing == null) {
+            throw new BadRequestException("文件记录不存在");
+        }
+        String finalName = StorageSupport.normalizeUpdatedName(resources.getName(), existing.getSuffix());
+        existing.setName(finalName);
+        s3StorageRepository.save(existing);
+    }
+
+    @Override
+    public void download(List<S3StorageVo> all, HttpServletResponse response) throws IOException {
         List<S3StorageExportVo> list = new ArrayList<>();
-        for (S3Storage s3Storage : all) {
+        for (S3StorageVo s3Storage : all) {
             S3StorageExportVo vo = new S3StorageExportVo();
-            vo.setFileName(s3Storage.getFileName());
-            vo.setFileRealName(s3Storage.getFileRealName());
-            vo.setFileSize(s3Storage.getFileSize());
-            vo.setFileMimeType(s3Storage.getFileMimeType());
-            vo.setFileType(s3Storage.getFileType());
-            vo.setFilePath(s3Storage.getFilePath());
+            vo.setName(StorageSupport.formatDisplayName(s3Storage.getName(), s3Storage.getSuffix()));
+            vo.setBucket(s3Storage.getBucket());
+            vo.setType(s3Storage.getType());
+            vo.setSizeText(s3Storage.getSizeText());
             vo.setCreateBy(s3Storage.getCreateBy());
-            vo.setUpdateBy(s3Storage.getUpdateBy());
             vo.setCreateTime(s3Storage.getCreateTime());
-            vo.setUpdateTime(s3Storage.getUpdateTime());
             list.add(vo);
         }
         ExcelUtil.exportExcel(list, S3StorageExportVo.class, response);
@@ -185,13 +227,12 @@ public class S3StorageServiceImpl implements S3StorageService {
         if (storage == null) {
             throw new BadRequestException("文件不存在或已被删除");
         }
-        // 创建 GetObjectRequest，指定存储桶和文件键
+        String bucketName = resolveBucket(storage);
         GetObjectRequest getObjectRequest = GetObjectRequest.builder()
-                .bucket(amzS3Config.getDefaultBucket())
-                .key(storage.getFilePath())
+                .bucket(bucketName)
+                .key(storage.getObjectKey())
                 .build();
         String base64Data;
-        // 使用 try-with-resources 确保流能被自动关闭
         try (ResponseInputStream<GetObjectResponse> s3InputStream = s3Client.getObject(getObjectRequest)) {
             byte[] fileBytes = IOUtils.toByteArray(s3InputStream);
             base64Data = Base64.getEncoder().encodeToString(fileBytes);
@@ -200,11 +241,15 @@ public class S3StorageServiceImpl implements S3StorageService {
         } catch (IOException e) {
             throw new BadRequestException("读取 S3 输入流时出错: " + e.getMessage());
         }
-        Map<String, String> responseData = new HashMap<>();
-        responseData.put("fileName", storage.getFileName());
-        responseData.put("fileMimeType", storage.getFileMimeType());
+        Map<String, String> responseData = new HashMap<>(3);
+        responseData.put("name", storage.getName());
+        responseData.put("mimeType", storage.getMimeType());
         responseData.put("base64Data", base64Data);
         return responseData;
+    }
+
+    private String resolveBucket(S3Storage storage) {
+        return StringUtils.isNotBlank(storage.getBucket()) ? storage.getBucket() : amzS3Config.getDefaultBucket();
     }
 
     /**

@@ -43,7 +43,7 @@ export default {
     imgAdd(pos, $file) {
       upload(this.imagesUploadApi, $file).then(res => {
         const data = res.data
-        const url = this.baseApi + '/file/' + data.type + '/' + data.realName
+        const url = this.baseApi + data.url
         this.$refs.md.$img2Url(pos, url)
       })
     }

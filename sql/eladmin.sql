@@ -796,17 +796,18 @@ COMMIT;
 DROP TABLE IF EXISTS `tool_local_storage`;
 CREATE TABLE `tool_local_storage` (
   `storage_id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT 'ID',
-  `real_name` varchar(255) DEFAULT NULL COMMENT '文件真实的名称',
-  `name` varchar(255) DEFAULT NULL COMMENT '文件名',
-  `suffix` varchar(255) DEFAULT NULL COMMENT '后缀',
-  `path` varchar(255) DEFAULT NULL COMMENT '路径',
-  `type` varchar(255) DEFAULT NULL COMMENT '类型',
-  `size` varchar(100) DEFAULT NULL COMMENT '大小',
+  `name` varchar(255) NOT NULL COMMENT '文件名称',
+  `suffix` varchar(32) NOT NULL DEFAULT '' COMMENT '文件后缀',
+  `type` varchar(32) NOT NULL DEFAULT '其他' COMMENT '文件分类',
+  `mime_type` varchar(128) NOT NULL DEFAULT '' COMMENT '文件MIME类型',
+  `size` bigint(20) NOT NULL DEFAULT 0 COMMENT '文件大小（字节）',
+  `path` varchar(512) NOT NULL COMMENT '相对存储路径',
   `create_by` varchar(255) DEFAULT NULL COMMENT '创建者',
   `update_by` varchar(255) DEFAULT NULL COMMENT '更新者',
   `create_time` datetime DEFAULT NULL COMMENT '创建日期',
   `update_time` datetime DEFAULT NULL COMMENT '更新时间',
-  PRIMARY KEY (`storage_id`) USING BTREE
+  PRIMARY KEY (`storage_id`) USING BTREE,
+  KEY `idx_local_storage_create_time` (`create_time`) USING BTREE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=COMPACT COMMENT='本地存储';
 
 -- ----------------------------
@@ -821,18 +822,20 @@ COMMIT;
 DROP TABLE IF EXISTS `tool_s3_storage`;
 CREATE TABLE `tool_s3_storage` (
   `storage_id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT '主键',
-  `file_name` varchar(255) NOT NULL COMMENT '文件名称',
-  `file_real_name` varchar(255) NOT NULL COMMENT '真实存储的名称',
-  `file_size` varchar(100) NOT NULL COMMENT '文件大小',
-  `file_mime_type` varchar(50) NOT NULL COMMENT '文件MIME 类型',
-  `file_type` varchar(50) NOT NULL COMMENT '文件类型',
-  `file_path` tinytext NOT NULL COMMENT '文件路径',
-  `create_by` varchar(255) NOT NULL COMMENT '创建者',
-  `update_by` varchar(255) NOT NULL COMMENT '更新者',
-  `create_time` datetime NOT NULL COMMENT '创建日期',
-  `update_time` datetime NOT NULL COMMENT '更新时间',
-  PRIMARY KEY (`storage_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='s3 协议对象存储';
+  `name` varchar(255) NOT NULL COMMENT '文件名称',
+  `bucket` varchar(100) NOT NULL DEFAULT '' COMMENT '存储桶',
+  `suffix` varchar(32) NOT NULL DEFAULT '' COMMENT '文件后缀',
+  `type` varchar(32) NOT NULL DEFAULT '其他' COMMENT '文件分类',
+  `mime_type` varchar(128) NOT NULL DEFAULT '' COMMENT '文件MIME类型',
+  `size` bigint(20) NOT NULL DEFAULT 0 COMMENT '文件大小（字节）',
+  `object_key` varchar(512) NOT NULL COMMENT '对象存储键',
+  `create_by` varchar(255) DEFAULT NULL COMMENT '创建者',
+  `update_by` varchar(255) DEFAULT NULL COMMENT '更新者',
+  `create_time` datetime DEFAULT NULL COMMENT '创建日期',
+  `update_time` datetime DEFAULT NULL COMMENT '更新时间',
+  PRIMARY KEY (`storage_id`) USING BTREE,
+  KEY `idx_s3_storage_create_time` (`create_time`) USING BTREE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='S3 协议对象存储';
 
 -- ----------------------------
 -- Records of tool_s3_storage

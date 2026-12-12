@@ -30,35 +30,22 @@ import java.sql.Timestamp;
 @ExcelIgnoreUnannotated
 public class S3StorageExportVo {
 
-    @ExcelProperty("文件名称")
-    private String fileName;
+    @ExcelProperty("文件名")
+    private String name;
 
-    @ExcelProperty("真实存储的名称")
-    private String fileRealName;
+    @ExcelProperty("存储桶")
+    private String bucket;
+
+    @ExcelProperty("文件分类")
+    private String type;
 
     @ExcelProperty("文件大小")
-    private String fileSize;
+    private String sizeText;
 
-    @ExcelProperty("文件MIME 类型")
-    private String fileMimeType;
-
-    @ExcelProperty("文件类型")
-    private String fileType;
-
-    @ExcelProperty("文件路径")
-    private String filePath;
-
-    @ExcelProperty("创建者")
+    @ExcelProperty("上传人")
     private String createBy;
 
-    @ExcelProperty("更新者")
-    private String updateBy;
-
-    @ExcelProperty("创建日期")
+    @ExcelProperty("上传时间")
     @DateTimeFormat("yyyy-MM-dd HH:mm:ss")
     private Timestamp createTime;
-
-    @ExcelProperty("更新时间")
-    @DateTimeFormat("yyyy-MM-dd HH:mm:ss")
-    private Timestamp updateTime;
 }

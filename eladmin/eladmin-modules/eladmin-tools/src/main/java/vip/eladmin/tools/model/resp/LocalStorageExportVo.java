@@ -31,21 +31,18 @@ import java.sql.Timestamp;
 public class LocalStorageExportVo {
 
     @ExcelProperty("文件名")
-    private String realName;
-
-    @ExcelProperty("备注名")
     private String name;
 
-    @ExcelProperty("文件类型")
+    @ExcelProperty("文件分类")
     private String type;
 
     @ExcelProperty("文件大小")
-    private String size;
+    private String sizeText;
 
-    @ExcelProperty("创建者")
+    @ExcelProperty("上传人")
     private String createBy;
 
-    @ExcelProperty("创建日期")
+    @ExcelProperty("上传时间")
     @DateTimeFormat("yyyy-MM-dd HH:mm:ss")
     private Timestamp createTime;
 }

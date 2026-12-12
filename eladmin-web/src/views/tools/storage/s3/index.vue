@@ -4,7 +4,7 @@
     <div class="head-container">
       <div v-if="crud.props.searchToggle">
         <!-- 搜索 -->
-        <el-input v-model="query.key" clearable size="small" placeholder="输入文件名称搜索" style="width: 200px;" class="filter-item" @keyup.enter.native="toQuery" />
+        <el-input v-model="query.blurry" clearable size="small" placeholder="输入名称、存储桶或上传人搜索" style="width: 240px;" class="filter-item" @keyup.enter.native="crud.toQuery" />
         <date-range-picker v-model="query.createTime" class="date-item" />
         <rrOperation />
       </div>
@@ -27,25 +27,54 @@
           multiple
         >
           <el-button size="small" type="primary">点击上传</el-button>
-          <div slot="tip" style="display: block;" class="el-upload__tip">请勿上传违法文件，且文件不超过15M</div>
+          <div slot="tip" style="display: block;" class="el-upload__tip">请勿上传违法文件，单文件大小受系统文件上传上限限制</div>
         </el-upload>
         <div slot="footer" class="dialog-footer">
           <el-button type="primary" @click="doSubmit">确认</el-button>
         </div>
       </el-dialog>
+      <!-- 编辑文件 -->
+      <el-dialog append-to-body :close-on-click-modal="false" :before-close="crud.cancelCU" :visible.sync="crud.status.edit > 0" title="编辑文件" width="500px">
+        <el-form ref="form" :model="form" :rules="rules" size="small" label-width="68px">
+          <el-form-item label="文件名" prop="name">
+            <el-input v-model="form.name" placeholder="请输入文件名" clearable>
+              <template v-if="editSuffix" slot="append">.{{ editSuffix }}</template>
+            </el-input>
+          </el-form-item>
+        </el-form>
+        <div slot="footer" class="dialog-footer">
+          <el-button type="text" @click="crud.cancelCU">取消</el-button>
+          <el-button :loading="crud.status.cu === 2" type="primary" @click="crud.submitCU">确认</el-button>
+        </div>
+      </el-dialog>
       <!--表格渲染-->
       <el-table ref="table" v-loading="crud.loading" :data="crud.data" style="width: 100%;" @selection-change="crud.selectionChangeHandler">
         <el-table-column type="selection" width="48" />
-        <el-table-column type="index" :index="crud.getRowIndex" label="序号" width="72" />
-        <el-table-column prop="fileName" :show-overflow-tooltip="true" min-width="180" label="文件名">
+        <el-table-column type="index" :index="crud.getRowIndex" label="序号" width="70" />
+        <el-table-column prop="name" :show-overflow-tooltip="true" min-width="220" label="文件名">
           <template slot-scope="scope">
-            <a href="JavaScript:" class="el-link el-link--primary" target="_blank" type="primary" @click="download(scope.row.id)">{{ scope.row.fileName }}</a>
+            <span class="storage-file-link" @click="download(scope.row.id)">{{ formatFileName(scope.row) }}</span>
           </template>
         </el-table-column>
-        <el-table-column :show-overflow-tooltip="true" prop="fileRealName" min-width="240" label="真实文件名称" />
-        <el-table-column :show-overflow-tooltip="true" prop="fileType" min-width="105" label="文件类型" />
-        <el-table-column :show-overflow-tooltip="true" prop="fileSize" min-width="105" label="文件大小" />
-        <el-table-column :show-overflow-tooltip="true" prop="updateTime" min-width="175" label="创建日期" />
+        <el-table-column :show-overflow-tooltip="true" prop="bucket" :formatter="row => row.bucket || '-'" min-width="130" label="存储桶" />
+        <el-table-column :show-overflow-tooltip="true" prop="type" min-width="100" label="文件分类" />
+        <el-table-column :show-overflow-tooltip="true" prop="sizeText" min-width="110" label="文件大小" />
+        <el-table-column :show-overflow-tooltip="true" prop="createBy" :formatter="row => row.createBy || '-'" min-width="110" label="上传人" />
+        <el-table-column :show-overflow-tooltip="true" prop="createTime" width="180" label="上传时间" />
+        <el-table-column v-if="checkPer(['storage:list', 'storage:edit', 'storage:del'])" label="操作" width="180" align="center" fixed="right">
+          <template slot-scope="scope">
+            <udOperation :data="scope.row" :permission="permission" msg="确定删除这个文件吗？">
+              <el-button
+                slot="left"
+                v-permission="['storage:list']"
+                size="mini"
+                type="text"
+                icon="el-icon-download"
+                @click.stop="download(scope.row.id)"
+              >下载</el-button>
+            </udOperation>
+          </template>
+        </el-table-column>
       </el-table>
       <!--分页组件-->
       <pagination />
@@ -57,27 +86,38 @@
 import s3Storage from '@/api/tools/s3Storage'
 import { mapGetters } from 'vuex'
 import { getToken } from '@/utils/auth'
-import CRUD, { presenter, header, crud } from '@crud/crud'
+import CRUD, { presenter, header, form, crud } from '@crud/crud'
 import rrOperation from '@crud/RR.operation'
 import crudOperation from '@crud/CRUD.operation'
+import udOperation from '@crud/UD.operation'
 import pagination from '@crud/Pagination'
 import DateRangePicker from '@/components/DateRangePicker'
 
+const defaultForm = { id: null, name: '' }
 export default {
-  components: { pagination, crudOperation, rrOperation, DateRangePicker },
+  components: { pagination, crudOperation, rrOperation, udOperation, DateRangePicker },
   cruds() {
     return CRUD({ title: '对象存储', url: 'api/s3Storage', crudMethod: { ...s3Storage }})
   },
-  mixins: [presenter(), header(), crud()],
+  mixins: [presenter(), header(), form(defaultForm), crud()],
   data() {
     return {
       permission: {
+        edit: ['storage:edit'],
         del: ['storage:del']
       },
-      title: '文件', dialog: false,
-      icon: 'el-icon-refresh',
-      url: '', headers: { 'Authorization': getToken() },
-      dialogImageUrl: '', dialogVisible: false, fileList: [], files: [], newWin: null
+      editSuffix: '',
+      dialog: false,
+      url: '',
+      headers: { 'Authorization': getToken() },
+      fileList: [],
+      files: [],
+      newWin: null,
+      rules: {
+        name: [
+          { required: true, validator: this.validateName, trigger: 'blur' }
+        ]
+      }
     }
   },
   computed: {
@@ -98,9 +138,64 @@ export default {
   },
   created() {
     this.crud.optShow.add = false
-    this.crud.optShow.edit = false
   },
   methods: {
+    [CRUD.HOOK.beforeToEdit](crud, form) {
+      this.editSuffix = form.suffix || ''
+      form.name = this.stripSuffix(form.name, this.editSuffix)
+      Object.keys(form).forEach(key => {
+        if (key !== 'id' && key !== 'name') {
+          delete form[key]
+        }
+      })
+    },
+    [CRUD.HOOK.beforeSubmit]() {
+      const trimmed = this.form.name ? this.form.name.trim() : ''
+      const baseName = this.stripSuffix(trimmed, this.editSuffix)
+      this.form.name = this.editSuffix ? baseName + '.' + this.editSuffix : baseName
+    },
+    [CRUD.HOOK.afterEditError]() {
+      this.form.name = this.stripSuffix(this.form.name, this.editSuffix)
+    },
+    stripSuffix(name, suffix) {
+      if (!name || !suffix) {
+        return name || ''
+      }
+      const ext = '.' + suffix.toLowerCase()
+      return name.toLowerCase().endsWith(ext) ? name.slice(0, name.length - ext.length) : name
+    },
+    validateName(rule, value, callback) {
+      const trimmed = value ? value.trim() : ''
+      if (!trimmed) {
+        callback(new Error('请输入文件名'))
+        return
+      }
+      if (trimmed.indexOf('/') >= 0 || trimmed.indexOf('\\') >= 0) {
+        callback(new Error('文件名不能包含路径分隔符'))
+        return
+      }
+      const baseName = this.stripSuffix(trimmed, this.editSuffix)
+      if (!baseName) {
+        callback(new Error('请输入文件名'))
+        return
+      }
+      const fullName = this.editSuffix ? baseName + '.' + this.editSuffix : baseName
+      if (fullName.length > 255) {
+        callback(new Error('文件名最多 255 个字符'))
+        return
+      }
+      callback()
+    },
+    formatFileName(row) {
+      if (!row || !row.name) {
+        return '-'
+      }
+      if (!row.suffix) {
+        return row.name
+      }
+      const ext = '.' + row.suffix.toLowerCase()
+      return row.name.toLowerCase().endsWith(ext) ? row.name : row.name + '.' + row.suffix
+    },
     handleSuccess(response, file, fileList) {
       const uid = file.uid
       const id = response.id
@@ -109,54 +204,42 @@ export default {
     handleBeforeRemove(file, fileList) {
       for (let i = 0; i < this.files.length; i++) {
         if (this.files[i].uid === file.uid) {
-          s3Storage.del([this.files[i].id]).then(res => {})
+          s3Storage.del([this.files[i].id]).then(() => {})
           return true
         }
       }
     },
-    handlePictureCardPreview(file) {
-      this.dialogImageUrl = file.url
-      this.dialogVisible = true
-    },
     // 刷新列表数据
     doSubmit() {
       this.fileList = []
-      this.dialogVisible = false
-      this.dialogImageUrl = ''
+      this.files = []
       this.dialog = false
       this.crud.toQuery()
     },
     // 监听上传失败
     handleError(e, file, fileList) {
-      const msg = JSON.parse(e.message)
-      this.crud.notify(msg.message, CRUD.NOTIFICATION_TYPE.ERROR)
+      let msg = '上传失败'
+      try {
+        const parsed = JSON.parse(e.message)
+        if (parsed && parsed.message) {
+          msg = parsed.message
+        }
+      } catch (err) {
+        // 保持默认错误提示
+      }
+      this.crud.notify(msg, CRUD.NOTIFICATION_TYPE.ERROR)
     },
     // 下载文件
     download(id) {
-      this.downloadLoading = true
       // 先打开一个空的新窗口，再请求
       this.newWin = window.open()
       s3Storage.download(id).then(res => {
-        this.downloadLoading = false
         this.url = res.url
       }).catch(() => {
-        this.downloadLoading = false
-      })
-    },
-    // 同步数据
-    synchronize() {
-      this.icon = 'el-icon-loading'
-      s3Storage.sync().then(res => {
-        this.icon = 'el-icon-refresh'
-        this.$message({
-          showClose: true,
-          message: '数据同步成功',
-          type: 'success',
-          duration: 1500
-        })
-        this.crud.toQuery()
-      }).catch(() => {
-        this.icon = 'el-icon-refresh'
+        if (this.newWin) {
+          this.newWin.close()
+          this.newWin = null
+        }
       })
     }
   }
@@ -164,5 +247,12 @@ export default {
 </script>
 
 <style scoped>
-
+ .storage-file-link {
+    color: var(--theme-color, #1677ff);
+    font-size: 13px;
+    cursor: pointer;
+  }
+ .storage-file-link:hover {
+    opacity: 0.85;
+  }
 </style>
