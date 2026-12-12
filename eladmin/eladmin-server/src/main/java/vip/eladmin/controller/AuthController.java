@@ -194,6 +194,7 @@ public class AuthController {
         profile.put("phone", user.getPhone());
         profile.put("email", user.getEmail());
         profile.put("avatarName", user.getAvatarName());
+        profile.put("pwdResetTime", user.getPwdResetTime());
         Set<String> roleCodes = principal.getRoles();
         Set<String> permissions = principal.getPermissions();
         profile.put("isAdmin", principal.isSuperAdmin());

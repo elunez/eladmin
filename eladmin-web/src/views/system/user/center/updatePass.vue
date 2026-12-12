@@ -1,15 +1,15 @@
 <template>
   <div style="display: inline-block">
-    <el-dialog :visible.sync="dialog" :close-on-click-modal="false" :before-close="cancel" :title="title" append-to-body width="500px">
-      <el-form ref="form" :model="form" :rules="rules" size="small" label-width="82px">
+    <el-dialog :visible.sync="dialog" :close-on-click-modal="false" :before-close="cancel" :title="title" append-to-body width="460px">
+      <el-form ref="form" :model="form" :rules="rules" size="small" label-width="84px">
         <el-form-item label="旧密码" prop="oldPass">
-          <el-input v-model="form.oldPass" type="password" auto-complete="on" style="width: 370px;" />
+          <el-input v-model="form.oldPass" type="password" show-password autocomplete="current-password" placeholder="请输入当前密码" style="width: 100%;" />
         </el-form-item>
         <el-form-item label="新密码" prop="newPass">
-          <el-input v-model="form.newPass" type="password" auto-complete="on" style="width: 370px;" />
+          <el-input v-model="form.newPass" type="password" show-password autocomplete="new-password" placeholder="请输入 6~20 位新密码" style="width: 100%;" />
         </el-form-item>
         <el-form-item label="确认密码" prop="confirmPass">
-          <el-input v-model="form.confirmPass" type="password" auto-complete="on" style="width: 370px;" />
+          <el-input v-model="form.confirmPass" type="password" show-password autocomplete="new-password" placeholder="请再次输入新密码" style="width: 100%;" />
         </el-form-item>
       </el-form>
       <div slot="footer" class="dialog-footer">
@@ -84,6 +84,7 @@ export default {
       })
     },
     resetForm() {
+      this.loading = false
       this.dialog = false
       if (this.$refs['form']) {
         this.$refs['form'].resetFields()
@@ -95,5 +96,4 @@ export default {
 </script>
 
 <style scoped>
-
 </style>

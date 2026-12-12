@@ -1,101 +1,149 @@
 <template>
-  <div class="app-container">
+  <div class="app-container center-container">
     <el-row :gutter="20">
-      <el-col :xs="24" :sm="24" :md="9" :lg="8" :xl="7" style="margin-bottom: 12px">
-        <el-card class="box-card" shadow="never">
-          <div slot="header" class="clearfix">
-            <span>个人信息</span>
-          </div>
-          <div>
-            <div style="text-align: center">
-              <div class="el-upload">
-                <img :src="user.avatarName ? baseApi + '/avatar/' + user.avatarName : Avatar" title="点击上传头像" class="avatar" @click="toggleShow">
-                <myUpload
-                  v-model="show"
-                  :headers="headers"
-                  :url="updateAvatarApi"
-                  @crop-upload-success="cropUploadSuccess"
-                />
+      <el-col :xs="24" :sm="24" :md="9" :lg="7" :xl="6" style="margin-bottom: 12px">
+        <el-card class="profile-card" shadow="never" :body-style="{ padding: '0' }">
+          <div class="profile-hero">
+            <div class="avatar-wrap" title="点击上传头像" @click="toggleShow">
+              <img :src="user.avatarName ? baseApi + '/avatar/' + user.avatarName : Avatar" alt="用户头像" class="avatar">
+              <div class="avatar-mask">
+                <i class="el-icon-camera" />
               </div>
             </div>
-            <ul class="user-info">
-              <li>
-                <span class="user-label"><svg-icon icon-class="login" /> 登录账号</span>
-                <span class="user-right" :title="user.username">{{ user.username }}</span>
-              </li>
-              <li>
-                <span class="user-label"><svg-icon icon-class="user1" /> 用户昵称</span>
-                <span class="user-right" :title="user.nickName">{{ user.nickName }}</span>
-              </li>
-              <li>
-                <span class="user-label"><svg-icon icon-class="dept" /> 所属部门</span>
-                <span class="user-right" :title="user.dept && user.dept.name">{{ user.dept ? user.dept.name : '' }}</span>
-              </li>
-              <li>
-                <span class="user-label"><svg-icon icon-class="phone" /> 手机号码</span>
-                <span class="user-right" :title="user.phone">{{ user.phone }}</span>
-              </li>
-              <li>
-                <span class="user-label"><svg-icon icon-class="email" /> 用户邮箱</span>
-                <span class="user-right" :title="user.email">{{ user.email }}</span>
-              </li>
-              <li>
-                <span class="user-label"><svg-icon icon-class="anq" /> 安全设置</span>
-                <span class="user-right user-security-links">
-                  <a @click="$refs.pass.dialog = true">修改密码</a>
-                  <a @click="$refs.email.dialog = true">修改邮箱</a>
-                </span>
-              </li>
-            </ul>
+            <div class="profile-name">{{ user.nickName || user.username || '-' }}</div>
+            <div class="profile-sub">
+              <span>@{{ user.username || '-' }}</span>
+              <el-tag v-if="user.dept && user.dept.name" size="mini" effect="plain">{{ user.dept.name }}</el-tag>
+            </div>
           </div>
+
+          <ul class="user-info">
+            <li>
+              <span class="user-label"><svg-icon icon-class="login" /> 登录账号</span>
+              <span class="user-right" :title="user.username || '-'">{{ user.username || '-' }}</span>
+            </li>
+            <li>
+              <span class="user-label"><svg-icon icon-class="phone" /> 手机号码</span>
+              <span class="user-right" :title="user.phone || '-'">{{ user.phone || '-' }}</span>
+            </li>
+            <li>
+              <span class="user-label"><svg-icon icon-class="email" /> 绑定邮箱</span>
+              <span class="user-right" :title="user.email || '-'">{{ user.email || '-' }}</span>
+            </li>
+            <li class="align-top-item">
+              <span class="user-label"><i class="el-icon-time info-icon" /> 最近登录</span>
+              <div class="user-right-stack" :title="latestLoginTitle">
+                <div class="user-right">{{ latestLogin ? (latestLogin.createTime || '-') : '-' }}</div>
+                <div v-if="latestLoginLocation" class="user-right-sub">{{ latestLoginLocation }}</div>
+              </div>
+            </li>
+          </ul>
         </el-card>
       </el-col>
-      <el-col :xs="24" :sm="24" :md="15" :lg="16" :xl="17">
-        <!--    用户资料    -->
-        <el-card class="box-card" shadow="never">
+
+      <el-col :xs="24" :sm="24" :md="15" :lg="17" :xl="18">
+        <el-card class="content-card" shadow="never">
           <el-tabs v-model="activeName" @tab-click="handleClick">
-            <el-tab-pane label="用户资料" name="first">
-              <el-form ref="form" :model="form" :rules="rules" style="margin-top: 10px;" size="small" label-width="72px">
+            <!-- 基本资料 -->
+            <el-tab-pane label="基本资料" name="first">
+              <div class="section-heading">
+                <span class="section-bar" />
+                <span class="section-title">基本资料</span>
+              </div>
+
+              <el-form
+                ref="form"
+                :model="form"
+                :rules="rules"
+                size="small"
+                label-width="72px"
+                class="profile-form"
+              >
                 <el-form-item label="昵称" prop="nickName">
-                  <el-input v-model="form.nickName" style="width: 300px; max-width: 100%;" />
-                  <span style="color: #9ca3af; margin-left: 10px;">用户昵称不作为登录使用</span>
+                  <div class="form-field-row">
+                    <el-input v-model="form.nickName" class="field-input" />
+                    <span class="field-tip">用于系统内展示，不作为登录账号</span>
+                  </div>
                 </el-form-item>
                 <el-form-item label="手机号" prop="phone">
-                  <el-input v-model="form.phone" style="width: 300px; max-width: 100%;" />
-                  <span style="color: #9ca3af; margin-left: 10px;">手机号码不能重复</span>
+                  <div class="form-field-row">
+                    <el-input v-model="form.phone" class="field-input" />
+                    <span class="field-tip">用于账号识别，不可与其他账号重复</span>
+                  </div>
                 </el-form-item>
                 <el-form-item label="性别">
-                  <el-radio-group v-model="form.gender" style="width: 178px">
+                  <el-radio-group v-model="form.gender">
                     <el-radio label="男">男</el-radio>
                     <el-radio label="女">女</el-radio>
                   </el-radio-group>
                 </el-form-item>
-                <el-form-item label="">
-                  <el-button :loading="saveLoading" size="small" type="primary" @click="doSubmit">保存配置</el-button>
+                <el-form-item>
+                  <el-button :loading="saveLoading" size="small" type="primary" @click="doSubmit">保存资料</el-button>
                 </el-form-item>
               </el-form>
+
+              <div class="section-divider" />
+
+              <div class="section-heading">
+                <span class="section-bar" />
+                <span class="section-title">账号安全</span>
+              </div>
+
+              <div class="security-list">
+                <div class="security-item">
+                  <div class="security-left">
+                    <div class="security-icon">
+                      <svg-icon icon-class="anq" />
+                    </div>
+                    <div class="security-info">
+                      <div class="security-title">登录密码</div>
+                      <div class="security-desc">
+                        {{ pwdResetDate ? '上次修改：' + pwdResetDate + '，建议定期更换高强度密码' : '建议定期更换高强度密码，保障账号安全' }}
+                      </div>
+                    </div>
+                  </div>
+                  <el-button size="mini" plain @click="$refs.pass.dialog = true">修改密码</el-button>
+                </div>
+
+                <div class="security-item">
+                  <div class="security-left">
+                    <div class="security-icon">
+                      <svg-icon icon-class="email" />
+                    </div>
+                    <div class="security-info">
+                      <div class="security-title">绑定邮箱</div>
+                      <div class="security-desc">
+                        {{ user.email ? '当前已绑定：' + user.email : '尚未绑定邮箱，建议绑定以便安全验证' }}
+                      </div>
+                    </div>
+                  </div>
+                  <el-button size="mini" plain @click="$refs.email.dialog = true">修改邮箱</el-button>
+                </div>
+              </div>
             </el-tab-pane>
-            <!--    操作日志    -->
+
+            <!-- 操作日志 -->
             <el-tab-pane label="操作日志" name="second">
-              <el-table v-loading="loading" :data="data" style="width: 100%;">
-                <el-table-column type="index" :index="getRowIndex" label="序号" width="56" />
-                <el-table-column :show-overflow-tooltip="true" prop="description" min-width="100" label="行为" />
-                <el-table-column :show-overflow-tooltip="true" prop="requestIp" width="112" label="IP" />
-                <el-table-column :show-overflow-tooltip="true" prop="address" min-width="76" label="IP来源" />
-                <el-table-column :show-overflow-tooltip="true" prop="browser" min-width="110" label="浏览器" />
-                <el-table-column prop="time" width="88" label="请求耗时" align="center">
+              <el-table v-loading="loading" :data="data" size="small" style="width: 100%;">
+                <el-table-column type="index" :index="getRowIndex" label="序号" width="60" align="center" />
+                <el-table-column :show-overflow-tooltip="true" prop="description" min-width="120" label="行为" />
+                <el-table-column :show-overflow-tooltip="true" prop="requestIp" width="130" label="IP" />
+                <el-table-column :show-overflow-tooltip="true" prop="address" min-width="110" label="IP来源">
+                  <template slot-scope="scope">
+                    {{ scope.row.address || '-' }}
+                  </template>
+                </el-table-column>
+                <el-table-column :show-overflow-tooltip="true" prop="browser" min-width="120" label="浏览器" />
+                <el-table-column prop="time" width="100" label="请求耗时" align="center">
                   <template slot-scope="scope">
                     <el-tag v-if="scope.row.time <= 300" size="small">{{ scope.row.time }}ms</el-tag>
                     <el-tag v-else-if="scope.row.time <= 1000" size="small" type="warning">{{ scope.row.time }}ms</el-tag>
                     <el-tag v-else size="small" type="danger">{{ scope.row.time }}ms</el-tag>
                   </template>
                 </el-table-column>
-                <el-table-column
-                  :show-overflow-tooltip="true"
-                  width="162"
-                >
+                <el-table-column :show-overflow-tooltip="true" width="166">
                   <template slot="header">
-                    <div style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer" title="刷新操作日志" @click="init">
+                    <div class="refresh-header" title="刷新操作日志" @click="init">
                       <span>创建日期</span>
                       <i class="el-icon-refresh" />
                     </div>
@@ -105,41 +153,47 @@
                   </template>
                 </el-table-column>
               </el-table>
-              <!--分页组件-->
-              <div style="display: flex; justify-content: flex-end; padding: 14px 0 4px;">
+              <div class="pagination-wrap">
                 <el-pagination
                   background
                   :total="total"
                   :current-page="page + 1"
+                  :page-size="size"
+                  :page-sizes="[10, 20, 50]"
                   layout="total, sizes, prev, pager, next"
                   @size-change="sizeChange"
                   @current-change="pageChange"
                 />
               </div>
             </el-tab-pane>
-            <!--    登录日志    -->
+
+            <!-- 登录日志 -->
             <el-tab-pane label="登录日志" name="third">
-              <el-table v-loading="loginLogLoading" :data="loginLogList" style="width: 100%;">
-                <el-table-column type="index" :index="getLoginLogRowIndex" label="序号" width="52" />
-                <el-table-column prop="status" width="68" label="状态" align="center">
+              <el-table v-loading="loginLogLoading" :data="loginLogList" size="small" style="width: 100%;">
+                <el-table-column type="index" :index="getLoginLogRowIndex" label="序号" width="60" align="center" />
+                <el-table-column prop="status" width="84" label="登录状态" align="center">
                   <template slot-scope="scope">
                     <el-tag :type="scope.row.status ? 'success' : 'danger'" size="small" effect="plain">
                       {{ scope.row.status ? '成功' : '失败' }}
                     </el-tag>
                   </template>
                 </el-table-column>
-                <el-table-column :show-overflow-tooltip="true" prop="requestIp" width="108" label="登录IP" />
-                <el-table-column :show-overflow-tooltip="true" prop="address" min-width="72" label="地点">
+                <el-table-column :show-overflow-tooltip="true" prop="requestIp" width="128" label="登录IP" />
+                <el-table-column :show-overflow-tooltip="true" prop="address" min-width="110" label="登录地点">
                   <template slot-scope="scope">
                     {{ scope.row.address || '-' }}
                   </template>
                 </el-table-column>
-                <el-table-column :show-overflow-tooltip="true" prop="browser" min-width="92" label="浏览器" />
-                <el-table-column :show-overflow-tooltip="true" prop="os" min-width="76" label="系统" />
-                <el-table-column :show-overflow-tooltip="true" prop="msg" min-width="96" label="消息" />
-                <el-table-column :show-overflow-tooltip="true" width="162">
+                <el-table-column :show-overflow-tooltip="true" prop="browser" min-width="115" label="浏览器" />
+                <el-table-column :show-overflow-tooltip="true" prop="os" min-width="100" label="操作系统" />
+                <el-table-column :show-overflow-tooltip="true" prop="msg" min-width="130" label="提示消息">
+                  <template slot-scope="scope">
+                    {{ scope.row.msg || '-' }}
+                  </template>
+                </el-table-column>
+                <el-table-column :show-overflow-tooltip="true" width="166">
                   <template slot="header">
-                    <div style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer" title="刷新登录日志" @click="loadLoginLogs">
+                    <div class="refresh-header" title="刷新登录日志" @click="loadLoginLogs">
                       <span>登录时间</span>
                       <i class="el-icon-refresh" />
                     </div>
@@ -149,13 +203,13 @@
                   </template>
                 </el-table-column>
               </el-table>
-              <!--分页组件-->
-              <div style="display: flex; justify-content: flex-end; padding: 14px 0 4px;">
+              <div class="pagination-wrap">
                 <el-pagination
                   background
                   :total="loginLogTotal"
                   :current-page="loginLogPage + 1"
                   :page-size="loginLogSize"
+                  :page-sizes="[10, 20, 50]"
                   layout="total, sizes, prev, pager, next"
                   @size-change="handleLoginLogSizeChange"
                   @current-change="handleLoginLogPageChange"
@@ -166,6 +220,13 @@
         </el-card>
       </el-col>
     </el-row>
+
+    <myUpload
+      v-model="show"
+      :headers="headers"
+      :url="updateAvatarApi"
+      @crop-upload-success="cropUploadSuccess"
+    />
     <updateEmail ref="email" :email="user.email" />
     <updatePass ref="pass" />
   </div>
@@ -179,16 +240,17 @@ import updateEmail from './center/updateEmail'
 import { getToken } from '@/utils/auth'
 import store from '@/store'
 import { isvalidPhone } from '@/utils/validate'
+import { parseTime } from '@/utils/index'
 import crud from '@/mixins/crud'
 import { editUser } from '@/api/system/user'
 import { getUserLoginLogs } from '@/api/monitor/loginLog'
 import Avatar from '@/assets/images/avatar.png'
+
 export default {
   name: 'Center',
   components: { updatePass, updateEmail, myUpload },
   mixins: [crud],
   data() {
-    // 自定义验证
     const validPhone = (rule, value, callback) => {
       if (!value) {
         callback(new Error('请输入电话号码'))
@@ -199,16 +261,27 @@ export default {
       }
     }
     return {
-      show: false,
       Avatar: Avatar,
+      show: false,
       activeName: 'first',
+      size: 10,
+      loading: false,
       saveLoading: false,
-      loginLogLoading: false,
+      latestLogin: null,
       loginLogList: [],
       loginLogTotal: 0,
       loginLogPage: 0,
       loginLogSize: 10,
-      form: {},
+      loginLogLoading: false,
+      headers: {
+        'Authorization': getToken()
+      },
+      form: {
+        id: '',
+        nickName: '',
+        gender: '',
+        phone: ''
+      },
       rules: {
         nickName: [
           { required: true, message: '请输入用户昵称', trigger: 'blur' },
@@ -226,21 +299,56 @@ export default {
       'updateAvatarApi',
       'baseApi'
     ]),
-    headers() {
-      return {
-        Authorization: getToken()
+    latestLoginLocation() {
+      if (!this.latestLogin) {
+        return ''
       }
+      return [this.latestLogin.requestIp, this.latestLogin.address].filter(Boolean).join(' · ')
+    },
+    latestLoginTitle() {
+      if (!this.latestLogin) {
+        return '-'
+      }
+      return [this.latestLogin.createTime, this.latestLoginLocation].filter(Boolean).join(' | ') || '-'
+    },
+    pwdResetDate() {
+      const raw = this.user && this.user.pwdResetTime
+      if (!raw) {
+        return ''
+      }
+      if (typeof raw === 'string') {
+        const match = raw.match(/^(\d{4}-\d{2}-\d{2})/)
+        if (match) {
+          return match[1]
+        }
+      }
+      const formatted = parseTime(raw, '{y}-{m}-{d}')
+      return formatted && formatted.indexOf('NaN') === -1 ? formatted : ''
     }
   },
   created() {
-    this.form = { id: this.user.id, nickName: this.user.nickName, gender: this.user.gender, phone: this.user.phone }
-    store.dispatch('GetInfo').then(() => {})
+    this.syncFormFromUser(this.user)
+    store.dispatch('GetInfo').then(() => {
+      this.syncFormFromUser(this.user)
+    }).catch(() => {})
+    this.loadLatestLogin()
   },
   methods: {
+    syncFormFromUser(user) {
+      if (!user) {
+        return
+      }
+      this.form = {
+        id: user.id || '',
+        nickName: user.nickName || '',
+        gender: user.gender || '',
+        phone: user.phone || ''
+      }
+    },
     toggleShow() {
       this.show = !this.show
     },
-    handleClick(tab, event) {
+    handleClick(tab) {
       if (tab.name === 'second') {
         this.init()
       } else if (tab.name === 'third') {
@@ -251,6 +359,12 @@ export default {
       this.url = 'api/logs/user'
       return true
     },
+    loadLatestLogin() {
+      getUserLoginLogs({ page: 0, size: 1, sort: 'id,desc' }).then(res => {
+        const list = res.content || []
+        this.latestLogin = list.length ? list[0] : null
+      }).catch(() => {})
+    },
     loadLoginLogs() {
       this.loginLogLoading = true
       getUserLoginLogs({
@@ -258,12 +372,13 @@ export default {
         size: this.loginLogSize,
         sort: 'id,desc'
       }).then(res => {
-        this.loginLogList = Array.isArray(res && res.content) ? res.content : []
-        this.loginLogTotal = Number(res && res.totalElements) || 0
+        this.loginLogList = res.content || []
+        this.loginLogTotal = res.totalElements || 0
+        if (this.loginLogPage === 0 && this.loginLogList.length) {
+          this.latestLogin = this.loginLogList[0]
+        }
         this.loginLogLoading = false
       }).catch(() => {
-        this.loginLogList = []
-        this.loginLogTotal = 0
         this.loginLogLoading = false
       })
     },
@@ -279,8 +394,10 @@ export default {
     getLoginLogRowIndex(index) {
       return this.loginLogPage * this.loginLogSize + index + 1
     },
-    cropUploadSuccess(jsonData, field) {
-      store.dispatch('GetInfo').then(() => {})
+    cropUploadSuccess() {
+      store.dispatch('GetInfo').then(() => {
+        this.syncFormFromUser(this.user)
+      }).catch(() => {})
     },
     doSubmit() {
       if (this.$refs['form']) {
@@ -289,7 +406,9 @@ export default {
             this.saveLoading = true
             editUser(this.form).then(() => {
               this.editSuccessNotify()
-              store.dispatch('GetInfo').then(() => {})
+              store.dispatch('GetInfo').then(() => {
+                this.syncFormFromUser(this.user)
+              }).catch(() => {})
               this.saveLoading = false
             }).catch(() => {
               this.saveLoading = false
@@ -303,48 +422,254 @@ export default {
 </script>
 
 <style rel="stylesheet/scss" lang="scss" scoped>
-  .avatar {
-    width: 104px;
-    height: 104px;
-    border-radius: 50%;
-    object-fit: cover;
-    border: 2px solid #ebeef5;
-    cursor: pointer;
+.profile-card,
+.content-card {
+  border-radius: 8px;
+}
+
+.profile-hero {
+  background: #f8fafc;
+  padding: 30px 20px 22px;
+  text-align: center;
+  border-bottom: 1px solid #eef2f6;
+}
+
+.avatar-wrap {
+  position: relative;
+  width: 104px;
+  height: 104px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  overflow: hidden;
+  cursor: pointer;
+  border: 3px solid #ffffff;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08);
+  background-color: #f5f7fa;
+
+  &:hover .avatar-mask {
+    opacity: 1;
   }
-  .user-info {
-    padding-left: 0;
-    margin: 16px 0 0;
-    list-style: none;
-    li {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      border-bottom: 1px solid #f0f2f5;
-      padding: 11px 0;
-      font-size: 13px;
-    }
-    .user-label {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      color: #64748b;
-      flex-shrink: 0;
-    }
-    .user-right {
-      color: #1f2937;
-      text-align: right;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      a {
-        color: var(--theme-color, #1677ff);
-      }
-    }
-    .user-security-links {
-      display: inline-flex;
-      gap: 10px;
-      flex-shrink: 0;
+}
+
+.avatar {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.avatar-mask {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 23, 42, 0.45);
+  color: #ffffff;
+  font-size: 22px;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.profile-name {
+  font-size: 17px;
+  font-weight: 600;
+  color: #1f2d3d;
+  line-height: 1.4;
+}
+
+.profile-sub {
+  margin-top: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 13px;
+  color: #6b7280;
+}
+
+.user-info {
+  list-style: none;
+  margin: 0;
+  padding: 6px 20px 14px;
+  font-size: 13px;
+
+  li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 13px 0;
+    border-bottom: 1px solid #f0f2f5;
+
+    &:last-child {
+      border-bottom: none;
     }
   }
+}
+
+.user-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  line-height: 20px;
+  color: #909399;
+  flex-shrink: 0;
+
+  .info-icon {
+    font-size: 14px;
+  }
+}
+
+.align-top-item {
+  align-items: flex-start !important;
+}
+
+.user-right-stack {
+  min-width: 0;
+  text-align: right;
+}
+
+.user-right {
+  min-width: 0;
+  line-height: 20px;
+  color: #303133;
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.user-right-sub {
+  margin-top: 3px;
+  font-size: 12px;
+  color: #909399;
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 18px;
+}
+
+.section-bar {
+  width: 3px;
+  height: 14px;
+  border-radius: 2px;
+  background-color: #409eff;
+}
+
+.section-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #303133;
+}
+
+.profile-form {
+  margin-bottom: -8px;
+}
+
+.form-field-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.field-input {
+  width: 280px;
+  max-width: 100%;
+}
+
+.field-tip {
+  font-size: 12px;
+  color: #9ca3af;
+  line-height: 1.4;
+}
+
+.section-divider {
+  border-top: 1px solid #f0f2f5;
+  margin: 22px 0;
+}
+
+.security-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.security-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+  border-radius: 8px;
+  background: #f9fafc;
+  border: 1px solid #eef2f6;
+}
+
+.security-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.security-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #ecf5ff;
+  color: #409eff;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.security-info {
+  min-width: 0;
+}
+
+.security-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #303133;
+  margin-bottom: 4px;
+}
+
+.security-desc {
+  font-size: 12px;
+  color: #6b7280;
+  line-height: 1.4;
+  word-break: break-all;
+}
+
+.refresh-header {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.pagination-wrap {
+  display: flex;
+  justify-content: flex-end;
+  padding: 14px 0 4px;
+}
+
+@media (max-width: 768px) {
+  .security-item {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
 </style>

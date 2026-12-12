@@ -1,16 +1,18 @@
 <template>
   <div style="display: inline-block;">
-    <el-dialog :visible.sync="dialog" :close-on-click-modal="false" :before-close="cancel" :title="title" append-to-body width="475px">
-      <el-form ref="form" :model="form" :rules="rules" size="small" label-width="82px">
+    <el-dialog :visible.sync="dialog" :close-on-click-modal="false" :before-close="cancel" :title="title" append-to-body width="460px">
+      <el-form ref="form" :model="form" :rules="rules" size="small" label-width="84px">
         <el-form-item label="新邮箱" prop="email">
-          <el-input v-model="form.email" auto-complete="on" style="width: 200px;" />
-          <el-button :loading="codeLoading" :disabled="isDisabled" size="small" @click="sendCode">{{ buttonName }}</el-button>
+          <div class="email-code-row">
+            <el-input v-model="form.email" autocomplete="email" placeholder="请输入新邮箱地址" />
+            <el-button :loading="codeLoading" :disabled="isDisabled" size="small" class="code-btn" @click="sendCode">{{ buttonName }}</el-button>
+          </div>
         </el-form-item>
         <el-form-item label="验证码" prop="code">
-          <el-input v-model="form.code" style="width: 320px;" />
+          <el-input v-model="form.code" placeholder="请输入邮箱验证码" style="width: 100%;" />
         </el-form-item>
         <el-form-item label="当前密码" prop="pass">
-          <el-input v-model="form.pass" type="password" style="width: 320px;" />
+          <el-input v-model="form.pass" type="password" show-password autocomplete="current-password" placeholder="请输入当前登录密码" style="width: 100%;" />
         </el-form-item>
       </el-form>
       <div slot="footer" class="dialog-footer">
@@ -30,7 +32,7 @@ export default {
   props: {
     email: {
       type: String,
-      required: true
+      default: ''
     }
   },
   data() {
@@ -82,7 +84,13 @@ export default {
       }
     },
     sendCode() {
-      if (this.form.email && this.form.email !== this.email) {
+      if (!this.$refs['form'] || this.codeLoading || this.isDisabled) {
+        return
+      }
+      this.$refs['form'].validateField('email', errMsg => {
+        if (errMsg) {
+          return
+        }
         this.codeLoading = true
         this.buttonName = '验证码发送中'
         resetEmail(this.form.email).then(() => {
@@ -109,7 +117,7 @@ export default {
           this.codeLoading = false
           this.buttonName = '获取验证码'
         })
-      }
+      })
     },
     doSubmit() {
       this.$refs['form'].validate((valid) => {
@@ -133,6 +141,8 @@ export default {
       })
     },
     resetForm() {
+      this.loading = false
+      this.codeLoading = false
       this.dialog = false
       if (this.$refs['form']) {
         this.$refs['form'].resetFields()
@@ -148,5 +158,13 @@ export default {
 </script>
 
 <style scoped>
+.email-code-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
 
+.code-btn {
+  flex-shrink: 0;
+}
 </style>
