@@ -2,7 +2,9 @@
   <div class="drawer-container">
     <div class="drawer-header">
       <h3 class="drawer-title">界面风格设置</h3>
-      <i class="el-icon-close drawer-close-btn" title="关闭" @click="closeDrawer" />
+      <span class="drawer-close-btn" title="关闭" @click="closeDrawer">
+        <el-icon><Close /></el-icon>
+      </span>
     </div>
 
     <div class="drawer-body">
@@ -21,7 +23,7 @@
               </span>
             </div>
             <span class="theme-label">深色侧栏</span>
-            <i v-if="sideTheme === 'theme-dark'" class="el-icon-check theme-check" />
+            <span v-if="sideTheme === 'theme-dark'" class="theme-check"><el-icon><Check /></el-icon></span>
           </div>
           <div
             class="side-theme-card"
@@ -35,7 +37,7 @@
               </span>
             </div>
             <span class="theme-label">浅色侧栏</span>
-            <i v-if="sideTheme === 'theme-light'" class="el-icon-check theme-check" />
+            <span v-if="sideTheme === 'theme-light'" class="theme-check"><el-icon><Check /></el-icon></span>
           </div>
         </div>
       </div>
@@ -50,7 +52,7 @@
             :style="{ backgroundColor: color }"
             @click="themeChange(color)"
           >
-            <i v-if="currentTheme.toLowerCase() === color.toLowerCase()" class="el-icon-check" />
+            <el-icon v-if="currentTheme.toLowerCase() === color.toLowerCase()"><Check /></el-icon>
           </span>
           <theme-picker class="custom-picker" @change="themeChange" />
         </div>
@@ -87,7 +89,7 @@
     </div>
 
     <div class="drawer-footer">
-      <el-button size="small" icon="el-icon-refresh-left" class="reset-btn" @click="resetAll">
+      <el-button size="small" icon="RefreshLeft" class="reset-btn" @click="resetAll">
         恢复默认设置
       </el-button>
     </div>
@@ -95,11 +97,9 @@
 </template>
 
 <script>
-import ThemePicker from '@/components/ThemePicker'
+import ThemePicker from '@/components/ThemePicker/index.vue'
+import { useSettingsStore } from '@/store'
 
-/**
- * 右侧系统主题与界面布局偏好设置面板
- */
 export default {
   components: { ThemePicker },
   data() {
@@ -108,91 +108,70 @@ export default {
     }
   },
   computed: {
+    settingsStore() {
+      return useSettingsStore()
+    },
     currentTheme() {
-      return this.$store.state.settings.theme || '#1677ff'
+      return this.settingsStore.theme || '#1677ff'
     },
     sideTheme: {
       get() {
-        return this.$store.state.settings.sideTheme
+        return this.settingsStore.sideTheme
       },
       set(val) {
-        this.$store.dispatch('settings/changeSetting', {
-          key: 'sideTheme',
-          value: val
-        })
+        this.settingsStore.changeSetting({ key: 'sideTheme', value: val })
       }
     },
     fixedHeader: {
       get() {
-        return this.$store.state.settings.fixedHeader
+        return this.settingsStore.fixedHeader
       },
       set(val) {
-        this.$store.dispatch('settings/changeSetting', {
-          key: 'fixedHeader',
-          value: val
-        })
+        this.settingsStore.changeSetting({ key: 'fixedHeader', value: val })
       }
     },
     tagsView: {
       get() {
-        return this.$store.state.settings.tagsView
+        return this.settingsStore.tagsView
       },
       set(val) {
-        this.$store.dispatch('settings/changeSetting', {
-          key: 'tagsView',
-          value: val
-        })
+        this.settingsStore.changeSetting({ key: 'tagsView', value: val })
       }
     },
     tagsIcon: {
       get() {
-        return this.$store.state.settings.tagsIcon
+        return this.settingsStore.tagsIcon
       },
       set(val) {
-        this.$store.dispatch('settings/changeSetting', {
-          key: 'tagsIcon',
-          value: val
-        })
+        this.settingsStore.changeSetting({ key: 'tagsIcon', value: val })
       }
     },
     sidebarLogo: {
       get() {
-        return this.$store.state.settings.sidebarLogo
+        return this.settingsStore.sidebarLogo
       },
       set(val) {
-        this.$store.dispatch('settings/changeSetting', {
-          key: 'sidebarLogo',
-          value: val
-        })
+        this.settingsStore.changeSetting({ key: 'sidebarLogo', value: val })
       }
     },
     showFooter: {
       get() {
-        return this.$store.state.settings.showFooter
+        return this.settingsStore.showFooter
       },
       set(val) {
-        this.$store.dispatch('settings/changeSetting', {
-          key: 'showFooter',
-          value: val
-        })
+        this.settingsStore.changeSetting({ key: 'showFooter', value: val })
       }
     }
   },
   methods: {
     themeChange(val) {
-      this.$store.dispatch('settings/changeSetting', {
-        key: 'theme',
-        value: val
-      })
+      this.settingsStore.changeSetting({ key: 'theme', value: val })
     },
     closeDrawer() {
-      this.$store.dispatch('settings/changeSetting', {
-        key: 'showSettings',
-        value: false
-      })
+      this.settingsStore.changeSetting({ key: 'showSettings', value: false })
     },
     resetAll() {
-      this.$store.dispatch('settings/resetSettings')
+      this.settingsStore.resetSettings()
       this.$message.success('已恢复默认界面设置')
     }
   }
@@ -340,7 +319,9 @@ export default {
       right: 4px;
       width: 16px;
       height: 16px;
-      line-height: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       border-radius: 50%;
       background: var(--theme-color, #1677ff);
       color: #ffffff;

@@ -1,18 +1,20 @@
 <template>
   <div>
     <el-drawer
-      :visible.sync="drawerVisible"
+      v-model="drawerVisible"
       :with-header="true"
-      :wrapper-closable="true"
+      :close-on-click-modal="true"
       append-to-body
       size="920px"
-      custom-class="role-users-drawer"
+      class="role-users-drawer"
     >
-      <div slot="title" class="drawer-title-bar">
-        <span class="drawer-title-text">{{ role ? role.name : '角色关联用户' }}</span>
-        <span v-if="role && role.code" class="drawer-code-pill">{{ role.code }}</span>
-        <span class="drawer-count-text">共 {{ total }} 人</span>
-      </div>
+      <template #header>
+        <div class="drawer-title-bar">
+          <span class="drawer-title-text">{{ role ? role.name : '角色关联用户' }}</span>
+          <span v-if="role && role.code" class="drawer-code-pill">{{ role.code }}</span>
+          <span class="drawer-count-text">共 {{ total }} 人</span>
+        </div>
+      </template>
 
       <div class="drawer-body">
         <el-alert
@@ -33,7 +35,7 @@
               size="small"
               placeholder="用户名、昵称、电话或邮箱"
               style="width: 210px;"
-              @keyup.enter.native="handleSearch"
+              @keyup.enter="handleSearch"
             />
             <el-select
               v-model="query.enabled"
@@ -46,22 +48,22 @@
               <el-option label="启用" :value="true" />
               <el-option label="停用" :value="false" />
             </el-select>
-            <el-button size="small" type="primary" icon="el-icon-search" @click="handleSearch">搜索</el-button>
-            <el-button size="small" icon="el-icon-refresh-left" @click="resetQuery">重置</el-button>
+            <el-button size="small" type="primary" icon="Search" @click="handleSearch">搜索</el-button>
+            <el-button size="small" icon="RefreshLeft" @click="resetQuery">重置</el-button>
           </div>
           <div v-if="canManage" class="drawer-actions">
             <el-button
               size="small"
               type="primary"
               plain
-              icon="el-icon-plus"
+              icon="Plus"
               @click="openAddDialog"
             >添加用户</el-button>
             <el-button
               size="small"
               type="danger"
               plain
-              icon="el-icon-close"
+              icon="Close"
               :loading="batchCancelLoading"
               :disabled="selections.length === 0"
               @click="handleCancelBatch"
@@ -82,18 +84,18 @@
           <el-table-column :show-overflow-tooltip="true" prop="username" min-width="115" label="用户名" />
           <el-table-column :show-overflow-tooltip="true" prop="nickName" min-width="105" label="昵称" />
           <el-table-column :show-overflow-tooltip="true" prop="deptName" width="95" label="部门">
-            <template slot-scope="scope">
+            <template #default="scope">
               {{ scope.row.deptName || '-' }}
             </template>
           </el-table-column>
           <el-table-column :show-overflow-tooltip="true" prop="phone" width="120" label="手机号">
-            <template slot-scope="scope">
+            <template #default="scope">
               {{ scope.row.phone || '-' }}
             </template>
           </el-table-column>
           <el-table-column prop="enabled" width="68" align="center" label="状态">
-            <template slot-scope="scope">
-              <el-tag size="mini" :type="scope.row.enabled ? 'success' : 'info'">
+            <template #default="scope">
+              <el-tag size="small" :type="scope.row.enabled ? 'success' : 'info'">
                 {{ scope.row.enabled ? '启用' : '停用' }}
               </el-tag>
             </template>
@@ -105,11 +107,12 @@
             width="88"
             align="center"
           >
-            <template slot-scope="scope">
+            <template #default="scope">
               <el-button
                 v-if="scope.row.canCancel"
-                size="mini"
-                type="text"
+                size="small"
+                link
+                type="danger"
                 class="cancel-link-btn"
                 @click="handleCancelSingle(scope.row)"
               >取消授权</el-button>
@@ -119,7 +122,7 @@
                 placement="top"
               >
                 <span class="disabled-action-wrap">
-                  <el-button size="mini" type="text" disabled>取消授权</el-button>
+                  <el-button size="small" link disabled>取消授权</el-button>
                 </span>
               </el-tooltip>
             </template>
@@ -144,9 +147,9 @@
 
     <!-- 添加待分配用户弹窗 -->
     <el-dialog
+      v-model="addDialogVisible"
       append-to-body
       :close-on-click-modal="false"
-      :visible.sync="addDialogVisible"
       :title="`为「${role ? role.name : ''}」添加用户`"
       width="780px"
       top="6vh"
@@ -158,7 +161,7 @@
           size="small"
           placeholder="搜索用户名、昵称、电话或邮箱"
           style="width: 230px;"
-          @keyup.enter.native="handleAddSearch"
+          @keyup.enter="handleAddSearch"
         />
         <el-select
           v-model="addQuery.enabled"
@@ -171,8 +174,8 @@
           <el-option label="启用" :value="true" />
           <el-option label="停用" :value="false" />
         </el-select>
-        <el-button size="small" type="primary" icon="el-icon-search" @click="handleAddSearch">搜索</el-button>
-        <el-button size="small" icon="el-icon-refresh-left" @click="resetAddQuery">重置</el-button>
+        <el-button size="small" type="primary" icon="Search" @click="handleAddSearch">搜索</el-button>
+        <el-button size="small" icon="RefreshLeft" @click="resetAddQuery">重置</el-button>
       </div>
 
       <el-table
@@ -188,25 +191,25 @@
         <el-table-column :show-overflow-tooltip="true" prop="username" width="120" label="用户名" />
         <el-table-column :show-overflow-tooltip="true" prop="nickName" min-width="110" label="昵称" />
         <el-table-column :show-overflow-tooltip="true" prop="deptName" width="115" label="部门">
-          <template slot-scope="scope">
+          <template #default="scope">
             {{ scope.row.deptName || '-' }}
           </template>
         </el-table-column>
         <el-table-column :show-overflow-tooltip="true" prop="phone" width="120" label="手机号">
-          <template slot-scope="scope">
+          <template #default="scope">
             {{ scope.row.phone || '-' }}
           </template>
         </el-table-column>
         <el-table-column prop="enabled" width="84" align="center" label="状态">
-          <template slot-scope="scope">
+          <template #default="scope">
             <el-tooltip
               v-if="scope.row.canAssign === false && scope.row.assignDisabledReason"
               :content="scope.row.assignDisabledReason"
               placement="top"
             >
-              <el-tag size="mini" type="warning">受限</el-tag>
+              <el-tag size="small" type="warning">受限</el-tag>
             </el-tooltip>
-            <el-tag v-else size="mini" :type="scope.row.enabled ? 'success' : 'info'">
+            <el-tag v-else size="small" :type="scope.row.enabled ? 'success' : 'info'">
               {{ scope.row.enabled ? '启用' : '停用' }}
             </el-tag>
           </template>
@@ -226,18 +229,20 @@
         />
       </div>
 
-      <div slot="footer" class="dialog-footer dialog-footer-bar">
-        <span class="dialog-selected-tip">已选择 {{ addSelections.length }} 位用户</span>
-        <div>
-          <el-button type="text" @click="addDialogVisible = false">取消</el-button>
-          <el-button
-            :loading="assignSubmitting"
-            :disabled="addSelections.length === 0"
-            type="primary"
-            @click="submitAssignUsers"
-          >确认添加</el-button>
+      <template #footer>
+        <div class="dialog-footer dialog-footer-bar">
+          <span class="dialog-selected-tip">已选择 {{ addSelections.length }} 位用户</span>
+          <div>
+            <el-button link @click="addDialogVisible = false">取消</el-button>
+            <el-button
+              :loading="assignSubmitting"
+              :disabled="addSelections.length === 0"
+              type="primary"
+              @click="submitAssignUsers"
+            >确认添加</el-button>
+          </div>
         </div>
-      </div>
+      </template>
     </el-dialog>
   </div>
 </template>
@@ -269,6 +274,7 @@ export default {
       default: false
     }
   },
+  emits: ['update:visible', 'changed'],
   data() {
     return {
       loading: false,
@@ -562,7 +568,7 @@ export default {
   flex-wrap: wrap;
   gap: 8px;
 
-  ::v-deep .el-button + .el-button {
+  :deep(.el-button + .el-button) {
     margin-left: 0;
   }
 }

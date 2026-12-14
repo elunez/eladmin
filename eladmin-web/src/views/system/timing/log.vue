@@ -1,13 +1,13 @@
 <template>
-  <el-dialog :visible.sync="dialog" append-to-body title="执行日志" width="88%">
+  <el-dialog v-model="dialog" append-to-body title="执行日志" width="88%">
     <!-- 搜索 -->
     <div class="head-container">
-      <el-input v-model="query.jobName" clearable size="small" placeholder="输入任务名称搜索" style="width: 200px;" class="filter-item" @keyup.enter.native="toQuery" />
+      <el-input v-model="query.jobName" clearable size="small" placeholder="输入任务名称搜索" style="width: 200px;" class="filter-item" @keyup.enter="toQuery" />
       <date-range-picker v-model="query.createTime" class="date-item" />
       <el-select v-model="query.isSuccess" placeholder="日志状态" clearable size="small" class="filter-item" style="width: 110px" @change="toQuery">
         <el-option v-for="item in enabledTypeOptions" :key="item.key" :label="item.display_name" :value="item.key" />
       </el-select>
-      <el-button class="filter-item" size="small" type="primary" icon="el-icon-search" @click="toQuery">搜索</el-button>
+      <el-button class="filter-item" size="small" type="primary" icon="Search" @click="toQuery">搜索</el-button>
       <!-- 导出 -->
       <div style="display: inline-block;">
         <el-button
@@ -16,7 +16,7 @@
           class="filter-item"
           type="warning"
           plain
-          icon="el-icon-download"
+          icon="Download"
           @click="downloadMethod"
         >导出</el-button>
       </div>
@@ -30,19 +30,19 @@
       <el-table-column :show-overflow-tooltip="true" prop="params" width="110" label="参数" />
       <el-table-column :show-overflow-tooltip="true" prop="cronExpression" min-width="115" label="Cron表达式" />
       <el-table-column label="异常详情" width="105" align="center">
-        <template slot-scope="scope">
-          <el-button v-show="scope.row.exceptionDetail" size="mini" type="text" icon="el-icon-view" @click="info(scope.row.exceptionDetail)">查看详情</el-button>
+        <template #default="scope">
+          <el-button v-show="scope.row.exceptionDetail" size="small" link type="primary" icon="View" @click="info(scope.row.exceptionDetail)">查看详情</el-button>
         </template>
       </el-table-column>
       <el-table-column :show-overflow-tooltip="true" align="center" prop="time" width="110" label="耗时(毫秒)" />
       <el-table-column align="center" prop="isSuccess" width="80" label="状态">
-        <template slot-scope="scope">
+        <template #default="scope">
           <el-tag size="small" :type="scope.row.isSuccess ? 'success' : 'danger'">{{ scope.row.isSuccess ? '成功' : '失败' }}</el-tag>
         </template>
       </el-table-column>
       <el-table-column :show-overflow-tooltip="true" prop="createTime" width="178" label="创建日期" />
     </el-table>
-    <el-dialog :visible.sync="errorDialog" append-to-body title="异常详情" top="5vh" width="82%">
+    <el-dialog v-model="errorDialog" append-to-body title="异常详情" top="5vh" width="82%">
       <pre class="error-stack">{{ errorInfo }}</pre>
     </el-dialog>
     <!--分页组件-->

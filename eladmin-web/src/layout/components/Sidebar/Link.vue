@@ -1,7 +1,5 @@
-
 <template>
-  <!-- eslint-disable vue/require-component-is -->
-  <component v-bind="linkProps(to)">
+  <component :is="type" v-bind="linkProps(to)">
     <slot />
   </component>
 </template>
@@ -16,18 +14,21 @@ export default {
       required: true
     }
   },
+  computed: {
+    type() {
+      return isExternal(this.to) ? 'a' : 'router-link'
+    }
+  },
   methods: {
     linkProps(url) {
       if (isExternal(url)) {
         return {
-          is: 'a',
           href: url,
           target: '_blank',
           rel: 'noopener'
         }
       }
       return {
-        is: 'router-link',
         to: url
       }
     }

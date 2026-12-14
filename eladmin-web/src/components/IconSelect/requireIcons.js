@@ -1,11 +1,8 @@
+const modules = import.meta.glob('../../assets/icons/svg/*.svg')
 
-const req = require.context('../../assets/icons/svg', false, /\.svg$/)
-const requireAll = requireContext => requireContext.keys()
-
-const re = /\.\/(.*)\.svg/
-
-const icons = requireAll(req).map(i => {
-  return i.match(re)[1]
-})
+const icons = Object.keys(modules).map(filePath => {
+  const match = filePath.match(/\/([^/]+)\.svg$/)
+  return match ? match[1] : ''
+}).filter(Boolean).sort()
 
 export default icons

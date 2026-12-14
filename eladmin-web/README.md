@@ -1,6 +1,6 @@
 # ELADMIN-WEB
 
-ELADMIN 前端源码
+ELADMIN 前端源码（`develop` 分支），基于 **Vue 3 + Vite + Element Plus + Pinia** 构建；稳定 Vue 2 前端请使用 `master` 分支。
 
 #### 项目源码
 

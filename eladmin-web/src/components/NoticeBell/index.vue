@@ -1,9 +1,9 @@
 <template>
   <div class="notice-bell-wrapper">
     <el-popover
-      v-model="popoverVisible"
+      v-model:visible="popoverVisible"
       placement="bottom-end"
-      width="360"
+      :width="360"
       trigger="click"
       popper-class="notice-popover"
       @show="handlePopoverShow"
@@ -26,8 +26,9 @@
           </span>
         </div>
         <el-button
-          type="text"
-          size="mini"
+          link
+          type="primary"
+          size="small"
           :disabled="unreadCount <= 0 || markAllLoading"
           @click="handleMarkAllRead"
         >
@@ -49,7 +50,7 @@
                 <span v-if="!item.read" class="unread-dot" />
                 <span class="notice-item-title">{{ item.title }}</span>
               </div>
-              <el-tag :type="levelTagType(item.level)" size="mini" effect="plain">
+              <el-tag :type="levelTagType(item.level)" size="small" effect="plain">
                 {{ levelLabel(item.level) }}
               </el-tag>
             </div>
@@ -66,35 +67,36 @@
       </div>
 
       <div class="notice-popover-footer">
-        <el-button type="text" size="small" @click="openDrawer">查看全部消息</el-button>
+        <el-button link type="primary" size="small" @click="openDrawer">查看全部消息</el-button>
       </div>
 
-      <div
-        slot="reference"
-        class="bell-trigger"
-        :class="{ 'is-shaking': bellShaking }"
-        title="消息中心"
-      >
-        <svg-icon icon-class="bell" class="nav-bell-icon" />
-        <span v-if="unreadCount > 0" class="bell-badge">{{ unreadDisplay }}</span>
-      </div>
+      <template #reference>
+        <div
+          class="bell-trigger"
+          :class="{ 'is-shaking': bellShaking }"
+          title="消息中心"
+        >
+          <svg-icon icon-class="bell" class="nav-bell-icon" />
+          <span v-if="unreadCount > 0" class="bell-badge">{{ unreadDisplay }}</span>
+        </div>
+      </template>
     </el-popover>
 
     <!-- 完整站内信抽屉 -->
     <el-drawer
+      v-model="drawerVisible"
       title="消息中心"
-      :visible.sync="drawerVisible"
       direction="rtl"
       size="720px"
       append-to-body
-      custom-class="notice-center-drawer"
+      class="notice-center-drawer"
     >
       <div class="drawer-body">
         <div class="drawer-toolbar">
           <div class="drawer-filters">
             <el-radio-group v-model="drawerReadFilter" size="small" @change="handleDrawerFilterChange">
-              <el-radio-button label="all">全部</el-radio-button>
-              <el-radio-button label="unread">仅未读</el-radio-button>
+              <el-radio-button value="all">全部</el-radio-button>
+              <el-radio-button value="unread">仅未读</el-radio-button>
             </el-radio-group>
             <el-select
               v-model="drawerTypeFilter"
@@ -112,7 +114,7 @@
             size="small"
             type="primary"
             plain
-            icon="el-icon-check"
+            icon="Check"
             :loading="markAllLoading"
             :disabled="unreadCount <= 0"
             @click="handleMarkAllRead"
@@ -124,7 +126,7 @@
         <el-table v-loading="drawerLoading" :data="drawerList" style="width: 100%;" @row-click="handleDrawerRowClick">
           <el-table-column type="index" :index="getDrawerRowIndex" label="序号" width="56" />
           <el-table-column :show-overflow-tooltip="true" prop="title" min-width="200" label="标题">
-            <template slot-scope="scope">
+            <template #default="scope">
               <div class="drawer-title-cell">
                 <span v-if="!scope.row.read" class="unread-dot" />
                 <span class="drawer-title-text" :class="{ 'is-unread': !scope.row.read }">
@@ -134,21 +136,21 @@
             </template>
           </el-table-column>
           <el-table-column prop="type" width="78" label="类型" align="center">
-            <template slot-scope="scope">
+            <template #default="scope">
               <el-tag :type="scope.row.type === 'ANNOUNCEMENT' ? 'primary' : 'info'" size="small" effect="plain">
                 {{ typeLabel(scope.row.type) }}
               </el-tag>
             </template>
           </el-table-column>
           <el-table-column prop="level" width="78" label="级别" align="center">
-            <template slot-scope="scope">
+            <template #default="scope">
               <el-tag :type="levelTagType(scope.row.level)" size="small" effect="plain">
                 {{ levelLabel(scope.row.level) }}
               </el-tag>
             </template>
           </el-table-column>
           <el-table-column prop="read" width="76" label="状态" align="center">
-            <template slot-scope="scope">
+            <template #default="scope">
               <el-tag :type="scope.row.read ? 'info' : 'warning'" size="small" effect="plain">
                 {{ scope.row.read ? '已读' : '未读' }}
               </el-tag>
@@ -173,7 +175,7 @@
 
     <!-- 消息详情弹窗（白名单清洗后富文本渲染） -->
     <el-dialog
-      :visible.sync="detailVisible"
+      v-model="detailVisible"
       :title="detailData ? detailData.title : '通知详情'"
       width="680px"
       append-to-body
@@ -193,15 +195,19 @@
           <div class="notice-detail-content notice-rich-content" v-html="sanitizeRichHtml(detailData.content)" />
         </template>
       </div>
-      <div slot="footer" class="dialog-footer">
-        <el-button type="primary" size="small" @click="detailVisible = false">关闭</el-button>
-      </div>
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button type="primary" size="small" @click="detailVisible = false">关闭</el-button>
+        </div>
+      </template>
     </el-dialog>
   </div>
 </template>
 
 <script>
-import { mapGetters } from 'vuex'
+import { h } from 'vue'
+import { useUserStore } from '@/store'
+import SvgIcon from '@/components/SvgIcon/index.vue'
 import { getToken } from '@/utils/auth'
 import { sanitizeRichHtml } from '@/utils/sanitizeHtml'
 import { getMyNoticeDetail, getMyNotices, getNoticeSocketTicket, getUnreadCount, markAllNoticeRead } from '@/api/system/notice'
@@ -241,7 +247,9 @@ export default {
     }
   },
   computed: {
-    ...mapGetters(['token']),
+    token() {
+      return useUserStore().token
+    },
     unreadDisplay() {
       return this.unreadCount > 99 ? '99+' : String(this.unreadCount)
     }
@@ -264,7 +272,7 @@ export default {
       this.connectWebSocket()
     }
   },
-  beforeDestroy() {
+  beforeUnmount() {
     this.destroyed = true
     if (this.bellShakeTimer) {
       clearTimeout(this.bellShakeTimer)
@@ -422,11 +430,11 @@ export default {
       })
     },
     resolveWsBaseUrl() {
-      const configured = process.env.VUE_APP_WS_API
+      const configured = import.meta.env.VUE_APP_WS_API || import.meta.env.VITE_APP_WS_API
       if (configured && configured !== '/' && /^wss?:\/\//i.test(configured)) {
         return configured.replace(/\/+$/, '')
       }
-      const api = new URL(process.env.VUE_APP_BASE_API || '/', window.location.origin)
+      const api = new URL(import.meta.env.VUE_APP_BASE_API || import.meta.env.VITE_APP_BASE_API || '/', window.location.origin)
       api.protocol = api.protocol === 'https:' ? 'wss:' : 'ws:'
       return (api.origin + api.pathname).replace(/\/+$/, '')
     },
@@ -563,19 +571,16 @@ export default {
           : (isImportant ? `重要${typeText}：` : `收到新${typeText}：`)
         const prefixToneClass = isUrgent ? 'is-urgent' : (isImportant ? 'is-important' : '')
         const titleText = data.title || payload.msg || '收到一条新消息'
-        const h = this.$createElement
         const vnode = h('div', { class: 'notice-push-bar' }, [
           h('div', { class: ['notice-push-icon', iconToneClass] }, [
-            h('svg-icon', {
-              props: {
-                iconClass: 'bell',
-                className: 'notice-push-icon-svg'
-              }
+            h(SvgIcon, {
+              iconClass: 'bell',
+              className: 'notice-push-icon-svg'
             })
           ]),
           h('div', {
             class: 'notice-push-text',
-            attrs: { title: `${prefixText}${titleText}` }
+            title: `${prefixText}${titleText}`
           }, [
             h('span', { class: ['notice-push-prefix', prefixToneClass] }, prefixText),
             h('span', { class: 'notice-push-title' }, titleText)
@@ -854,30 +859,30 @@ export default {
   color: #1f2937;
   word-break: break-word;
 
-  ::v-deep p {
+  :deep(p) {
     margin: 0 0 10px;
     &:last-child {
       margin-bottom: 0;
     }
   }
 
-  ::v-deep h1,
-  ::v-deep h2,
-  ::v-deep h3,
-  ::v-deep h4 {
+  :deep(h1),
+  :deep(h2),
+  :deep(h3),
+  :deep(h4) {
     margin: 14px 0 8px;
     font-weight: 600;
     color: #111827;
     line-height: 1.4;
   }
 
-  ::v-deep ul,
-  ::v-deep ol {
+  :deep(ul),
+  :deep(ol) {
     margin: 6px 0 10px;
     padding-left: 22px;
   }
 
-  ::v-deep blockquote {
+  :deep(blockquote) {
     margin: 10px 0;
     padding: 8px 14px;
     border-left: 3px solid var(--theme-color, #1677ff);
@@ -886,7 +891,7 @@ export default {
     border-radius: 0 6px 6px 0;
   }
 
-  ::v-deep pre {
+  :deep(pre) {
     margin: 10px 0;
     padding: 12px 14px;
     background: #f8fafc;
@@ -897,7 +902,7 @@ export default {
     font-size: 13px;
   }
 
-  ::v-deep code {
+  :deep(code) {
     padding: 2px 5px;
     background: #f1f5f9;
     border-radius: 4px;
@@ -905,31 +910,31 @@ export default {
     font-size: 12.5px;
   }
 
-  ::v-deep pre code {
+  :deep(pre code) {
     padding: 0;
     background: transparent;
   }
 
-  ::v-deep table {
+  :deep(table) {
     width: 100%;
     border-collapse: collapse;
     margin: 10px 0;
     font-size: 13px;
   }
 
-  ::v-deep th,
-  ::v-deep td {
+  :deep(th),
+  :deep(td) {
     border: 1px solid #e2e8f0;
     padding: 6px 10px;
     text-align: left;
   }
 
-  ::v-deep th {
+  :deep(th) {
     background: #f8fafc;
     font-weight: 600;
   }
 
-  ::v-deep img {
+  :deep(img) {
     max-width: 100%;
     height: auto;
     border-radius: 6px;
@@ -937,7 +942,7 @@ export default {
     margin: 4px 0;
   }
 
-  ::v-deep a {
+  :deep(a) {
     color: var(--theme-color, #1677ff);
     text-decoration: underline;
   }

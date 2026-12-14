@@ -1,41 +1,29 @@
 /**
-* 现代中后台主题配色与圆角规范
-**/
+ * 现代中后台主题配色与圆角规范（Element Plus CSS 变量覆写）
+ */
+:root {
+  --el-color-primary: #1677ff;
+  --el-color-success: #18a058;
+  --el-color-warning: #f0a020;
+  --el-color-danger: #f53f3f;
+  --el-color-info: #64748b;
 
-/* theme color */
-$--color-primary: #1677ff;
-$--color-success: #18a058;
-$--color-warning: #f0a020;
-$--color-danger: #f53f3f;
-$--color-info: #64748b;
+  --el-text-color-primary: #1f2937;
+  --el-text-color-regular: #374151;
+  --el-text-color-secondary: #6b7280;
+  --el-text-color-placeholder: #9ca3af;
 
-$--color-text-primary: #1f2937;
-$--color-text-regular: #374151;
-$--color-text-secondary: #6b7280;
-$--color-text-placeholder: #9ca3af;
+  --el-border-color: #dcdfe6;
+  --el-border-color-light: #e5e7eb;
+  --el-border-color-lighter: #ebeef5;
+  --el-border-color-extra-light: #f3f4f6;
 
-$--button-font-weight: 400;
+  --el-bg-color: #ffffff;
+  --el-bg-color-overlay: #ffffff;
+  --el-popover-bg-color: #ffffff;
 
-$--border-color-base: #dcdfe6;
-$--border-color-light: #e5e7eb;
-$--border-color-lighter: #ebeef5;
-$--border-color-extra-light: #f3f4f6;
+  --el-component-size-small: 32px;
 
-$--border-radius-base: 6px;
-$--border-radius-small: 4px;
-
-$--table-border: 1px solid #ebeef5;
-$--table-header-background-color: #f7f8fa;
-$--table-header-font-color: #374151;
-$--table-row-hover-background-color: #f5f9ff;
-
-/* icon font path, required */
-$--font-path: '~element-ui/lib/theme-chalk/fonts';
-
-@import "../../../node_modules/element-ui/packages/theme-chalk/src/index";
-
-// the :export directive is the magic sauce for webpack
-// https://www.bluematador.com/blog/how-to-share-variables-between-js-and-sass
-:export {
-  theme: $--color-primary;
+  --el-border-radius-base: 6px;
+  --el-border-radius-small: 4px;
 }

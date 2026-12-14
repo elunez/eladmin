@@ -1,6 +1,6 @@
 <template>
   <div style="display: inline-block;">
-    <el-dialog :visible.sync="dialog" :close-on-click-modal="false" :before-close="cancel" :title="title" append-to-body width="460px">
+    <el-dialog v-model="dialog" :close-on-click-modal="false" :before-close="cancel" :title="title" append-to-body width="460px">
       <el-form ref="form" :model="form" :rules="rules" size="small" label-width="84px">
         <el-form-item label="新邮箱" prop="email">
           <div class="email-code-row">
@@ -15,16 +15,18 @@
           <el-input v-model="form.pass" type="password" show-password autocomplete="current-password" placeholder="请输入当前登录密码" style="width: 100%;" />
         </el-form-item>
       </el-form>
-      <div slot="footer" class="dialog-footer">
-        <el-button type="text" @click="cancel">取消</el-button>
-        <el-button :loading="loading" type="primary" @click="doSubmit">确认</el-button>
-      </div>
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button link @click="cancel">取消</el-button>
+          <el-button :loading="loading" type="primary" @click="doSubmit">确认</el-button>
+        </div>
+      </template>
     </el-dialog>
   </div>
 </template>
 
 <script>
-import store from '@/store'
+import { useUserStore } from '@/store'
 import { validEmail } from '@/utils/validate'
 import { updateEmail } from '@/api/system/user'
 import { resetEmail } from '@/api/system/code'
@@ -70,7 +72,7 @@ export default {
       }
     }
   },
-  beforeDestroy() {
+  beforeUnmount() {
     this.clearTimer()
   },
   methods: {
@@ -87,8 +89,8 @@ export default {
       if (!this.$refs['form'] || this.codeLoading || this.isDisabled) {
         return
       }
-      this.$refs['form'].validateField('email', errMsg => {
-        if (errMsg) {
+      this.$refs['form'].validateField('email', valid => {
+        if (!valid) {
           return
         }
         this.codeLoading = true
@@ -131,7 +133,7 @@ export default {
               type: 'success',
               duration: 1500
             })
-            store.dispatch('GetInfo').then(() => {})
+            useUserStore().GetInfo().then(() => {})
           }).catch(() => {
             this.loading = false
           })
@@ -159,6 +161,7 @@ export default {
 
 <style scoped>
 .email-code-row {
+  width: 100%;
   display: flex;
   align-items: center;
   gap: 10px;

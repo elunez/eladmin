@@ -1,9 +1,8 @@
-import Vue from 'vue'
-import SvgIcon from '@/components/SvgIcon'// svg component
+import 'virtual:svg-icons-register'
+import SvgIcon from '@/components/SvgIcon/index.vue'
 
-// register globally
-Vue.component('svg-icon', SvgIcon)
-
-const req = require.context('./svg', false, /\.svg$/)
-const requireAll = requireContext => requireContext.keys().map(requireContext)
-requireAll(req)
+export default {
+  install(app) {
+    app.component('SvgIcon', SvgIcon)
+  }
+}

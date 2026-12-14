@@ -10,7 +10,7 @@
 </template>
 
 <script>
-import Yaml from '@/components/YamlEdit/index'
+import Yaml from '@/components/YamlEdit/index.vue'
 export default {
   name: 'YamlEdit',
   components: { Yaml },
@@ -196,7 +196,7 @@ export default {
   mounted() {
     window.addEventListener('resize', this.handleResize)
   },
-  beforeDestroy() {
+  beforeUnmount() {
     window.removeEventListener('resize', this.handleResize)
   },
   methods: {
@@ -208,5 +208,18 @@ export default {
 </script>
 
 <style scoped>
+.warn-content {
+  margin-top: 0;
+  margin-bottom: 12px;
+  font-size: 13.5px;
+  color: #475569;
+}
 
+.warn-content a {
+  color: var(--theme-color, #1677ff);
+}
+
+.warn-content a:hover {
+  text-decoration: underline;
+}
 </style>

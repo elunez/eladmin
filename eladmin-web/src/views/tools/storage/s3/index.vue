@@ -1,58 +1,64 @@
 <template>
-  <div class="app-container" style="padding: 8px;">
+  <div class="app-container" style="padding: 8px 0;">
     <!-- 工具栏 -->
     <div class="head-container">
       <div v-if="crud.props.searchToggle">
         <!-- 搜索 -->
-        <el-input v-model="query.blurry" clearable size="small" placeholder="输入名称、存储桶或上传人搜索" style="width: 240px;" class="filter-item" @keyup.enter.native="crud.toQuery" />
+        <el-input v-model="query.blurry" clearable size="small" placeholder="输入名称、存储桶或上传人搜索" style="width: 240px;" class="filter-item" @keyup.enter="crud.toQuery" />
         <date-range-picker v-model="query.createTime" class="date-item" />
         <rrOperation />
       </div>
       <crudOperation :permission="permission">
-        <template slot="left">
+        <template #left>
           <!-- 上传 -->
-          <el-button v-permission="['storage:add']" class="filter-item" size="small" type="primary" plain icon="el-icon-upload2" @click="dialog = true">上传</el-button>
+          <el-button v-permission="['storage:add']" class="filter-item" size="small" type="primary" plain icon="Upload" @click="dialog = true">上传</el-button>
         </template>
       </crudOperation>
       <!-- 文件上传 -->
-      <el-dialog :visible.sync="dialog" :close-on-click-modal="false" title="文件上传" append-to-body width="500px" @close="doSubmit">
+      <el-dialog v-model="dialog" :close-on-click-modal="false" title="文件上传" append-to-body width="500px" @close="doSubmit">
         <el-upload
+          v-model:file-list="fileList"
           :before-remove="handleBeforeRemove"
           :on-success="handleSuccess"
           :on-error="handleError"
-          :file-list="fileList"
           :headers="headers"
           :action="s3UploadApi"
           class="upload-demo"
           multiple
         >
           <el-button size="small" type="primary">点击上传</el-button>
-          <div slot="tip" style="display: block;" class="el-upload__tip">请勿上传违法文件，单文件大小受系统文件上传上限限制</div>
+          <template #tip>
+            <div style="display: block;" class="el-upload__tip">请勿上传违法文件，单文件大小受系统文件上传上限限制</div>
+          </template>
         </el-upload>
-        <div slot="footer" class="dialog-footer">
-          <el-button type="primary" @click="doSubmit">确认</el-button>
-        </div>
+        <template #footer>
+          <div class="dialog-footer">
+            <el-button type="primary" @click="doSubmit">确认</el-button>
+          </div>
+        </template>
       </el-dialog>
       <!-- 编辑文件 -->
-      <el-dialog append-to-body :close-on-click-modal="false" :before-close="crud.cancelCU" :visible.sync="crud.status.edit > 0" title="编辑文件" width="500px">
+      <el-dialog append-to-body :close-on-click-modal="false" :before-close="crud.cancelCU" :model-value="crud.status.edit > 0" title="编辑文件" width="500px">
         <el-form ref="form" :model="form" :rules="rules" size="small" label-width="68px">
           <el-form-item label="文件名" prop="name">
             <el-input v-model="form.name" placeholder="请输入文件名" clearable>
-              <template v-if="editSuffix" slot="append">.{{ editSuffix }}</template>
+              <template v-if="editSuffix" #append>.{{ editSuffix }}</template>
             </el-input>
           </el-form-item>
         </el-form>
-        <div slot="footer" class="dialog-footer">
-          <el-button type="text" @click="crud.cancelCU">取消</el-button>
-          <el-button :loading="crud.status.cu === 2" type="primary" @click="crud.submitCU">确认</el-button>
-        </div>
+        <template #footer>
+          <div class="dialog-footer">
+            <el-button link @click="crud.cancelCU">取消</el-button>
+            <el-button :loading="crud.status.cu === 2" type="primary" @click="crud.submitCU">确认</el-button>
+          </div>
+        </template>
       </el-dialog>
       <!--表格渲染-->
       <el-table ref="table" v-loading="crud.loading" :data="crud.data" style="width: 100%;" @selection-change="crud.selectionChangeHandler">
         <el-table-column type="selection" width="48" />
         <el-table-column type="index" :index="crud.getRowIndex" label="序号" width="70" />
         <el-table-column prop="name" :show-overflow-tooltip="true" min-width="220" label="文件名">
-          <template slot-scope="scope">
+          <template #default="scope">
             <span class="storage-file-link" @click="download(scope.row.id)">{{ formatFileName(scope.row) }}</span>
           </template>
         </el-table-column>
@@ -61,17 +67,18 @@
         <el-table-column :show-overflow-tooltip="true" prop="sizeText" min-width="110" label="文件大小" />
         <el-table-column :show-overflow-tooltip="true" prop="createBy" :formatter="row => row.createBy || '-'" min-width="110" label="上传人" />
         <el-table-column :show-overflow-tooltip="true" prop="createTime" width="180" label="上传时间" />
-        <el-table-column v-if="checkPer(['storage:list', 'storage:edit', 'storage:del'])" label="操作" width="180" align="center" fixed="right">
-          <template slot-scope="scope">
+        <el-table-column v-if="checkPer(['storage:list', 'storage:edit', 'storage:del'])" label="操作" width="208" align="center" fixed="right">
+          <template #default="scope">
             <udOperation :data="scope.row" :permission="permission" msg="确定删除这个文件吗？">
-              <el-button
-                slot="left"
-                v-permission="['storage:list']"
-                size="mini"
-                type="text"
-                icon="el-icon-download"
-                @click.stop="download(scope.row.id)"
-              >下载</el-button>
+              <template #left>
+                <el-button
+                  v-permission="['storage:list']"
+                  size="small"
+                  link
+                  icon="Download"
+                  @click.stop="download(scope.row.id)"
+                >下载</el-button>
+              </template>
             </udOperation>
           </template>
         </el-table-column>
@@ -84,7 +91,7 @@
 
 <script>
 import s3Storage from '@/api/tools/s3Storage'
-import { mapGetters } from 'vuex'
+import { useApiStore } from '@/store/modules/api'
 import { getToken } from '@/utils/auth'
 import CRUD, { presenter, header, form, crud } from '@crud/crud'
 import rrOperation from '@crud/RR.operation'
@@ -121,9 +128,9 @@ export default {
     }
   },
   computed: {
-    ...mapGetters([
-      's3UploadApi'
-    ])
+    s3UploadApi() {
+      return useApiStore().s3UploadApi
+    }
   },
   watch: {
     url(newVal, oldVal) {

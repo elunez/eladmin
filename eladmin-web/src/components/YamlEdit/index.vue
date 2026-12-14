@@ -5,9 +5,9 @@
 </template>
 
 <script>
+import { markRaw } from 'vue'
 import CodeMirror from 'codemirror'
 import 'codemirror/lib/codemirror.css'
-// 替换主题这里需修改名称
 import 'codemirror/theme/idea.css'
 import 'codemirror/mode/yaml/yaml'
 
@@ -16,28 +16,35 @@ import 'codemirror/mode/yaml/yaml'
  */
 export default {
   props: {
+    modelValue: {
+      type: String,
+      default: undefined
+    },
     value: {
       type: String,
-      required: true
+      default: ''
     },
     height: {
       type: String,
       required: true
     }
   },
+  emits: ['update:modelValue', 'changed'],
   data() {
     return {
       editor: null
     }
   },
+  computed: {
+    codeText() {
+      return this.modelValue !== undefined ? this.modelValue : this.value
+    }
+  },
   watch: {
-    value(value) {
-      if (!this.editor) {
-        return
-      }
-      const editorValue = this.editor.getValue()
-      if (value !== editorValue) {
-        this.editor.setValue(this.value)
+    codeText(val) {
+      if (!this.editor) return
+      if (val !== this.editor.getValue()) {
+        this.editor.setValue(val || '')
       }
     },
     height() {
@@ -47,21 +54,20 @@ export default {
     }
   },
   mounted() {
-    this.editor = CodeMirror.fromTextArea(this.$refs.textarea, {
+    this.editor = markRaw(CodeMirror.fromTextArea(this.$refs.textarea, {
       mode: 'text/x-yaml',
       lineNumbers: true,
       lint: true,
       lineWrapping: true,
       tabSize: 2,
       cursorHeight: 0.9,
-      // 替换主题这里需修改名称
       theme: 'idea'
-    })
+    }))
     this.editor.setSize('auto', this.height)
-    this.editor.setValue(this.value)
+    this.editor.setValue(this.codeText || '')
     this.editor.on('change', this.handleChange)
   },
-  beforeDestroy() {
+  beforeUnmount() {
     if (this.editor) {
       this.editor.off('change', this.handleChange)
       this.editor.toTextArea()
@@ -70,8 +76,9 @@ export default {
   },
   methods: {
     handleChange(cm) {
-      this.$emit('changed', cm.getValue())
-      this.$emit('input', cm.getValue())
+      const val = cm.getValue()
+      this.$emit('changed', val)
+      this.$emit('update:modelValue', val)
     },
     getValue() {
       return this.editor ? this.editor.getValue() : ''
@@ -84,8 +91,11 @@ export default {
   .json-editor {
     height: 100%;
     margin-bottom: 10px;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    overflow: hidden;
   }
-  .json-editor >>> .CodeMirror {
+  .json-editor :deep(.CodeMirror) {
     font-size: 13px;
     overflow-y: auto;
     font-weight: normal;

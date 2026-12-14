@@ -2,24 +2,25 @@
   <div class="app-container">
     <div class="head-container">
       <div v-if="crud.props.searchToggle">
-        <el-input v-model="query.username" clearable size="small" placeholder="输入用户名称查询" style="width: 200px;" class="filter-item" @keyup.enter.native="crud.toQuery" />
+        <el-input v-model="query.username" clearable size="small" placeholder="输入用户名称查询" style="width: 200px;" class="filter-item" @keyup.enter="crud.toQuery" />
         <rrOperation />
       </div>
       <crudOperation>
-        <el-button
-          slot="left"
-          v-permission="['online:del']"
-          class="filter-item"
-          type="danger"
-          plain
-          icon="el-icon-switch-button"
-          size="small"
-          :loading="delLoading"
-          :disabled="crud.selections.length === 0"
-          @click="doDelete(crud.selections)"
-        >
-          强退
-        </el-button>
+        <template #left>
+          <el-button
+            v-permission="['online:del']"
+            class="filter-item"
+            type="danger"
+            plain
+            icon="SwitchButton"
+            size="small"
+            :loading="delLoading"
+            :disabled="crud.selections.length === 0"
+            @click="doDelete(crud.selections)"
+          >
+            强退
+          </el-button>
+        </template>
       </crudOperation>
     </div>
     <!--表格渲染-->
@@ -35,22 +36,24 @@
       <el-table-column :show-overflow-tooltip="true" prop="browser" width="185" label="浏览器" />
       <el-table-column :show-overflow-tooltip="true" prop="loginTime" width="165" label="登录时间" />
       <el-table-column v-if="checkPer(['online:del'])" label="操作" width="80" align="center" fixed="right">
-        <template slot-scope="scope">
+        <template #default="scope">
           <el-popover
-            :ref="scope.$index"
+            :ref="el => setPopoverRef(scope.$index, el)"
             v-permission="['online:del']"
             placement="top"
             popper-class="confirm-popover"
           >
             <div class="confirm-popover-body">
-              <i class="el-icon-warning confirm-popover-icon" />
+              <el-icon class="confirm-popover-icon"><WarningFilled /></el-icon>
               <span class="confirm-popover-msg">确定强制退出该用户吗？</span>
             </div>
             <div class="confirm-popover-actions">
-              <el-button size="mini" @click="$refs[scope.$index].doClose()">取消</el-button>
-              <el-button :loading="delLoading" type="primary" size="mini" @click="delMethod(scope.row.sessionId, scope.$index)">确定</el-button>
+              <el-button size="small" @click="closePopover(scope.$index)">取消</el-button>
+              <el-button :loading="delLoading" type="primary" size="small" @click="delMethod(scope.row.sessionId, scope.$index)">确定</el-button>
             </div>
-            <el-button slot="reference" size="mini" type="text" icon="el-icon-switch-button" style="color: #f53f3f;">强退</el-button>
+            <template #reference>
+              <el-button size="small" link icon="SwitchButton" style="color: #f53f3f;">强退</el-button>
+            </template>
           </el-popover>
         </template>
       </el-table-column>
@@ -81,6 +84,7 @@ export default {
     }
   },
   created() {
+    this.popoverRefs = {}
     this.crud.msg.del = '强退成功！'
     this.crud.optShow = {
       add: false,
@@ -91,6 +95,20 @@ export default {
     }
   },
   methods: {
+    setPopoverRef(key, el) {
+      if (!this.popoverRefs) this.popoverRefs = {}
+      if (el) {
+        this.popoverRefs[key] = el
+      } else {
+        delete this.popoverRefs[key]
+      }
+    },
+    closePopover(key) {
+      const pop = this.popoverRefs && this.popoverRefs[key]
+      if (!pop) return
+      if (typeof pop.hide === 'function') pop.hide()
+      else if (typeof pop.doClose === 'function') pop.doClose()
+    },
     doDelete(datas) {
       this.$confirm(`确认强退选中的${datas.length}个用户?`, '提示', {
         confirmButtonText: '确定',
@@ -111,17 +129,13 @@ export default {
       this.delLoading = true
       del(ids).then(() => {
         this.delLoading = false
-        if (this.$refs[index]) {
-          this.$refs[index].doClose()
-        }
+        this.closePopover(index)
         this.crud.dleChangePage(1)
         this.crud.delSuccessNotify()
         this.crud.toQuery()
       }).catch(() => {
         this.delLoading = false
-        if (this.$refs[index]) {
-          this.$refs[index].doClose()
-        }
+        this.closePopover(index)
       })
     }
   }

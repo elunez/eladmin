@@ -1,4 +1,4 @@
-import echarts from 'echarts'
+import * as echarts from 'echarts'
 
 export const CHART_COLORS = [
   '#2563eb',

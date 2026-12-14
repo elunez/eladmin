@@ -3,18 +3,18 @@
     <!--工具栏-->
     <div class="head-container">
       <div v-if="crud.props.searchToggle">
-        <el-input v-model="query.name" clearable size="small" placeholder="请输入表名" style="width: 200px;" class="filter-item" @keyup.enter.native="crud.toQuery" />
+        <el-input v-model="query.name" clearable size="small" placeholder="请输入表名" style="width: 200px;" class="filter-item" @keyup.enter="crud.toQuery" />
         <rrOperation />
       </div>
       <crudOperation>
-        <template slot="right">
+        <template #right>
           <el-tooltip class="item" effect="dark" content="同步当前页选中表的字段" placement="top-start">
             <el-button
               class="filter-item"
               size="small"
               type="success"
               plain
-              icon="el-icon-refresh"
+              icon="Refresh"
               :loading="syncLoading"
               :disabled="!selectedTablesOnPage.length"
               @click="sync"
@@ -25,12 +25,12 @@
             size="small"
             type="warning"
             plain
-            icon="el-icon-download"
+            icon="Download"
             :loading="batchDownloadLoading"
             :disabled="!crud.selections.length"
             @click="toDownloadBatch"
           >批量下载<span v-if="crud.selections.length">（{{ crud.selections.length }}）</span></el-button>
-          <el-button v-if="crud.selections.length" type="text" size="small" @click="$refs.table.clearSelection()">清空选择</el-button>
+          <el-button v-if="crud.selections.length" link type="primary" size="small" @click="$refs.table.clearSelection()">清空选择</el-button>
         </template>
       </crudOperation>
     </div>
@@ -43,30 +43,31 @@
       <el-table-column :show-overflow-tooltip="true" prop="coding" min-width="155" label="字符编码集" />
       <el-table-column :show-overflow-tooltip="true" prop="remark" min-width="145" label="备注" />
       <el-table-column label="配置状态" width="110" align="center">
-        <template slot-scope="scope">
+        <template #default="scope">
           <el-tooltip v-if="scope.row.configured && scope.row.cover" content="已开启覆盖同名文件" placement="top">
-            <el-tag size="mini" type="warning" effect="plain">已配置(覆盖)</el-tag>
+            <el-tag size="small" type="warning" effect="plain">已配置(覆盖)</el-tag>
           </el-tooltip>
-          <el-tag v-else-if="scope.row.configured" size="mini" type="success" effect="plain">已配置</el-tag>
-          <el-tag v-else size="mini" type="info" effect="plain">默认</el-tag>
+          <el-tag v-else-if="scope.row.configured" size="small" type="success" effect="plain">已配置</el-tag>
+          <el-tag v-else size="small" type="info" effect="plain">默认</el-tag>
         </template>
       </el-table-column>
       <el-table-column :show-overflow-tooltip="true" prop="createTime" min-width="165" label="创建日期" />
       <el-table-column label="操作" width="196" align="center" fixed="right">
-        <template slot-scope="scope">
+        <template #default="scope">
           <div class="table-action-group">
-            <el-button size="mini" type="text">
+            <el-button size="small" link type="primary">
               <router-link :to="'/sys-tools/generator/preview/' + encodeURIComponent(scope.row.tableName)">
                 预览
               </router-link>
             </el-button>
             <el-button
-              size="mini"
-              type="text"
+              size="small"
+              link
+              type="primary"
               :loading="!!downloadLoadingMap[scope.row.tableName]"
               @click="toDownload(scope.row.tableName)"
             >下载</el-button>
-            <el-button size="mini" type="text">
+            <el-button size="small" link type="primary">
               <router-link :to="'/sys-tools/generator/config/' + encodeURIComponent(scope.row.tableName)">
                 配置
               </router-link>
@@ -77,13 +78,14 @@
               placement="top"
             >
               <span class="disabled-action-wrap">
-                <el-button type="text" size="mini" disabled>生成</el-button>
+                <el-button link type="primary" size="small" disabled>生成</el-button>
               </span>
             </el-tooltip>
             <el-button
               v-else
-              type="text"
-              size="mini"
+              link
+              type="primary"
+              size="small"
               :loading="!!genLoadingMap[scope.row.tableName]"
               @click="toGen(scope.row)"
             >生成</el-button>
@@ -151,7 +153,7 @@ export default {
         cancelButtonText: '取消',
         type: row.cover ? 'warning' : 'info'
       }).then(() => {
-        this.$set(this.genLoadingMap, tableName, true)
+        this.genLoadingMap[tableName] = true
         generate(tableName).then(() => {
           this.$notify({
             title: '生成成功',
@@ -161,18 +163,18 @@ export default {
         }).catch(() => {
           // 错误提示由响应拦截器处理
         }).finally(() => {
-          this.$set(this.genLoadingMap, tableName, false)
+          this.genLoadingMap[tableName] = false
         })
       }).catch(() => {})
     },
     toDownload(tableName) {
-      this.$set(this.downloadLoadingMap, tableName, true)
+      this.downloadLoadingMap[tableName] = true
       download(tableName).then(data => {
         downloadFile(data, tableName, 'zip')
       }).catch(() => {
         // 下载错误由响应拦截器提示
       }).finally(() => {
-        this.$set(this.downloadLoadingMap, tableName, false)
+        this.downloadLoadingMap[tableName] = false
       })
     },
     toDownloadBatch() {

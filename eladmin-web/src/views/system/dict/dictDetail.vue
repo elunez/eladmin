@@ -1,18 +1,20 @@
 <template>
   <div>
     <el-drawer
-      :visible.sync="drawerVisible"
+      v-model="drawerVisible"
       :with-header="true"
-      :wrapper-closable="true"
+      :close-on-click-modal="true"
       append-to-body
       size="760px"
-      custom-class="dict-detail-drawer"
+      class="dict-detail-drawer"
     >
-      <div slot="title" class="drawer-title-bar">
-        <span class="drawer-title-text">{{ dict ? (dict.description || dict.name) : '字典项管理' }}</span>
-        <span v-if="dict && dict.name" class="drawer-code-pill">{{ dict.name }}</span>
-        <span class="drawer-count-text">共 {{ crud.page.total }} 项</span>
-      </div>
+      <template #header>
+        <div class="drawer-title-bar">
+          <span class="drawer-title-text">{{ dict ? (dict.description || dict.name) : '字典项管理' }}</span>
+          <span v-if="dict && dict.name" class="drawer-code-pill">{{ dict.name }}</span>
+          <span class="drawer-count-text">共 {{ crud.page.total }} 项</span>
+        </div>
+      </template>
 
       <div class="drawer-body">
         <!--工具栏-->
@@ -24,7 +26,7 @@
               size="small"
               placeholder="输入字典标签搜索"
               style="width: 200px;"
-              @keyup.enter.native="crud.toQuery"
+              @keyup.enter="crud.toQuery"
             />
             <el-select
               v-model="query.enabled"
@@ -37,15 +39,15 @@
               <el-option label="启用" :value="true" />
               <el-option label="停用" :value="false" />
             </el-select>
-            <el-button size="small" type="primary" icon="el-icon-search" @click="crud.toQuery">搜索</el-button>
-            <el-button size="small" icon="el-icon-refresh-left" @click="resetDrawerQuery">重置</el-button>
+            <el-button size="small" type="primary" icon="Search" @click="crud.toQuery">搜索</el-button>
+            <el-button size="small" icon="RefreshLeft" @click="resetDrawerQuery">重置</el-button>
           </div>
           <el-button
             v-permission="permission.add"
             size="small"
             type="primary"
             plain
-            icon="el-icon-plus"
+            icon="Plus"
             @click="crud.toAdd()"
           >新增字典项</el-button>
         </div>
@@ -59,7 +61,7 @@
         >
           <el-table-column type="index" :index="crud.getRowIndex" label="序号" width="72" />
           <el-table-column :show-overflow-tooltip="true" prop="label" min-width="150" label="字典标签">
-            <template slot-scope="scope">
+            <template #default="scope">
               <el-tag
                 v-if="scope.row.tagType"
                 size="small"
@@ -70,20 +72,20 @@
             </template>
           </el-table-column>
           <el-table-column :show-overflow-tooltip="true" prop="value" min-width="160" label="字典值">
-            <template slot-scope="scope">
+            <template #default="scope">
               <span class="dict-value-code">{{ scope.row.value }}</span>
             </template>
           </el-table-column>
           <el-table-column prop="dictSort" width="70" align="center" label="排序" />
           <el-table-column prop="enabled" width="90" align="center" label="状态">
-            <template slot-scope="scope">
+            <template #default="scope">
               <el-switch
                 v-if="checkPer(['dict:edit'])"
-                :value="scope.row.enabled !== false"
+                :model-value="scope.row.enabled !== false"
                 :disabled="statusLoadingId === scope.row.id"
                 @change="val => handleToggleEnabled(scope.row, val)"
               />
-              <el-tag v-else size="mini" :type="scope.row.enabled === false ? 'info' : 'success'">
+              <el-tag v-else size="small" :type="scope.row.enabled === false ? 'info' : 'success'">
                 {{ scope.row.enabled === false ? '停用' : '启用' }}
               </el-tag>
             </template>
@@ -95,7 +97,7 @@
             align="center"
             fixed="right"
           >
-            <template slot-scope="scope">
+            <template #default="scope">
               <udOperation
                 :data="scope.row"
                 :permission="permission"
@@ -114,7 +116,7 @@
       append-to-body
       :close-on-click-modal="false"
       :before-close="crud.cancelCU"
-      :visible="crud.status.cu > 0"
+      :model-value="crud.status.cu > 0"
       :title="crud.status.title"
       width="500px"
     >
@@ -134,7 +136,7 @@
               :value="item.value"
             >
               <div class="tag-option-row">
-                <el-tag size="mini" :type="resolveTagType(item.value)">{{ item.label }}</el-tag>
+                <el-tag size="small" :type="resolveTagType(item.value)">{{ item.label }}</el-tag>
                 <span class="tag-option-code">{{ item.value }}</span>
               </div>
             </el-option>
@@ -149,17 +151,19 @@
           <el-col :span="12">
             <el-form-item label="状态" prop="enabled" label-width="56px" style="margin-bottom: 0;">
               <el-radio-group v-model="form.enabled">
-                <el-radio :label="true">启用</el-radio>
-                <el-radio :label="false">停用</el-radio>
+                <el-radio :value="true">启用</el-radio>
+                <el-radio :value="false">停用</el-radio>
               </el-radio-group>
             </el-form-item>
           </el-col>
         </el-row>
       </el-form>
-      <div slot="footer" class="dialog-footer">
-        <el-button type="text" @click="crud.cancelCU">取消</el-button>
-        <el-button :loading="crud.status.cu === 2" type="primary" @click="crud.submitCU">确认</el-button>
-      </div>
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button link @click="crud.cancelCU">取消</el-button>
+          <el-button :loading="crud.status.cu === 2" type="primary" @click="crud.submitCU">确认</el-button>
+        </div>
+      </template>
     </el-dialog>
   </div>
 </template>
@@ -229,6 +233,7 @@ export default {
       })
     }
   },
+  emits: ['update:visible', 'changed'],
   data() {
     return {
       dictId: null,
@@ -293,7 +298,7 @@ export default {
       this.crud.toQuery()
     },
     resolveTagType(tagType) {
-      return tagType === 'primary' ? '' : (tagType || '')
+      return tagType || 'primary'
     },
     getNextSort() {
       const rows = Array.isArray(this.crud.data) ? this.crud.data : []
@@ -355,8 +360,8 @@ export default {
 }
 </script>
 
-<style rel="stylesheet/scss" lang="scss" scoped>
-::v-deep .el-input-number .el-input__inner {
+<style lang="scss" scoped>
+:deep(.el-input-number .el-input__inner) {
   text-align: left;
 }
 

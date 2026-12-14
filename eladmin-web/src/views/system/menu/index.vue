@@ -4,7 +4,7 @@
     <div class="head-container">
       <div v-if="crud.props.searchToggle">
         <!-- 搜索 -->
-        <el-input v-model="query.blurry" clearable size="small" placeholder="输入标题、权限标识或组件路径搜索" style="width: 240px;" class="filter-item" @keyup.enter.native="crud.toQuery" />
+        <el-input v-model="query.blurry" clearable size="small" placeholder="输入标题、权限标识或组件路径搜索" style="width: 260px;" class="filter-item" @keyup.enter="crud.toQuery" />
         <el-select v-model="query.type" clearable size="small" placeholder="类型" style="width: 105px;" class="filter-item" @change="crud.toQuery">
           <el-option :value="0" label="目录" />
           <el-option :value="1" label="菜单" />
@@ -22,26 +22,27 @@
         style="margin-bottom: 10px;"
       />
       <crudOperation :permission="isAdmin ? permission : readonlyPermission">
-        <el-button
-          slot="right"
-          class="filter-item"
-          size="small"
-          plain
-          icon="el-icon-sort"
-          @click="toggleExpandAll"
-        >{{ isExpandAll ? '折叠全部' : '展开全部' }}</el-button>
+        <template #right>
+          <el-button
+            class="filter-item"
+            size="small"
+            plain
+            icon="Sort"
+            @click="toggleExpandAll"
+          >{{ isExpandAll ? '折叠全部' : '展开全部' }}</el-button>
+        </template>
       </crudOperation>
     </div>
     <!--表单渲染-->
-    <el-dialog append-to-body :close-on-click-modal="false" :before-close="crud.cancelCU" :visible.sync="crud.status.cu > 0" :title="crud.status.title" width="600px">
+    <el-dialog append-to-body :close-on-click-modal="false" :before-close="crud.cancelCU" :model-value="crud.status.cu > 0" :title="crud.status.title" width="600px">
       <el-form ref="form" :model="form" :rules="rules" size="small" label-width="80px">
         <el-row :gutter="16" style="display: flex; flex-wrap: wrap;">
           <el-col :span="24">
             <el-form-item label="菜单类型" prop="type">
-              <el-radio-group v-model="form.type" size="mini" @change="handleTypeOrFrameChange">
-                <el-radio-button :label="0">目录</el-radio-button>
-                <el-radio-button :label="1">菜单</el-radio-button>
-                <el-radio-button :label="2">按钮</el-radio-button>
+              <el-radio-group v-model="form.type" size="small" @change="handleTypeOrFrameChange">
+                <el-radio-button :value="0">目录</el-radio-button>
+                <el-radio-button :value="1">菜单</el-radio-button>
+                <el-radio-button :value="2">按钮</el-radio-button>
               </el-radio-group>
             </el-form-item>
           </el-col>
@@ -49,46 +50,46 @@
             <el-form-item label="菜单图标" prop="icon">
               <el-popover
                 placement="bottom-start"
-                width="480"
+                :width="480"
                 trigger="click"
                 @show="$refs['iconSelect'].reset()"
               >
                 <IconSelect ref="iconSelect" @selected="selected" />
-                <el-input slot="reference" v-model="form.icon" style="width: 100%;" placeholder="点击选择图标" readonly>
-                  <svg-icon v-if="form.icon" slot="prefix" :icon-class="form.icon" class="el-input__icon" style="height: 32px;width: 16px;" />
-                  <i v-else slot="prefix" class="el-icon-search el-input__icon" />
-                  <i
-                    v-if="form.icon"
-                    slot="suffix"
-                    class="el-icon-circle-close el-input__icon menu-icon-clear"
-                    title="清空图标"
-                    @click.stop="form.icon = ''"
-                  />
-                </el-input>
+                <template #reference>
+                  <el-input v-model="form.icon" style="width: 100%;" placeholder="点击选择图标" readonly>
+                    <template #prefix>
+                      <svg-icon v-if="form.icon" :icon-class="form.icon" class="el-input__icon" style="height: 32px;width: 16px;" />
+                      <el-icon v-else class="el-input__icon"><Search /></el-icon>
+                    </template>
+                    <template v-if="form.icon" #suffix>
+                      <el-icon class="el-input__icon menu-icon-clear" title="清空图标" @click.stop="form.icon = ''"><CircleClose /></el-icon>
+                    </template>
+                  </el-input>
+                </template>
               </el-popover>
             </el-form-item>
           </el-col>
           <el-col v-if="form.type !== 2" :span="12">
             <el-form-item label="外链菜单" prop="iFrame">
-              <el-radio-group v-model="form.iFrame" size="mini" @change="handleTypeOrFrameChange">
-                <el-radio-button :label="true">是</el-radio-button>
-                <el-radio-button :label="false">否</el-radio-button>
+              <el-radio-group v-model="form.iFrame" size="small" @change="handleTypeOrFrameChange">
+                <el-radio-button :value="true">是</el-radio-button>
+                <el-radio-button :value="false">否</el-radio-button>
               </el-radio-group>
             </el-form-item>
           </el-col>
           <el-col v-if="form.type !== 2" :span="12">
             <el-form-item label="菜单可见" prop="hidden">
-              <el-radio-group v-model="form.hidden" size="mini">
-                <el-radio-button :label="false">是</el-radio-button>
-                <el-radio-button :label="true">否</el-radio-button>
+              <el-radio-group v-model="form.hidden" size="small">
+                <el-radio-button :value="false">是</el-radio-button>
+                <el-radio-button :value="true">否</el-radio-button>
               </el-radio-group>
             </el-form-item>
           </el-col>
           <el-col v-if="form.type === 1 && !form.iFrame" :span="12">
             <el-form-item label="菜单缓存" prop="cache">
-              <el-radio-group v-model="form.cache" size="mini">
-                <el-radio-button :label="true">是</el-radio-button>
-                <el-radio-button :label="false">否</el-radio-button>
+              <el-radio-group v-model="form.cache" size="small">
+                <el-radio-button :value="true">是</el-radio-button>
+                <el-radio-button :value="false">否</el-radio-button>
               </el-radio-group>
             </el-form-item>
           </el-col>
@@ -129,10 +130,13 @@
           </el-col>
           <el-col :span="form.type === 2 ? 12 : 24">
             <el-form-item label="上级类目" prop="pid" style="margin-bottom: 0;">
-              <treeselect
+              <el-tree-select
                 v-model="form.pid"
-                :options="superiorOptions"
-                :default-expand-level="1"
+                :data="superiorOptions"
+                :props="{ value: 'id', label: 'label', children: 'children' }"
+                node-key="id"
+                :default-expanded-keys="[0]"
+                check-strictly
                 :clearable="false"
                 style="width: 100%;"
                 placeholder="选择上级类目"
@@ -141,10 +145,12 @@
           </el-col>
         </el-row>
       </el-form>
-      <div slot="footer" class="dialog-footer">
-        <el-button type="text" @click="crud.cancelCU">取消</el-button>
-        <el-button :loading="crud.status.cu === 2" type="primary" @click="crud.submitCU">确认</el-button>
-      </div>
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button link @click="crud.cancelCU">取消</el-button>
+          <el-button :loading="crud.status.cu === 2" type="primary" @click="crud.submitCU">确认</el-button>
+        </div>
+      </template>
     </el-dialog>
     <!--表格渲染-->
     <el-table
@@ -161,63 +167,64 @@
       <el-table-column :selectable="() => isAdmin" type="selection" width="48" />
       <el-table-column :show-overflow-tooltip="true" label="菜单标题" min-width="180" prop="title" />
       <el-table-column prop="type" label="类型" width="76" align="center">
-        <template slot-scope="scope">
-          <el-tag size="mini" :type="getMenuTypeTag(scope.row.type)">
+        <template #default="scope">
+          <el-tag size="small" :type="getMenuTypeTag(scope.row.type)">
             {{ getMenuTypeLabel(scope.row.type) }}
           </el-tag>
         </template>
       </el-table-column>
       <el-table-column prop="icon" label="图标" align="center" width="64">
-        <template slot-scope="scope">
+        <template #default="scope">
           <svg-icon v-if="scope.row.type !== 2 && scope.row.icon" :icon-class="scope.row.icon" />
           <span v-else>-</span>
         </template>
       </el-table-column>
       <el-table-column prop="menuSort" width="66" align="center" label="排序">
-        <template slot-scope="scope">
+        <template #default="scope">
           {{ scope.row.menuSort }}
         </template>
       </el-table-column>
       <el-table-column :show-overflow-tooltip="true" prop="permission" min-width="130" label="权限标识">
-        <template slot-scope="scope">
+        <template #default="scope">
           {{ scope.row.permission || '-' }}
         </template>
       </el-table-column>
       <el-table-column :show-overflow-tooltip="true" prop="component" min-width="160" label="组件路径">
-        <template slot-scope="scope">
+        <template #default="scope">
           {{ scope.row.type === 1 && scope.row.component ? scope.row.component : '-' }}
         </template>
       </el-table-column>
       <el-table-column prop="iFrame" align="center" label="外链" width="68">
-        <template slot-scope="scope">
+        <template #default="scope">
           <span v-if="scope.row.type === 2">-</span>
           <span v-else>{{ scope.row.iFrame ? '是' : '否' }}</span>
         </template>
       </el-table-column>
       <el-table-column prop="cache" align="center" label="缓存" width="68">
-        <template slot-scope="scope">
+        <template #default="scope">
           <span v-if="scope.row.type !== 1 || scope.row.iFrame">-</span>
           <span v-else>{{ scope.row.cache ? '是' : '否' }}</span>
         </template>
       </el-table-column>
       <el-table-column prop="hidden" align="center" label="可见" width="72">
-        <template slot-scope="scope">
+        <template #default="scope">
           <span v-if="scope.row.type === 2">-</span>
-          <el-tag v-else size="mini" :type="scope.row.hidden ? 'info' : 'success'">
+          <el-tag v-else size="small" :type="scope.row.hidden ? 'info' : 'success'">
             {{ scope.row.hidden ? '隐藏' : '显示' }}
           </el-tag>
         </template>
       </el-table-column>
       <el-table-column :show-overflow-tooltip="true" prop="createTime" label="创建日期" width="165" />
       <el-table-column v-if="isAdmin && checkPer(['menu:add','menu:edit','menu:del'])" label="操作" width="216" align="center" fixed="right">
-        <template slot-scope="scope">
+        <template #default="scope">
           <div class="menu-row-actions">
             <el-button
               v-if="scope.row.type !== 2"
               v-permission="permission.add"
-              size="mini"
-              type="text"
-              icon="el-icon-plus"
+              size="small"
+              link
+              type="primary"
+              icon="Plus"
               class="menu-add-child-btn"
               @click.stop="handleAddChild(scope.row)"
             >新增下级</el-button>
@@ -235,21 +242,19 @@
 
 <script>
 import crudMenu from '@/api/system/menu'
-import IconSelect from '@/components/IconSelect'
-import Treeselect from '@riophae/vue-treeselect'
-import '@riophae/vue-treeselect/dist/vue-treeselect.css'
+import IconSelect from '@/components/IconSelect/index.vue'
 import CRUD, { presenter, header, form, crud } from '@crud/crud'
-import rrOperation from '@crud/RR.operation'
-import crudOperation from '@crud/CRUD.operation'
-import udOperation from '@crud/UD.operation'
-import DateRangePicker from '@/components/DateRangePicker'
-import { mapGetters } from 'vuex'
+import rrOperation from '@crud/RR.operation.vue'
+import crudOperation from '@crud/CRUD.operation.vue'
+import udOperation from '@crud/UD.operation.vue'
+import DateRangePicker from '@/components/DateRangePicker/index.vue'
+import { useUserStore } from '@/store'
 
 // crud交由presenter持有
 const defaultForm = { id: null, title: null, menuSort: 999, path: null, component: null, componentName: null, iFrame: false, roles: [], pid: 0, icon: null, cache: false, hidden: false, type: 0, permission: null }
 export default {
   name: 'Menu',
-  components: { Treeselect, IconSelect, crudOperation, rrOperation, udOperation, DateRangePicker },
+  components: { IconSelect, crudOperation, rrOperation, udOperation, DateRangePicker },
   cruds() {
     return CRUD({
       title: '菜单',
@@ -324,7 +329,9 @@ export default {
     }
   },
   computed: {
-    ...mapGetters(['user']),
+    user() {
+      return useUserStore().user
+    },
     isAdmin() {
       return Boolean(this.user && this.user.isAdmin) || this.checkRole(['super_admin'])
     },
@@ -383,7 +390,7 @@ export default {
     },
     getMenuTypeTag(type) {
       if (type === 0) {
-        return ''
+        return 'primary'
       }
       if (type === 1) {
         return 'success'
@@ -409,6 +416,7 @@ export default {
       return []
     },
     handleExpandChange(row, expanded) {
+      this.crud.expandChangeHandler(row, expanded)
       if (this.isSyncingExpand || !row || row.id == null) {
         return
       }
@@ -587,8 +595,8 @@ export default {
 }
 </script>
 
-<style rel="stylesheet/scss" lang="scss" scoped>
- ::v-deep .el-input-number .el-input__inner {
+<style lang="scss" scoped>
+ :deep(.el-input-number .el-input__inner) {
     text-align: left;
   }
 

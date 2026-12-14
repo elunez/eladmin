@@ -1,12 +1,13 @@
 /**
  * 自定义角色编码指令 v-role，按当前用户持有的角色编码决定是否移除 DOM 节点（超级管理员默认放行）
  */
-import store from '@/store'
+import { useUserStore } from '@/store'
 
 export default {
-  inserted(el, binding) {
+  mounted(el, binding) {
     const { value } = binding
-    const roles = (store.getters && store.getters.roles) || []
+    const userStore = useUserStore()
+    const roles = userStore.roles || []
     if (roles.includes('super_admin')) {
       return
     }

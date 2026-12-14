@@ -10,7 +10,7 @@
           placeholder="输入字典编码或名称搜索"
           style="width: 220px;"
           class="filter-item"
-          @keyup.enter.native="crud.toQuery"
+          @keyup.enter="crud.toQuery"
         />
         <rrOperation />
       </div>
@@ -22,7 +22,7 @@
       append-to-body
       :close-on-click-modal="false"
       :before-close="crud.cancelCU"
-      :visible="crud.status.cu > 0"
+      :model-value="crud.status.cu > 0"
       :title="crud.status.title"
       width="500px"
     >
@@ -35,10 +35,12 @@
           <el-input v-model.trim="form.description" placeholder="例如：用户状态" />
         </el-form-item>
       </el-form>
-      <div slot="footer" class="dialog-footer">
-        <el-button type="text" @click="crud.cancelCU">取消</el-button>
-        <el-button :loading="crud.status.cu === 2" type="primary" @click="crud.submitCU">确认</el-button>
-      </div>
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button link @click="crud.cancelCU">取消</el-button>
+          <el-button :loading="crud.status.cu === 2" type="primary" @click="crud.submitCU">确认</el-button>
+        </div>
+      </template>
     </el-dialog>
 
     <!--全宽字典列表-->
@@ -52,19 +54,19 @@
       <el-table-column type="selection" width="48" />
       <el-table-column type="index" :index="crud.getRowIndex" label="序号" width="72" />
       <el-table-column :show-overflow-tooltip="true" prop="name" min-width="180" label="字典编码">
-        <template slot-scope="scope">
+        <template #default="scope">
           <span class="dict-code-link" @click="openDetailDrawer(scope.row)">
             {{ scope.row.name }}
           </span>
         </template>
       </el-table-column>
       <el-table-column :show-overflow-tooltip="true" prop="description" min-width="160" label="字典名称">
-        <template slot-scope="scope">
+        <template #default="scope">
           {{ scope.row.description || '-' }}
         </template>
       </el-table-column>
       <el-table-column min-width="110" label="字典项">
-        <template slot-scope="scope">
+        <template #default="scope">
           <span
             :class="getDetailCount(scope.row) > 0 ? 'dict-count-link' : 'dict-count-empty'"
             @click="openDetailDrawer(scope.row)"
@@ -81,12 +83,13 @@
         align="center"
         fixed="right"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <div class="dict-row-actions">
             <el-button
-              size="mini"
-              type="text"
-              icon="el-icon-collection-tag"
+              size="small"
+              link
+              type="primary"
+              icon="CollectionTag"
               class="dict-action-btn"
               @click.stop="openDetailDrawer(scope.row)"
             >字典项</el-button>
@@ -104,7 +107,7 @@
 
     <!--字典项管理抽屉-->
     <dictDetail
-      :visible.sync="detailDrawerVisible"
+      v-model:visible="detailDrawerVisible"
       :dict="activeDict"
       :permission="permission"
       @changed="handleDetailChanged"

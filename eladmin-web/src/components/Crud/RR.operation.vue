@@ -1,8 +1,8 @@
 <!--搜索与重置-->
 <template>
   <span class="rr-opts">
-    <el-button class="filter-item" size="small" type="primary" icon="el-icon-search" @click="crud.toQuery">搜索</el-button>
-    <el-button v-if="crud.optShow.reset" class="filter-item" size="small" icon="el-icon-refresh" @click="crud.resetQuery()">重置</el-button>
+    <el-button class="filter-item" size="small" type="primary" icon="Search" @click="crud.toQuery">搜索</el-button>
+    <el-button v-if="crud.optShow.reset" class="filter-item" size="small" icon="Refresh" @click="crud.resetQuery()">重置</el-button>
   </span>
 </template>
 <script>

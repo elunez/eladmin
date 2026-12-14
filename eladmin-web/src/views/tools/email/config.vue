@@ -28,9 +28,9 @@
     </el-form-item>
     <el-form-item label="加密方式" prop="securityType">
       <el-radio-group v-model="form.securityType" @change="handleSecurityChange">
-        <el-radio-button label="SSL">SSL（常用 465）</el-radio-button>
-        <el-radio-button label="STARTTLS">STARTTLS（常用 587）</el-radio-button>
-        <el-radio-button label="NONE">不加密（常用 25）</el-radio-button>
+        <el-radio-button value="SSL">SSL（常用 465）</el-radio-button>
+        <el-radio-button value="STARTTLS">STARTTLS（常用 587）</el-radio-button>
+        <el-radio-button value="NONE">不加密（常用 25）</el-radio-button>
       </el-radio-group>
     </el-form-item>
     <el-form-item label="SMTP 端口" prop="port">

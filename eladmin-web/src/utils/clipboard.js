@@ -1,22 +1,16 @@
-import Vue from 'vue'
+import { ElMessage } from 'element-plus'
 import Clipboard from 'clipboard'
 
-/**
- * 剪贴板复制成功提示
- */
 function clipboardSuccess() {
-  Vue.prototype.$message({
+  ElMessage({
     message: '复制成功',
     type: 'success',
     duration: 1500
   })
 }
 
-/**
- * 剪贴板复制失败提示
- */
 function clipboardError() {
-  Vue.prototype.$message({
+  ElMessage({
     message: '复制失败',
     type: 'error'
   })

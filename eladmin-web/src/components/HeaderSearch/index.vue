@@ -1,5 +1,5 @@
 <template>
-  <div :class="{'show':show}" class="header-search">
+  <div :class="{ show }" class="header-search">
     <svg-icon class-name="search-icon" icon-class="search" @click.stop="click" />
     <el-select
       ref="headerSearchSelect"
@@ -18,10 +18,9 @@
 </template>
 
 <script>
-// fuse is a lightweight fuzzy-search module
-// make search results more in line with expectations
 import Fuse from 'fuse.js'
-import path from 'path'
+import { usePermissionStore } from '@/store'
+import { resolveRoutePath } from '@/utils/path'
 
 export default {
   name: 'HeaderSearch',
@@ -36,7 +35,7 @@ export default {
   },
   computed: {
     routes() {
-      return this.$store.state.permission.routers
+      return usePermissionStore().routers
     }
   },
   watch: {
@@ -57,7 +56,7 @@ export default {
   mounted() {
     this.searchPool = this.generateRoutes(this.routes)
   },
-  beforeDestroy() {
+  beforeUnmount() {
     document.body.removeEventListener('click', this.close)
   },
   methods: {
@@ -73,8 +72,8 @@ export default {
       this.show = false
     },
     change(val) {
+      if (!val || !val.path) return
       if (this.ishttp(val.path)) {
-        // http(s):// 路径新窗口打开
         window.open(val.path, '_blank')
       } else {
         this.$router.push(val.path)
@@ -102,17 +101,14 @@ export default {
         }]
       })
     },
-    // Filter out the routes that can be displayed in the sidebar
-    // And generate the internationalized title
     generateRoutes(routes, basePath = '/', prefixTitle = []) {
       let res = []
 
       for (const router of routes) {
-        // skip hidden router
         if (router.hidden) { continue }
 
         const data = {
-          path: !this.ishttp(router.path) ? path.resolve(basePath, router.path) : router.path,
+          path: !this.ishttp(router.path) ? resolveRoutePath(basePath, router.path) : router.path,
           title: [...prefixTitle]
         }
 
@@ -120,13 +116,10 @@ export default {
           data.title = [...data.title, router.meta.title]
 
           if (router.redirect !== 'noRedirect') {
-            // only push the routes with title
-            // special case: need to exclude parent router without redirect
             res.push(data)
           }
         }
 
-        // recursive child routes
         if (router.children) {
           const tempRoutes = this.generateRoutes(router.children, data.path, data.title)
           if (tempRoutes.length >= 1) {
@@ -154,6 +147,7 @@ export default {
 .header-search {
   display: inline-flex;
   align-items: center;
+  justify-content: flex-start;
   font-size: 0 !important;
 
   .search-icon {
@@ -173,14 +167,15 @@ export default {
     display: inline-block;
     vertical-align: middle;
 
-   ::v-deep .el-input__inner {
+    :deep(.el-select__wrapper) {
+      width: 100%;
       border-radius: 0;
       border: 0;
       padding-left: 0;
       padding-right: 0;
       box-shadow: none !important;
       border-bottom: 1px solid #d9d9d9;
-      vertical-align: middle;
+      background: transparent;
     }
   }
 

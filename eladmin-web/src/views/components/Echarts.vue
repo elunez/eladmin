@@ -5,14 +5,14 @@
         <div class="header-main">
           <h2 class="gallery-title">图表库示例</h2>
           <p class="gallery-desc">
-            基于 <code>BaseChart</code> 与 <code>chartTheme</code> 封装，兼容 ECharts 4 并支持窗口缩放与侧边栏折叠自适应。
+            基于 <code>BaseChart</code> 与 <code>chartTheme</code> 封装，升级至 ECharts 5 并支持窗口缩放与侧边栏折叠自适应。
           </p>
         </div>
         <el-button
           size="small"
           type="primary"
           plain
-          icon="el-icon-refresh"
+          icon="Refresh"
           @click="refreshMockData"
         >
           刷新示例数据
@@ -45,7 +45,7 @@
 </template>
 
 <script>
-import BaseChart from '@/components/Echarts/BaseChart'
+import BaseChart from '@/components/Echarts/BaseChart.vue'
 import {
   PALETTE,
   CHART_COLORS,
@@ -202,7 +202,7 @@ export default {
             type: 'bar',
             barMaxWidth: 22,
             itemStyle: {
-              barBorderRadius: [4, 4, 0, 0]
+              borderRadius: [4, 4, 0, 0]
             },
             data: this.mock.quarterRevenue
           },
@@ -211,7 +211,7 @@ export default {
             type: 'bar',
             barMaxWidth: 22,
             itemStyle: {
-              barBorderRadius: [4, 4, 0, 0]
+              borderRadius: [4, 4, 0, 0]
             },
             data: this.mock.quarterCost
           }
@@ -305,7 +305,7 @@ export default {
             type: 'bar',
             barWidth: 14,
             itemStyle: {
-              barBorderRadius: [0, 4, 4, 0],
+              borderRadius: [0, 4, 4, 0],
               color: createHorizontalGradient(PALETTE.primary, PALETTE.sky)
             },
             label: {
@@ -381,7 +381,7 @@ export default {
             type: 'bar',
             barMaxWidth: 20,
             itemStyle: {
-              barBorderRadius: [4, 4, 0, 0]
+              borderRadius: [4, 4, 0, 0]
             },
             data: this.mock.requestCounts
           },

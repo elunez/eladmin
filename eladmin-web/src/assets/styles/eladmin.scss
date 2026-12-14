@@ -4,10 +4,12 @@
     display: inline-block;
     vertical-align: middle;
     margin: 0 8px 10px 0;
-    input {
-      height: 32px;
-      line-height: 32px;
-    }
+  }
+  .el-input.filter-item,
+  .el-date-editor.filter-item,
+  .el-button.filter-item {
+    display: inline-flex;
+    vertical-align: middle;
   }
   .el-form-item-label {
     margin: 0 6px 10px 0;
@@ -23,11 +25,11 @@
   .el-button + .el-button {
     margin-left: 0 !important;
   }
-  .el-select__caret.el-input__icon.el-icon-arrow-up {
+  .el-select__caret {
     line-height: 32px;
   }
   .date-item {
-    display: inline-block;
+    display: inline-flex !important;
     vertical-align: middle;
     margin: 0 8px 10px 0;
     height: 32px !important;

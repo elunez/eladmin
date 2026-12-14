@@ -1,5 +1,5 @@
 <template>
-  <div class="sidebar-logo-container" :class="[{'collapse': collapse}, sideTheme]">
+  <div class="sidebar-logo-container" :class="[{ collapse }, sideTheme]">
     <transition name="sidebarLogoFade">
       <router-link v-if="collapse" key="collapse" class="sidebar-logo-link" to="/">
         <img v-if="logo" :src="logo" class="sidebar-logo">
@@ -15,6 +15,8 @@
 
 <script>
 import Logo from '@/assets/images/logo.png'
+import { useSettingsStore } from '@/store'
+
 export default {
   name: 'SidebarLogo',
   props: {
@@ -34,7 +36,7 @@ export default {
   },
   computed: {
     title() {
-      return this.$store.state.settings.title || 'ELADMIN'
+      return useSettingsStore().title || 'ELADMIN'
     }
   }
 }
@@ -45,7 +47,7 @@ export default {
   transition: opacity 0.8s;
 }
 
-.sidebarLogoFade-enter,
+.sidebarLogoFade-enter-from,
 .sidebarLogoFade-leave-to {
   opacity: 0;
 }

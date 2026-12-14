@@ -8,39 +8,38 @@
     />
     <Editor
       v-model="editValue"
-      :style="{'height': editorHeight + 'px', 'overflow-y': 'hidden'}"
+      :style="{ height: editorHeight + 'px', 'overflow-y': 'hidden' }"
       :default-config="editorConfig"
       :mode="editMode"
-      @onCreated="onCreated"
+      @on-created="onCreated"
     />
   </div>
 </template>
 
 <script>
+import { markRaw } from 'vue'
+import { Toolbar, Editor } from '@wangeditor-next/editor-for-vue'
+import '@wangeditor-next/editor/dist/css/style.css'
 import { upload } from '@/utils/upload'
-import { Toolbar, Editor } from '@wangeditor/editor-for-vue'
-import { mapGetters } from 'vuex'
+import { useApiStore } from '@/store'
 
 /**
- * 富文本编辑器组件（基于 WangEditor v5，支持 v-model 双向同步与本地图片上传）
+ * 富文本编辑器组件（基于 WangEditor Next Vue 3 封装，支持 v-model 双向同步与本地图片上传）
  */
 export default {
   name: 'WangEditor',
   components: { Toolbar, Editor },
   props: {
-    /** 富文本 HTML 内容（v-model） */
-    value: {
+    modelValue: {
       type: String,
-      required: false,
       default: ''
     },
-    /** 编辑器编辑区高度（px） */
     editorHeight: {
       type: Number,
-      required: false,
       default: 420
     }
   },
+  emits: ['update:modelValue'],
   data() {
     const _this = this
     return {
@@ -49,9 +48,7 @@ export default {
         placeholder: '请输入内容...',
         MENU_CONF: {
           uploadImage: {
-            // 选择文件时的类型限制，默认为 ['image/*']
             allowedFileTypes: ['image/*'],
-            // 自定义图片上传
             async customUpload(file, insertFn) {
               try {
                 const res = await upload(_this.imagesUploadApi, file)
@@ -73,26 +70,28 @@ export default {
       },
       editMode: 'simple',
       editor: null,
-      editValue: this.value || ''
+      editValue: this.modelValue || ''
     }
   },
   computed: {
-    ...mapGetters([
-      'imagesUploadApi',
-      'baseApi'
-    ])
+    imagesUploadApi() {
+      return useApiStore().imagesUploadApi
+    },
+    baseApi() {
+      return useApiStore().baseApi
+    }
   },
   watch: {
-    value(newVal) {
+    modelValue(newVal) {
       if (newVal !== this.editValue) {
         this.editValue = newVal || ''
       }
     },
     editValue(newVal) {
-      this.$emit('input', newVal)
+      this.$emit('update:modelValue', newVal)
     }
   },
-  beforeDestroy() {
+  beforeUnmount() {
     if (this.editor) {
       this.editor.destroy()
       this.editor = null
@@ -100,10 +99,9 @@ export default {
   },
   methods: {
     onCreated(editor) {
-      this.editor = Object.seal(editor)
-      this.editValue = this.value || ''
+      this.editor = markRaw(Object.seal(editor))
+      this.editValue = this.modelValue || ''
     }
   }
 }
 </script>
-<style src="@wangeditor/editor/dist/css/style.css"></style>

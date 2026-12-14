@@ -1,6 +1,6 @@
 <template>
   <div style="display: inline-block">
-    <el-dialog :visible.sync="dialog" :close-on-click-modal="false" :before-close="cancel" :title="title" append-to-body width="460px">
+    <el-dialog v-model="dialog" :close-on-click-modal="false" :before-close="cancel" :title="title" append-to-body width="460px">
       <el-form ref="form" :model="form" :rules="rules" size="small" label-width="84px">
         <el-form-item label="旧密码" prop="oldPass">
           <el-input v-model="form.oldPass" type="password" show-password autocomplete="current-password" placeholder="请输入当前密码" style="width: 100%;" />
@@ -12,16 +12,18 @@
           <el-input v-model="form.confirmPass" type="password" show-password autocomplete="new-password" placeholder="请再次输入新密码" style="width: 100%;" />
         </el-form-item>
       </el-form>
-      <div slot="footer" class="dialog-footer">
-        <el-button type="text" @click="cancel">取消</el-button>
-        <el-button :loading="loading" type="primary" @click="doSubmit">确认</el-button>
-      </div>
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button link @click="cancel">取消</el-button>
+          <el-button :loading="loading" type="primary" @click="doSubmit">确认</el-button>
+        </div>
+      </template>
     </el-dialog>
   </div>
 </template>
 
 <script>
-import store from '@/store'
+import { useUserStore } from '@/store'
 import { updatePass } from '@/api/system/user'
 export default {
   data() {
@@ -71,7 +73,7 @@ export default {
               duration: 1500
             })
             setTimeout(() => {
-              store.dispatch('LogOut').catch(() => {}).finally(() => {
+              useUserStore().LogOut().catch(() => {}).finally(() => {
                 location.reload() // 重新实例化 vue-router 对象
               })
             }, 1500)

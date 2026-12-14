@@ -1,7 +1,7 @@
 <template>
   <div id="tags-view-container" class="tags-view-container">
     <div class="tags-scroll-btn tags-scroll-left" title="向左滚动" @click="scrollTags(-220)">
-      <i class="el-icon-arrow-left" />
+      <el-icon><ArrowLeft /></el-icon>
     </div>
     <scroll-pane ref="scrollPane" class="tags-view-wrapper">
       <router-link
@@ -10,51 +10,54 @@
         :key="tag.path"
         :class="isActive(tag) ? 'active' : ''"
         :to="{ path: tag.path, query: tag.query, fullPath: tag.fullPath }"
-        tag="span"
         class="tags-view-item"
-        @click.middle.native="closeSelectedTag(tag)"
-        @contextmenu.prevent.native="openMenu(tag, $event)"
+        @click.middle="closeSelectedTag(tag)"
+        @contextmenu.prevent="openMenu(tag, $event)"
       >
         <svg-icon v-if="showTagsIcon && tag.meta && tag.meta.icon" :icon-class="tag.meta.icon" class="tag-icon" />
         <span class="tag-title">{{ tag.title }}</span>
-        <span v-if="!tag.meta.affix" class="el-icon-close" @click.prevent.stop="closeSelectedTag(tag)" />
+        <span v-if="!(tag.meta && tag.meta.affix)" class="tag-close-btn" @click.prevent.stop="closeSelectedTag(tag)">
+          <el-icon><Close /></el-icon>
+        </span>
       </router-link>
     </scroll-pane>
     <div class="tags-actions">
       <div class="tags-action-btn" title="向右滚动" @click="scrollTags(220)">
-        <i class="el-icon-arrow-right" />
+        <el-icon><ArrowRight /></el-icon>
       </div>
       <el-dropdown trigger="click" @command="handleActionCommand">
         <div class="tags-action-btn" title="页签操作">
-          <i class="el-icon-arrow-down" />
+          <el-icon><ArrowDown /></el-icon>
         </div>
-        <el-dropdown-menu slot="dropdown">
-          <el-dropdown-item command="refresh" icon="el-icon-refresh-right">刷新当前</el-dropdown-item>
-          <el-dropdown-item command="closeCurrent" :disabled="isCurrentAffix" icon="el-icon-close">关闭当前</el-dropdown-item>
-          <el-dropdown-item command="closeOthers" icon="el-icon-circle-close">关闭其他</el-dropdown-item>
-          <el-dropdown-item command="closeAll" icon="el-icon-folder-delete">关闭全部</el-dropdown-item>
-        </el-dropdown-menu>
+        <template #dropdown>
+          <el-dropdown-menu>
+            <el-dropdown-item command="refresh" icon="RefreshRight">刷新当前</el-dropdown-item>
+            <el-dropdown-item command="closeCurrent" :disabled="isCurrentAffix" icon="Close">关闭当前</el-dropdown-item>
+            <el-dropdown-item command="closeOthers" icon="CircleClose">关闭其他</el-dropdown-item>
+            <el-dropdown-item command="closeAll" icon="FolderDelete">关闭全部</el-dropdown-item>
+          </el-dropdown-menu>
+        </template>
       </el-dropdown>
       <div class="tags-action-btn tags-refresh-btn" title="刷新当前页" @click="refreshCurrentTag">
-        <i class="el-icon-refresh-right" />
+        <el-icon><RefreshRight /></el-icon>
         <span>刷新</span>
       </div>
     </div>
     <ul v-show="visible" :style="{ left: left + 'px', top: top + 'px' }" class="contextmenu">
       <li @click="refreshSelectedTag(selectedTag)">
-        <i class="el-icon-refresh-right" />
+        <el-icon><RefreshRight /></el-icon>
         <span>刷新页面</span>
       </li>
       <li v-if="!(selectedTag.meta && selectedTag.meta.affix)" @click="closeSelectedTag(selectedTag)">
-        <i class="el-icon-close" />
+        <el-icon><Close /></el-icon>
         <span>关闭当前</span>
       </li>
       <li @click="closeOthersTags">
-        <i class="el-icon-circle-close" />
+        <el-icon><CircleClose /></el-icon>
         <span>关闭其他</span>
       </li>
       <li @click="closeAllTags(selectedTag)">
-        <i class="el-icon-folder-delete" />
+        <el-icon><FolderDelete /></el-icon>
         <span>关闭全部</span>
       </li>
     </ul>
@@ -62,8 +65,9 @@
 </template>
 
 <script>
-import ScrollPane from './ScrollPane'
-import path from 'path'
+import ScrollPane from './ScrollPane.vue'
+import { resolveRoutePath } from '@/utils/path'
+import { useTagsViewStore, usePermissionStore, useSettingsStore } from '@/store'
 
 export default {
   components: { ScrollPane },
@@ -78,13 +82,13 @@ export default {
   },
   computed: {
     visitedViews() {
-      return this.$store.state.tagsView.visitedViews
+      return useTagsViewStore().visitedViews
     },
     routes() {
-      return this.$store.state.permission.routers
+      return usePermissionStore().routers
     },
     showTagsIcon() {
-      return this.$store.state.settings.tagsIcon
+      return useSettingsStore().tagsIcon
     },
     currentTag() {
       return this.visitedViews.find(v => v.path === this.$route.path) || this.$route
@@ -110,7 +114,7 @@ export default {
     this.initTags()
     this.addTags()
   },
-  beforeDestroy() {
+  beforeUnmount() {
     document.body.removeEventListener('click', this.closeMenu)
   },
   methods: {
@@ -121,7 +125,7 @@ export default {
       let tags = []
       routes.forEach(route => {
         if (route.meta && route.meta.affix) {
-          const tagPath = path.resolve(basePath, route.path)
+          const tagPath = resolveRoutePath(basePath, route.path)
           tags.push({
             fullPath: tagPath,
             path: tagPath,
@@ -140,29 +144,28 @@ export default {
     },
     initTags() {
       const affixTags = this.affixTags = this.filterAffixTags(this.routes)
+      const tagsViewStore = useTagsViewStore()
       for (const tag of affixTags) {
-        // Must have tag name
         if (tag.name) {
-          this.$store.dispatch('tagsView/addVisitedView', tag)
+          tagsViewStore.addVisitedView(tag)
         }
       }
     },
     addTags() {
       const { name } = this.$route
       if (name) {
-        this.$store.dispatch('tagsView/addView', this.$route)
+        useTagsViewStore().addView(this.$route)
       }
       return false
     },
     moveToCurrentTag() {
-      const tags = this.$refs.tag
+      const tags = this.$refs.tag || []
       this.$nextTick(() => {
         for (const tag of tags) {
-          if (tag.to.path === this.$route.path) {
-            this.$refs.scrollPane.moveToTarget(tag)
-            // when query is different then update
+          if (tag && tag.to && tag.to.path === this.$route.path) {
+            this.$refs.scrollPane && this.$refs.scrollPane.moveToTarget(tag)
             if (tag.to.fullPath !== this.$route.fullPath) {
-              this.$store.dispatch('tagsView/updateVisitedView', this.$route)
+              useTagsViewStore().updateVisitedView(this.$route)
             }
             break
           }
@@ -170,7 +173,7 @@ export default {
       })
     },
     refreshSelectedTag(view) {
-      this.$store.dispatch('tagsView/delCachedView', view).then(() => {
+      useTagsViewStore().delCachedView(view).then(() => {
         const { fullPath } = view
         this.$nextTick(() => {
           this.$router.replace({
@@ -180,7 +183,7 @@ export default {
       })
     },
     closeSelectedTag(view) {
-      this.$store.dispatch('tagsView/delView', view).then(({ visitedViews }) => {
+      useTagsViewStore().delView(view).then(({ visitedViews }) => {
         if (this.isActive(view)) {
           this.toLastView(visitedViews, view)
         }
@@ -188,12 +191,12 @@ export default {
     },
     closeOthersTags() {
       this.$router.push(this.selectedTag)
-      this.$store.dispatch('tagsView/delOthersViews', this.selectedTag).then(() => {
+      useTagsViewStore().delOthersViews(this.selectedTag).then(() => {
         this.moveToCurrentTag()
       })
     },
     closeAllTags(view) {
-      this.$store.dispatch('tagsView/delAllViews').then(({ visitedViews }) => {
+      useTagsViewStore().delAllViews().then(({ visitedViews }) => {
         if (this.affixTags.some(tag => tag.path === view.path)) {
           return
         }
@@ -205,10 +208,7 @@ export default {
       if (latestView) {
         this.$router.push(latestView)
       } else {
-        // now the default is to redirect to the home page if there is no tags-view,
-        // you can adjust it according to your needs.
         if (view.name === 'Dashboard') {
-          // to reload home page
           this.$router.replace({ path: '/redirect' + view.fullPath })
         } else {
           this.$router.push('/')
@@ -289,6 +289,8 @@ export default {
   }
 
   .tags-scroll-left {
+    width: 32px;
+    padding: 0;
     border-right: 1px solid #ebeef5;
   }
 
@@ -352,12 +354,29 @@ export default {
         line-height: 1;
       }
 
+      .tag-close-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 15px;
+        height: 15px;
+        margin-left: 6px;
+        border-radius: 50%;
+        color: #9ca3af;
+        font-size: 11px;
+        transition: all 0.2s ease;
+
+        &:hover {
+          background-color: #d1d5db;
+          color: #ffffff;
+        }
+      }
+
       &:hover:not(.active) {
         background-color: #eef2f6;
         color: #1f2937;
       }
 
-      // ELADMIN 专属：纯白轻悬浮卡片页签 + 主题色图标
       &.active {
         background-color: #ffffff;
         color: #111827;
@@ -369,7 +388,7 @@ export default {
           color: var(--theme-color, #1677ff);
         }
 
-        .el-icon-close {
+        .tag-close-btn {
           color: #94a3b8;
 
           &:hover {
@@ -407,7 +426,7 @@ export default {
       cursor: pointer;
       transition: background-color 0.15s ease, color 0.15s ease;
 
-      i {
+      .el-icon {
         font-size: 14px;
         color: #64748b;
         transition: color 0.15s ease;
@@ -417,36 +436,9 @@ export default {
         background: #f3f6fa;
         color: var(--theme-color, #1677ff);
 
-        i {
+        .el-icon {
           color: var(--theme-color, #1677ff);
         }
-      }
-    }
-  }
-}
-</style>
-
-<style lang="scss">
-.tags-view-wrapper {
-  .tags-view-item {
-    .el-icon-close {
-      width: 15px;
-      height: 15px;
-      line-height: 15px;
-      margin-left: 6px;
-      border-radius: 50%;
-      text-align: center;
-      color: #9ca3af;
-      transition: all 0.2s ease;
-
-      &:before {
-        transform: scale(0.75);
-        display: inline-block;
-      }
-
-      &:hover {
-        background-color: #d1d5db;
-        color: #ffffff;
       }
     }
   }

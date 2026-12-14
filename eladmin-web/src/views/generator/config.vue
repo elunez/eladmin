@@ -1,126 +1,130 @@
 <template>
   <div class="app-container generator-config-page">
     <el-card class="box-card config-card" shadow="never">
-      <div slot="header" class="card-header-bar">
-        <div class="card-header-title">
-          <i class="el-icon-s-grid title-icon" />
-          <span class="title-text">代码生成配置</span>
-          <el-tag size="small" effect="plain" class="table-name-tag">{{ tableName }}</el-tag>
-        </div>
-        <div class="card-header-actions">
-          <el-tooltip effect="dark" content="数据库中表字段变动时同步" placement="top">
+      <template #header>
+        <div class="card-header-bar">
+          <div class="card-header-title">
+            <el-icon class="title-icon"><Grid /></el-icon>
+            <span class="title-text">代码生成配置</span>
+            <el-tag size="small" effect="plain" class="table-name-tag">{{ tableName }}</el-tag>
+          </div>
+          <div class="card-header-actions">
+            <el-tooltip effect="dark" content="数据库中表字段变动时同步" placement="top">
+              <el-button
+                :loading="syncLoading"
+                icon="Refresh"
+                size="small"
+                type="info"
+                plain
+                @click="sync"
+              >同步字段</el-button>
+            </el-tooltip>
+            <router-link :to="'/sys-tools/generator/preview/' + encodeURIComponent(tableName)" class="action-link">
+              <el-button icon="View" size="small">预览</el-button>
+            </router-link>
             <el-button
-              :loading="syncLoading"
-              icon="el-icon-refresh"
+              :loading="downloadLoading"
+              icon="Download"
               size="small"
-              type="info"
+              type="warning"
               plain
-              @click="sync"
-            >同步字段</el-button>
-          </el-tooltip>
-          <router-link :to="'/sys-tools/generator/preview/' + encodeURIComponent(tableName)" class="action-link">
-            <el-button icon="el-icon-view" size="small">预览</el-button>
-          </router-link>
-          <el-button
-            :loading="downloadLoading"
-            icon="el-icon-download"
-            size="small"
-            type="warning"
-            plain
-            @click="toDownload"
-          >打包下载</el-button>
-          <el-button
-            :loading="activeName === 'column' ? columnLoading : configLoading"
-            icon="el-icon-check"
-            size="small"
-            type="primary"
-            plain
-            @click="handleSaveCurrent"
-          >{{ activeName === 'column' ? '保存字段' : '保存配置' }}</el-button>
-          <el-tooltip
-            v-if="!generatorEnabled"
-            content="当前环境禁止直接生成到本地源码目录，请使用预览或打包下载"
-            placement="top"
-          >
-            <span class="disabled-btn-wrap">
-              <el-button icon="el-icon-s-promotion" size="small" type="primary" disabled>保存并生成</el-button>
-            </span>
-          </el-tooltip>
-          <el-button
-            v-else
-            :loading="genLoading"
-            icon="el-icon-s-promotion"
-            size="small"
-            type="primary"
-            @click="toGen"
-          >保存并生成</el-button>
+              @click="toDownload"
+            >打包下载</el-button>
+            <el-button
+              :loading="activeName === 'column' ? columnLoading : configLoading"
+              icon="Check"
+              size="small"
+              type="primary"
+              plain
+              @click="handleSaveCurrent"
+            >{{ activeName === 'column' ? '保存字段' : '保存配置' }}</el-button>
+            <el-tooltip
+              v-if="!generatorEnabled"
+              content="当前环境禁止直接生成到本地源码目录，请使用预览或打包下载"
+              placement="top"
+            >
+              <span class="disabled-btn-wrap">
+                <el-button icon="Promotion" size="small" type="primary" disabled>保存并生成</el-button>
+              </span>
+            </el-tooltip>
+            <el-button
+              v-else
+              :loading="genLoading"
+              icon="Promotion"
+              size="small"
+              type="primary"
+              @click="toGen"
+            >保存并生成</el-button>
+          </div>
         </div>
-      </div>
+      </template>
 
       <el-tabs v-model="activeName" class="config-tabs">
         <!-- Tab 1: 字段配置 -->
         <el-tab-pane name="column">
-          <span slot="label" class="tab-label">
-            <i class="el-icon-tickets" />
-            <span>字段配置</span>
-            <span class="tab-count">({{ columns.length }})</span>
-          </span>
+          <template #label>
+            <span class="tab-label">
+              <el-icon><Tickets /></el-icon>
+              <span>字段配置</span>
+              <span class="tab-count">({{ columns.length }})</span>
+            </span>
+          </template>
           <el-form size="small">
             <el-table v-loading="loading" :data="columns" :max-height="tableHeight" size="small" style="width: 100%;">
               <el-table-column type="index" label="序号" width="66" />
               <el-table-column :show-overflow-tooltip="true" prop="columnName" min-width="140" label="字段名称">
-                <template slot-scope="scope">
+                <template #default="scope">
                   <span class="column-name-cell">
                     <span>{{ scope.row.columnName }}</span>
-                    <el-tag v-if="scope.row.keyType === 'PRI'" size="mini" type="warning" effect="plain" class="pk-tag">PK</el-tag>
+                    <el-tag v-if="scope.row.keyType === 'PRI'" size="small" type="warning" effect="plain" class="pk-tag">PK</el-tag>
                   </span>
                 </template>
               </el-table-column>
               <el-table-column :show-overflow-tooltip="true" prop="columnType" width="110" label="字段类型" />
               <el-table-column prop="remark" min-width="140" label="字段描述">
-                <template slot-scope="scope">
-                  <el-input v-model="scope.row.remark" size="mini" placeholder="输入字段描述" />
+                <template #default="scope">
+                  <el-input v-model="scope.row.remark" size="small" placeholder="输入字段描述" />
                 </template>
               </el-table-column>
               <el-table-column align="center" width="76">
-                <template slot="header">
+                <template #header>
                   <el-checkbox
-                    :value="isAllChecked('notNull')"
+                    :model-value="isAllChecked('notNull')"
                     :indeterminate="isIndeterminate('notNull')"
                     @change="toggleAll('notNull', $event)"
                   >必填</el-checkbox>
                 </template>
-                <template slot-scope="scope">
+                <template #default="scope">
                   <el-checkbox v-model="scope.row.notNull" />
                 </template>
               </el-table-column>
               <el-table-column align="center" width="76">
-                <template slot="header">
+                <template #header>
                   <el-checkbox
-                    :value="isAllChecked('listShow')"
+                    :model-value="isAllChecked('listShow')"
                     :indeterminate="isIndeterminate('listShow')"
                     @change="toggleAll('listShow', $event)"
                   >列表</el-checkbox>
                 </template>
-                <template slot-scope="scope">
+                <template #default="scope">
                   <el-checkbox v-model="scope.row.listShow" />
                 </template>
               </el-table-column>
               <el-table-column align="center" width="76">
-                <template slot="header">
+                <template #header>
                   <el-checkbox
-                    :value="isAllChecked('formShow')"
+                    :model-value="isAllChecked('formShow')"
                     :indeterminate="isIndeterminate('formShow')"
                     @change="toggleAll('formShow', $event)"
                   >表单</el-checkbox>
                 </template>
-                <template slot-scope="scope">
+                <template #default="scope">
                   <el-checkbox v-model="scope.row.formShow" />
                 </template>
               </el-table-column>
               <el-table-column min-width="115" label="表单类型">
-                <template slot-scope="scope">
-                  <el-select v-model="scope.row.formType" filterable clearable size="mini" style="width: 100%;" placeholder="请选择">
+                <template #default="scope">
+                  <el-select v-model="scope.row.formType" filterable clearable size="small" style="width: 100%;" placeholder="请选择">
                     <el-option label="文本框" value="Input" />
                     <el-option label="文本域" value="Textarea" />
                     <el-option label="单选框" value="Radio" />
@@ -130,8 +134,8 @@
                 </template>
               </el-table-column>
               <el-table-column min-width="115" label="查询方式">
-                <template slot-scope="scope">
-                  <el-select v-model="scope.row.queryType" filterable clearable size="mini" style="width: 100%;" placeholder="请选择">
+                <template #default="scope">
+                  <el-select v-model="scope.row.queryType" filterable clearable size="small" style="width: 100%;" placeholder="请选择">
                     <el-option label="=" value="=" />
                     <el-option label="!=" value="!=" />
                     <el-option label=">=" value=">=" />
@@ -143,16 +147,16 @@
                 </template>
               </el-table-column>
               <el-table-column min-width="135" label="日期注解">
-                <template slot-scope="scope">
-                  <el-select v-model="scope.row.dateAnnotation" filterable clearable size="mini" style="width: 100%;" placeholder="请选择">
+                <template #default="scope">
+                  <el-select v-model="scope.row.dateAnnotation" filterable clearable size="small" style="width: 100%;" placeholder="请选择">
                     <el-option label="自动创建时间" value="CreationTimestamp" />
                     <el-option label="自动更新时间" value="UpdateTimestamp" />
                   </el-select>
                 </template>
               </el-table-column>
               <el-table-column min-width="125" label="关联字典">
-                <template slot-scope="scope">
-                  <el-select v-model="scope.row.dictName" filterable clearable size="mini" style="width: 100%;" placeholder="请选择">
+                <template #default="scope">
+                  <el-select v-model="scope.row.dictName" filterable clearable size="small" style="width: 100%;" placeholder="请选择">
                     <el-option v-for="item in dicts" :key="item.id" :label="item.remark === '' ? item.name : item.remark" :value="item.name" />
                   </el-select>
                 </template>
@@ -163,11 +167,13 @@
 
         <!-- Tab 2: 生成配置 -->
         <el-tab-pane name="config">
-          <span slot="label" class="tab-label">
-            <i class="el-icon-setting" />
-            <span>生成配置</span>
-            <el-tag v-if="hasMissingGenConfig" size="mini" type="warning" effect="plain" class="tab-badge">待完善</el-tag>
-          </span>
+          <template #label>
+            <span class="tab-label">
+              <el-icon><Setting /></el-icon>
+              <span>生成配置</span>
+              <el-tag v-if="hasMissingGenConfig" size="small" type="warning" effect="plain" class="tab-badge">待完善</el-tag>
+            </span>
+          </template>
           <el-form ref="form" :model="form" :rules="rules" size="small" label-width="82px" class="gen-config-form">
             <el-row :gutter="28">
               <el-col :xs="24" :md="12">
@@ -219,8 +225,8 @@
                 <el-form-item label="是否覆盖" prop="cover">
                   <div class="cover-row">
                     <el-radio-group v-model="form.cover" size="small">
-                      <el-radio-button :label="true">是</el-radio-button>
-                      <el-radio-button :label="false">否</el-radio-button>
+                      <el-radio-button :value="true">是</el-radio-button>
+                      <el-radio-button :value="false">否</el-radio-button>
                     </el-radio-group>
                     <span class="cover-hint">谨防误操作，请慎重选择</span>
                   </div>
@@ -230,7 +236,7 @@
 
             <div class="output-preview-box">
               <div class="preview-box-title">
-                <i class="el-icon-folder-opened" />
+                <el-icon><FolderOpened /></el-icon>
                 <span>目标输出路径预览</span>
               </div>
               <div class="preview-path-grid">
@@ -349,7 +355,7 @@ export default {
   mounted() {
     window.addEventListener('resize', this.updateTableHeight)
   },
-  beforeDestroy() {
+  beforeUnmount() {
     window.removeEventListener('resize', this.updateTableHeight)
   },
   methods: {
@@ -406,7 +412,7 @@ export default {
     },
     toggleAll(field, checked) {
       this.columns.forEach(col => {
-        this.$set(col, field, checked)
+        col[field] = checked
       })
     },
     handleSaveCurrent() {
@@ -511,7 +517,7 @@ export default {
 
 <style rel="stylesheet/scss" lang="scss" scoped>
 .config-card {
-  ::v-deep .el-card__body {
+  :deep(.el-card__body) {
     padding-top: 8px;
   }
 }
@@ -552,7 +558,7 @@ export default {
   flex-wrap: wrap;
   gap: 8px;
 
-  ::v-deep .el-button {
+  :deep(.el-button) {
     margin-left: 0;
   }
 
@@ -578,7 +584,7 @@ export default {
 .config-tabs {
   margin-bottom: 0;
 
-  ::v-deep .el-tabs__header {
+  :deep(.el-tabs__header) {
     margin-bottom: 16px;
   }
 

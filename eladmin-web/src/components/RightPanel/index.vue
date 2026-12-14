@@ -1,16 +1,19 @@
 <template>
-  <div ref="rightPanel" :class="{show:show}" class="rightPanel-container">
-    <div class="rightPanel-background" />
-    <div class="rightPanel">
-      <div class="rightPanel-items">
-        <slot />
+  <teleport to="body">
+    <div ref="rightPanel" :class="{ show }" class="rightPanel-container">
+      <div class="rightPanel-background" @click="handleMaskClick" />
+      <div class="rightPanel">
+        <div class="rightPanel-items">
+          <slot />
+        </div>
       </div>
     </div>
-  </div>
+  </teleport>
 </template>
 
 <script>
 import { addClass, removeClass } from '@/utils'
+import { useSettingsStore } from '@/store'
 
 /**
  * 右侧全局抽屉面板（用于系统主题与布局设置）
@@ -27,10 +30,10 @@ export default {
   computed: {
     show: {
       get() {
-        return this.$store.state.settings.showSettings
+        return useSettingsStore().showSettings
       },
       set(val) {
-        this.$store.dispatch('settings/changeSetting', {
+        useSettingsStore().changeSetting({
           key: 'showSettings',
           value: val
         })
@@ -38,44 +41,25 @@ export default {
     }
   },
   watch: {
-    show(value) {
-      if (value && !this.clickNotClose) {
-        this.addEventClick()
-      }
-      if (value) {
-        addClass(document.body, 'showRightPanel')
-      } else {
-        removeClass(document.body, 'showRightPanel')
+    show: {
+      immediate: true,
+      handler(value) {
+        if (value) {
+          addClass(document.body, 'showRightPanel')
+        } else {
+          removeClass(document.body, 'showRightPanel')
+        }
       }
     }
   },
-  mounted() {
-    this.insertToBody()
-  },
-  beforeDestroy() {
-    window.removeEventListener('click', this.closeSidebar)
+  beforeUnmount() {
     removeClass(document.body, 'showRightPanel')
-    const elx = this.$refs.rightPanel
-    if (elx && elx.parentNode) {
-      elx.parentNode.removeChild(elx)
-    }
   },
   methods: {
-    addEventClick() {
-      window.addEventListener('click', this.closeSidebar)
-    },
-    closeSidebar(evt) {
-      const parent = evt.target && evt.target.closest ? evt.target.closest('.rightPanel') : null
-      const colorDropdown = evt.target && evt.target.closest ? evt.target.closest('.el-color-dropdown') : null
-      if (!parent && !colorDropdown) {
+    handleMaskClick() {
+      if (!this.clickNotClose) {
         this.show = false
-        window.removeEventListener('click', this.closeSidebar)
       }
-    },
-    insertToBody() {
-      const elx = this.$refs.rightPanel
-      const body = document.querySelector('body')
-      body.insertBefore(elx, body.firstChild)
     }
   }
 }

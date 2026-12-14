@@ -104,15 +104,15 @@
           <!-- 等宽三列能力卡片 -->
           <div class="brand-tags">
             <span class="brand-tag">
-              <i class="el-icon-lock" />
+              <el-icon><Lock /></el-icon>
               <span>RBAC 权限</span>
             </span>
             <span class="brand-tag">
-              <i class="el-icon-cpu" />
+              <el-icon><Cpu /></el-icon>
               <span>代码生成</span>
             </span>
             <span class="brand-tag">
-              <i class="el-icon-monitor" />
+              <el-icon><Monitor /></el-icon>
               <span>服务监控</span>
             </span>
           </div>
@@ -144,10 +144,12 @@
             <el-input
               v-model="loginForm.username"
               type="text"
-              auto-complete="username"
+              autocomplete="username"
               placeholder="请输入账号"
             >
-              <svg-icon slot="prefix" icon-class="user" class="el-input__icon input-icon" />
+              <template #prefix>
+                <svg-icon icon-class="user" class="el-input__icon input-icon" />
+              </template>
             </el-input>
           </el-form-item>
 
@@ -156,11 +158,13 @@
               v-model="loginForm.password"
               type="password"
               show-password
-              auto-complete="current-password"
+              autocomplete="current-password"
               placeholder="请输入密码"
-              @keyup.enter.native="handleLogin"
+              @keyup.enter="handleLogin"
             >
-              <svg-icon slot="prefix" icon-class="password" class="el-input__icon input-icon" />
+              <template #prefix>
+                <svg-icon icon-class="password" class="el-input__icon input-icon" />
+              </template>
             </el-input>
           </el-form-item>
 
@@ -169,12 +173,14 @@
               <el-input
                 ref="codeInput"
                 v-model="loginForm.code"
-                auto-complete="off"
+                autocomplete="off"
                 placeholder="请输入验证码"
                 class="captcha-input"
-                @keyup.enter.native="handleLogin"
+                @keyup.enter="handleLogin"
               >
-                <svg-icon slot="prefix" icon-class="validCode" class="el-input__icon input-icon" />
+                <template #prefix>
+                  <svg-icon icon-class="validCode" class="el-input__icon input-icon" />
+                </template>
               </el-input>
               <div
                 class="login-code"
@@ -186,14 +192,14 @@
               >
                 <img v-if="codeUrl" :src="codeUrl" alt="验证码">
                 <span v-else-if="codeLoading" class="code-placeholder">
-                  <i class="el-icon-loading" />
+                  <el-icon class="is-loading"><Loading /></el-icon>
                 </span>
                 <span v-else class="code-placeholder">
-                  <i class="el-icon-refresh" />
+                  <el-icon><Refresh /></el-icon>
                   <span>重试</span>
                 </span>
                 <span v-if="codeUrl" class="code-refresh-hint">
-                  <i class="el-icon-refresh" />
+                  <el-icon><Refresh /></el-icon>
                   <span>换一张</span>
                 </span>
               </div>
@@ -201,7 +207,7 @@
           </el-form-item>
 
           <div class="login-extra">
-            <el-checkbox v-model="loginForm.rememberMe">记住我</el-checkbox>
+            <el-checkbox v-model="loginForm.rememberMe" size="default">记住我</el-checkbox>
           </div>
 
           <el-form-item class="submit-item">
@@ -209,7 +215,7 @@
               :loading="loading"
               type="primary"
               class="login-submit-btn"
-              @click.native.prevent="handleLogin"
+              @click.prevent="handleLogin"
             >
               <span v-if="!loading">登 录</span>
               <span v-else>登 录 中...</span>
@@ -218,10 +224,12 @@
         </el-form>
       </div>
 
-      <div v-if="$store.state.settings.showFooter" class="login-footer">
-        <span v-html="$store.state.settings.footerTxt" />
-        <span v-if="$store.state.settings.caseNumber"> · </span>
-        <a href="https://beian.miit.gov.cn/#/Integrated/index" target="_blank">{{ $store.state.settings.caseNumber }}</a>
+      <div v-if="settingsStore.showFooter" class="login-footer">
+        <span v-html="settingsStore.footerTxt" />
+        <template v-if="settingsStore.caseNumber">
+          <span> · </span>
+          <a href="https://beian.miit.gov.cn/#/Integrated/index" target="_blank">{{ settingsStore.caseNumber }}</a>
+        </template>
       </div>
     </div>
   </div>
@@ -231,6 +239,7 @@
 import { encrypt } from '@/utils/rsaEncrypt'
 import Config from '@/settings'
 import { getCodeImg } from '@/api/login'
+import { useSettingsStore, useUserStore } from '@/store'
 import Cookies from 'js-cookie'
 import Logo from '@/assets/images/logo.png'
 export default {
@@ -254,8 +263,11 @@ export default {
     }
   },
   computed: {
+    settingsStore() {
+      return useSettingsStore()
+    },
     siteTitle() {
-      return this.$store.state.settings.title || Config.title
+      return this.settingsStore.title || Config.title
     },
     loginRules() {
       const rules = {
@@ -348,7 +360,7 @@ export default {
             Cookies.remove('password')
             Cookies.remove('rememberMe')
           }
-          this.$store.dispatch('Login', user).then(() => {
+          useUserStore().Login(user).then(() => {
             this.loading = false
             this.$router.push({ path: this.redirect || '/' })
           }).catch(() => {
@@ -544,7 +556,7 @@ export default {
       background: rgba(255, 255, 255, 0.05);
       border: 1px solid rgba(255, 255, 255, 0.08);
 
-      i {
+      .el-icon {
         font-size: 13px;
         color: var(--theme-color-dark-text, #60a5fa);
       }
@@ -609,11 +621,13 @@ export default {
 }
 
 .login-form {
-  ::v-deep .el-form-item {
+  :deep(.el-form-item) {
     margin-bottom: 16px;
   }
 
-  ::v-deep .el-form-item__label {
+  :deep(.el-form-item__label) {
+    height: auto;
+    margin-bottom: 0;
     padding: 0 0 6px;
     line-height: 1.4;
     font-size: 13px;
@@ -621,44 +635,35 @@ export default {
     color: #334155;
   }
 
-  ::v-deep .el-input {
+  :deep(.el-input) {
     &:focus-within .input-icon {
       color: var(--theme-color, #1677ff);
     }
   }
 
-  ::v-deep .el-input__inner {
+  :deep(.el-input__wrapper) {
     height: 42px;
-    line-height: 42px;
     border-radius: 8px;
-    padding-left: 38px;
-    font-size: 14px;
-    color: #0f172a;
-    border-color: #dbe2ea;
+    padding: 0 12px;
     background-color: #f8fafc;
-    transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+    box-shadow: 0 0 0 1px #dbe2ea inset;
+    transition: background-color 0.2s ease, box-shadow 0.2s ease;
 
     &:hover {
-      border-color: #cbd5e1;
+      box-shadow: 0 0 0 1px #cbd5e1 inset;
     }
 
-    &:focus {
+    &.is-focus {
       background-color: #ffffff;
-      border-color: var(--theme-color, #1677ff);
-      box-shadow: 0 0 0 3px var(--theme-color-light, #e8f3ff);
+      box-shadow: 0 0 0 1px var(--theme-color, #1677ff) inset, 0 0 0 3px var(--theme-color-light, #e8f3ff);
     }
   }
 
-  ::v-deep .el-input__prefix {
-    left: 12px;
-    display: inline-flex;
-    align-items: center;
-  }
-
-  ::v-deep .el-input__suffix {
-    right: 10px;
-    display: inline-flex;
-    align-items: center;
+  :deep(.el-input__inner) {
+    height: 40px;
+    line-height: 40px;
+    font-size: 14px;
+    color: #0f172a;
   }
 
   .input-icon {
@@ -669,6 +674,7 @@ export default {
   }
 
   .captcha-row {
+    width: 100%;
     display: flex;
     align-items: center;
     gap: 10px;
@@ -743,7 +749,12 @@ export default {
     justify-content: space-between;
     margin: 4px 0 20px;
 
-    ::v-deep .el-checkbox__label {
+    :deep(.el-checkbox) {
+      height: auto;
+      line-height: 19px;
+    }
+
+    :deep(.el-checkbox__label) {
       font-size: 13.5px;
       color: #475569;
     }
@@ -784,7 +795,7 @@ export default {
   line-height: 1.5;
   color: #94a3b8;
 
-  ::v-deep a {
+  :deep(a) {
     color: #94a3b8;
     transition: color 0.2s ease;
 

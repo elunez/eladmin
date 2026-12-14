@@ -1,42 +1,38 @@
 /**
  * 动态路由权限 Store（负责后端菜单树递归转换与多级路由扁平化）
  */
+import { defineStore } from 'pinia'
 import { constantRouterMap } from '@/router/routers'
-import Layout from '@/layout/index'
-import ParentView from '@/components/ParentView'
+import Layout from '@/layout/index.vue'
+import ParentView from '@/components/ParentView/index.vue'
 
-const permission = {
-  state: {
+// 预收集 views 目录下全部 Vue 页面模块（Vite 动态路由按需加载）
+const viewModules = import.meta.glob('../../views/**/*.vue')
+
+export const usePermissionStore = defineStore('permission', {
+  state: () => ({
     routers: constantRouterMap,
     addRouters: [],
     sidebarRouters: []
-  },
-  mutations: {
-    SET_ROUTERS: (state, routers) => {
-      state.addRouters = routers
-      state.routers = constantRouterMap.concat(routers)
-    },
-    SET_SIDEBAR_ROUTERS: (state, routers) => {
-      state.sidebarRouters = constantRouterMap.concat(routers)
-    }
-  },
+  }),
   actions: {
-    GenerateRoutes({ commit }, asyncRouter) {
-      commit('SET_ROUTERS', asyncRouter)
+    GenerateRoutes(asyncRouter) {
+      this.addRouters = asyncRouter
+      this.routers = constantRouterMap.concat(asyncRouter)
     },
-    SetSidebarRouters({ commit }, sidebarRouter) {
-      commit('SET_SIDEBAR_ROUTERS', sidebarRouter)
+    SetSidebarRouters(sidebarRouter) {
+      this.sidebarRouters = constantRouterMap.concat(sidebarRouter)
     }
   }
-}
+})
 
-export const filterAsyncRouter = (routers, lastRouter = false, type = false) => { // 遍历后台传来的路由字符串，转换为组件对象
+export const filterAsyncRouter = (routers, lastRouter = false, type = false) => {
   return routers.filter(router => {
     if (type && router.children) {
       router.children = filterChildren(router.children)
     }
     if (router.component) {
-      if (router.component === 'Layout') { // Layout组件特殊处理
+      if (router.component === 'Layout') {
         router.component = Layout
       } else if (router.component === 'ParentView') {
         router.component = ParentView
@@ -56,8 +52,8 @@ export const filterAsyncRouter = (routers, lastRouter = false, type = false) => 
 }
 
 function filterChildren(childrenMap, lastRouter = false) {
-  var children = []
-  childrenMap.forEach((el, index) => {
+  let children = []
+  childrenMap.forEach(el => {
     if (el.children && el.children.length) {
       if (el.component === 'ParentView') {
         el.children.forEach(c => {
@@ -80,7 +76,8 @@ function filterChildren(childrenMap, lastRouter = false) {
 }
 
 export const loadView = (view) => {
-  return (resolve) => require([`@/views/${view}`], resolve)
+  const normalized = String(view || '').replace(/^\/+/, '').replace(/\.vue$/, '')
+  const directKey = `../../views/${normalized}.vue`
+  const indexKey = `../../views/${normalized}/index.vue`
+  return viewModules[directKey] || viewModules[indexKey] || (() => import('@/views/features/404.vue'))
 }
-
-export default permission

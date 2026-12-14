@@ -1,5 +1,5 @@
 <template>
-  <div :class="[{'has-logo': showLogo}, sideTheme]">
+  <div :class="[{ 'has-logo': showLogo }, sideTheme]">
     <logo v-if="showLogo" :collapse="isCollapse" :side-theme="sideTheme" />
     <el-scrollbar wrap-class="scrollbar-wrapper">
       <el-menu
@@ -19,47 +19,54 @@
 </template>
 
 <script>
-import { mapGetters } from 'vuex'
-import Logo from './Logo'
-import SidebarItem from './SidebarItem'
-import variables from '@/assets/styles/variables.scss'
+import { useAppStore, usePermissionStore, useSettingsStore } from '@/store'
+import Logo from './Logo.vue'
+import SidebarItem from './SidebarItem.vue'
+
+const SIDEBAR_COLORS = {
+  menuBg: '#243042',
+  menuText: '#cbd5e1',
+  lightMenuBg: '#ffffff',
+  lightMenuText: '#334155'
+}
 
 export default {
   components: { SidebarItem, Logo },
   computed: {
-    ...mapGetters([
-      'sidebarRouters',
-      'sidebar'
-    ]),
+    sidebarRouters() {
+      return usePermissionStore().sidebarRouters
+    },
+    sidebar() {
+      return useAppStore().sidebar
+    },
+    settingsStore() {
+      return useSettingsStore()
+    },
     activeMenu() {
       const route = this.$route
       const { meta, path } = route
-      // if set path, the sidebar will highlight the path you set
-      if (meta.activeMenu) {
+      if (meta && meta.activeMenu) {
         return meta.activeMenu
       }
       return path
     },
     showLogo() {
-      return this.$store.state.settings.sidebarLogo
+      return this.settingsStore.sidebarLogo
     },
     sideTheme() {
-      return this.$store.state.settings.sideTheme
+      return this.settingsStore.sideTheme
     },
     themeColor() {
-      return this.$store.state.settings.theme
+      return this.settingsStore.theme
     },
     menuBgColor() {
-      return this.sideTheme === 'theme-light' ? variables.lightMenuBg : variables.menuBg
+      return this.sideTheme === 'theme-light' ? SIDEBAR_COLORS.lightMenuBg : SIDEBAR_COLORS.menuBg
     },
     menuTextColor() {
-      return this.sideTheme === 'theme-light' ? variables.lightMenuText : variables.menuText
+      return this.sideTheme === 'theme-light' ? SIDEBAR_COLORS.lightMenuText : SIDEBAR_COLORS.menuText
     },
     activeTextColor() {
       return this.sideTheme === 'theme-light' ? this.themeColor : '#ffffff'
-    },
-    variables() {
-      return variables
     },
     isCollapse() {
       return !this.sidebar.opened

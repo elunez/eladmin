@@ -26,7 +26,7 @@
                   class="kpi-icon-box"
                   :style="{ color: card.color, backgroundColor: card.iconBg }"
                 >
-                  <i :class="card.icon" />
+                  <el-icon><component :is="card.icon" /></el-icon>
                 </span>
                 <span class="kpi-label">{{ card.label }}</span>
               </div>
@@ -194,8 +194,8 @@
 </template>
 
 <script>
-import CountTo from 'vue-count-to'
-import BaseChart from '@/components/Echarts/BaseChart'
+import CountTo from '@/components/CountTo/index.vue'
+import BaseChart from '@/components/Echarts/BaseChart.vue'
 import {
   PALETTE,
   CHART_COLORS,
@@ -247,7 +247,7 @@ const METRIC_META = {
     delta: '12.4%',
     isRise: true,
     compareText: '较昨日 +1,417',
-    icon: 'el-icon-data-line',
+    icon: 'DataLine',
     iconBg: '#eff6ff',
     color: PALETTE.primary,
     chartTitle: '系统访问量趋势',
@@ -267,7 +267,7 @@ const METRIC_META = {
     delta: '6.8%',
     isRise: true,
     compareText: '较昨日 +218',
-    icon: 'el-icon-user',
+    icon: 'User',
     iconBg: '#f0fdfa',
     color: PALETTE.teal,
     chartTitle: '活跃用户数趋势',
@@ -287,7 +287,7 @@ const METRIC_META = {
     delta: '15.2%',
     isRise: true,
     compareText: '较昨日 +¥11,400',
-    icon: 'el-icon-wallet',
+    icon: 'Wallet',
     iconBg: '#eef2ff',
     color: PALETTE.indigo,
     chartTitle: '订单成交额趋势',
@@ -307,7 +307,7 @@ const METRIC_META = {
     delta: '8.3%',
     isRise: false,
     compareText: '较昨日 -2 项',
-    icon: 'el-icon-tickets',
+    icon: 'Tickets',
     iconBg: '#fffbeb',
     color: PALETTE.amber,
     chartTitle: '待办审批余量趋势',
@@ -549,7 +549,7 @@ export default {
             type: 'bar',
             barMaxWidth: 16,
             itemStyle: {
-              barBorderRadius: [4, 4, 0, 0]
+              borderRadius: [4, 4, 0, 0]
             },
             data: [142, 168, 156, 184, 210, 96, 84]
           },
@@ -558,7 +558,7 @@ export default {
             type: 'bar',
             barMaxWidth: 16,
             itemStyle: {
-              barBorderRadius: [4, 4, 0, 0]
+              borderRadius: [4, 4, 0, 0]
             },
             data: [158, 174, 149, 192, 198, 88, 72]
           }
@@ -737,12 +737,14 @@ export default {
 
 .flex-col {
   margin-bottom: 16px;
+  min-width: 0;
 }
 
 .section-card {
   display: flex;
   flex-direction: column;
   height: 100%;
+  min-width: 0;
   padding: 18px 20px 16px;
 }
 
@@ -811,6 +813,8 @@ export default {
 
 .chart-box {
   flex: 1;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .channel-chart-wrap {

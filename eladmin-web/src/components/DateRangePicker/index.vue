@@ -1,28 +1,50 @@
+<template>
+  <el-date-picker
+    v-bind="$attrs"
+    :model-value="modelValue"
+    :type="type"
+    :value-format="valueFormat"
+    :default-time="defaultTime"
+    :shortcuts="shortcuts"
+    :size="size"
+    :range-separator="rangeSeparator"
+    :start-placeholder="startPlaceholder"
+    :end-placeholder="endPlaceholder"
+    @update:model-value="$emit('update:modelValue', $event)"
+  />
+</template>
+
 <script>
-import { DatePicker, DatePickerOptions } from 'element-ui'
 import { calendarShortcuts } from '@/utils/shortcuts'
+
+const DEFAULT_RANGE_TIME = [
+  new Date(2000, 1, 1, 0, 0, 0),
+  new Date(2000, 1, 1, 23, 59, 59)
+]
 
 export default {
   name: 'DateRangePicker',
-  mixins: [DatePicker],
+  inheritAttrs: false,
   props: {
+    modelValue: {
+      type: [Array, String, Date],
+      default: null
+    },
     type: {
       type: String,
       default: 'daterange'
     },
     valueFormat: {
       type: String,
-      default: 'yyyy-MM-dd HH:mm:ss'
+      default: 'YYYY-MM-DD HH:mm:ss'
     },
     defaultTime: {
       type: Array,
-      default: _ => ['00:00:00', '23:59:59']
+      default: () => DEFAULT_RANGE_TIME
     },
-    pickerOptions: {
-      type: DatePickerOptions,
-      default: _ => {
-        return { shortcuts: calendarShortcuts, firstDayOfWeek: 1 }
-      }
+    shortcuts: {
+      type: Array,
+      default: () => calendarShortcuts
     },
     size: {
       type: String,
@@ -40,6 +62,7 @@ export default {
       type: String,
       default: '结束日期'
     }
-  }
+  },
+  emits: ['update:modelValue']
 }
 </script>

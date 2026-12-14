@@ -1,7 +1,7 @@
 import axios from 'axios'
 import router from '@/router/routers'
-import { Notification } from 'element-ui'
-import store from '../store'
+import { ElNotification } from 'element-plus'
+import { useUserStore } from '@/store'
 import { getToken } from '@/utils/auth'
 import Config from '@/settings'
 import Cookies from 'js-cookie'
@@ -12,7 +12,7 @@ let isLoggingOut = false
 // 统一以无标题正文展示接口错误，保持单行紧凑与多行清晰折行
 function notifyError(rawMessage, fallbackMessage = '操作失败') {
   const text = rawMessage === undefined || rawMessage === null ? '' : String(rawMessage).trim()
-  Notification.error({
+  ElNotification.error({
     title: '',
     message: text || fallbackMessage,
     duration: 5000
@@ -21,15 +21,15 @@ function notifyError(rawMessage, fallbackMessage = '操作失败') {
 
 // 创建 axios 实例
 const service = axios.create({
-  baseURL: process.env.NODE_ENV === 'production' ? process.env.VUE_APP_BASE_API : '/', // api 的 base_url
-  timeout: Config.timeout // 请求超时时间
+  baseURL: import.meta.env.PROD ? (import.meta.env.VUE_APP_BASE_API || import.meta.env.VITE_APP_BASE_API || '/') : '/',
+  timeout: Config.timeout
 })
 
 // request 拦截器
 service.interceptors.request.use(
   config => {
     if (getToken()) {
-      config.headers['Authorization'] = getToken() // 让每个请求携带自定义 token
+      config.headers['Authorization'] = getToken()
     }
     if (config.data instanceof FormData) {
       delete config.headers['Content-Type']
@@ -77,8 +77,8 @@ service.interceptors.response.use(
     if (code === 401) {
       if (!isLoggingOut) {
         isLoggingOut = true
-        store.dispatch('LogOut').catch(() => {}).finally(() => {
-          // 登录界面提示会话失效
+        const userStore = useUserStore()
+        userStore.LogOut().catch(() => {}).finally(() => {
           Cookies.set('point', 401)
           location.reload()
         })

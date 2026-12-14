@@ -5,9 +5,9 @@
 </template>
 
 <script>
+import { markRaw } from 'vue'
 import CodeMirror from 'codemirror'
 import 'codemirror/lib/codemirror.css'
-// 替换主题这里需修改名称
 import 'codemirror/theme/idea.css'
 import 'codemirror/mode/clike/clike'
 import 'codemirror/mode/xml/xml'
@@ -24,7 +24,11 @@ export default {
   props: {
     value: {
       type: String,
-      required: true
+      default: ''
+    },
+    modelValue: {
+      type: String,
+      default: undefined
     },
     height: {
       type: String,
@@ -40,14 +44,16 @@ export default {
       editor: null
     }
   },
+  computed: {
+    codeText() {
+      return this.modelValue !== undefined ? this.modelValue : this.value
+    }
+  },
   watch: {
-    value(value) {
-      if (!this.editor) {
-        return
-      }
-      const editorValue = this.editor.getValue()
-      if (value !== editorValue) {
-        this.editor.setValue(this.value)
+    codeText(val) {
+      if (!this.editor) return
+      if (val !== this.editor.getValue()) {
+        this.editor.setValue(val || '')
       }
     },
     height() {
@@ -62,21 +68,20 @@ export default {
     }
   },
   mounted() {
-    this.editor = CodeMirror.fromTextArea(this.$refs.textarea, {
+    this.editor = markRaw(CodeMirror.fromTextArea(this.$refs.textarea, {
       mode: this.mode || 'text/x-java',
       lineNumbers: true,
       lint: true,
       lineWrapping: true,
       tabSize: 2,
       cursorHeight: 0.9,
-      // 替换主题这里需修改名称
       theme: 'idea',
       readOnly: true
-    })
+    }))
     this.editor.setSize('auto', this.height)
-    this.editor.setValue(this.value)
+    this.editor.setValue(this.codeText || '')
   },
-  beforeDestroy() {
+  beforeUnmount() {
     if (this.editor) {
       this.editor.toTextArea()
       this.editor = null
@@ -95,7 +100,7 @@ export default {
     height: 100%;
     margin-bottom: 10px;
   }
-  .json-editor ::v-deep .CodeMirror {
+  .json-editor :deep(.CodeMirror) {
     font-size: 13px;
     line-height: 1.55;
     font-weight: normal;

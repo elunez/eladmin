@@ -2,10 +2,10 @@
 <template>
   <div class="pagination-wrapper">
     <el-pagination
+      v-model:page-size="page.size"
+      v-model:current-page="page.page"
       background
-      :page-size.sync="page.size"
       :total="page.total"
-      :current-page.sync="page.page"
       layout="total, sizes, prev, pager, next, jumper"
       @size-change="crud.sizeChangeHandler($event)"
       @current-change="crud.pageChangeHandler"

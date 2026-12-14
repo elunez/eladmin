@@ -3,25 +3,26 @@
     <div class="head-container">
       <Search />
       <crudOperation>
-        <el-button
-          slot="left"
-          v-permission="['errorLog:del']"
-          class="filter-item"
-          type="danger"
-          plain
-          icon="el-icon-delete"
-          size="small"
-          :loading="crud.delAllLoading"
-          @click="confirmDelAll()"
-        >
-          清空
-        </el-button>
+        <template #left>
+          <el-button
+            v-permission="['errorLog:del']"
+            class="filter-item"
+            type="danger"
+            plain
+            icon="Delete"
+            size="small"
+            :loading="crud.delAllLoading"
+            @click="confirmDelAll()"
+          >
+            清空
+          </el-button>
+        </template>
       </crudOperation>
     </div>
     <!--表格渲染-->
     <el-table ref="table" v-loading="crud.loading" :data="crud.data" style="width: 100%;" @selection-change="crud.selectionChangeHandler">
       <el-table-column type="expand" width="48">
-        <template slot-scope="props">
+        <template #default="props">
           <el-form label-position="left" class="demo-table-expand">
             <el-form-item label="请求方法">
               <span>{{ props.row.method }}</span>
@@ -40,12 +41,12 @@
       <el-table-column :show-overflow-tooltip="true" prop="browser" min-width="175" label="浏览器" />
       <el-table-column :show-overflow-tooltip="true" prop="createTime" min-width="175" label="创建日期" />
       <el-table-column label="异常详情" width="105" align="center" fixed="right">
-        <template slot-scope="scope">
-          <el-button size="mini" type="text" icon="el-icon-view" @click="info(scope.row.id)">查看详情</el-button>
+        <template #default="scope">
+          <el-button size="small" link icon="View" @click="info(scope.row.id)">查看详情</el-button>
         </template>
       </el-table-column>
     </el-table>
-    <el-dialog :visible.sync="dialog" title="异常详情" append-to-body top="5vh" width="82%">
+    <el-dialog v-model="dialog" title="异常详情" append-to-body top="5vh" width="82%">
       <div v-loading="detailLoading" class="error-stack-wrap">
         <pre class="error-stack">{{ errorInfo || '暂无异常堆栈信息' }}</pre>
       </div>
@@ -124,7 +125,7 @@ export default {
   border-radius: 6px;
   border: 1px solid #eef2f6;
 
-  ::v-deep .el-form-item {
+  :deep(.el-form-item) {
     display: flex;
     align-items: flex-start;
     margin-right: 0;
@@ -136,7 +137,7 @@ export default {
     }
   }
 
-  ::v-deep .el-form-item__label {
+  :deep(.el-form-item__label) {
     width: 78px;
     flex-shrink: 0;
     line-height: 22px;
@@ -146,7 +147,7 @@ export default {
     padding-right: 12px;
   }
 
-  ::v-deep .el-form-item__content {
+  :deep(.el-form-item__content) {
     flex: 1;
     min-width: 0;
     line-height: 22px;

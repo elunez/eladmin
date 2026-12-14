@@ -1,13 +1,13 @@
 <template>
   <el-dialog
+    v-model="dialogVisible"
     append-to-body
     :close-on-click-modal="false"
     :close-on-press-escape="!uploading"
     :show-close="!uploading"
-    :visible.sync="dialogVisible"
     title="批量导入用户"
     width="540px"
-    custom-class="user-import-dialog"
+    class="user-import-dialog"
     @closed="handleClosed"
   >
     <!-- 上传与配置视图 -->
@@ -15,7 +15,7 @@
       <div class="template-strip">
         <div class="template-strip-left">
           <div class="template-icon">
-            <i class="el-icon-document" />
+            <el-icon><Document /></el-icon>
           </div>
           <div class="template-copy">
             <div class="template-title">标准导入模板</div>
@@ -23,10 +23,10 @@
           </div>
         </div>
         <el-button
-          size="mini"
+          size="small"
           type="primary"
           plain
-          icon="el-icon-download"
+          icon="Download"
           :loading="templateLoading"
           @click="handleDownloadTemplate"
         >
@@ -49,7 +49,7 @@
       >
         <div v-if="!selectedFile" class="dropzone-inner">
           <div class="dropzone-icon-wrap">
-            <i class="el-icon-upload2" />
+            <el-icon><Upload /></el-icon>
           </div>
           <div class="dropzone-title">
             将 Excel 文件拖到此处，或 <span class="dropzone-link">点击选择文件</span>
@@ -58,7 +58,7 @@
         </div>
         <div v-else class="selected-file-card" @click.stop>
           <div class="file-badge">
-            <i class="el-icon-tickets" />
+            <el-icon><Tickets /></el-icon>
           </div>
           <div class="file-meta">
             <div class="file-name" :title="selectedFile.name">{{ selectedFile.name }}</div>
@@ -66,16 +66,18 @@
           </div>
           <div class="file-actions">
             <el-button
-              type="text"
-              size="mini"
+              link
+              type="primary"
+              size="small"
               :disabled="uploading"
               @click="triggerReselect"
             >
               重新选择
             </el-button>
             <el-button
-              type="text"
-              size="mini"
+              link
+              type="danger"
+              size="small"
               class="file-remove-btn"
               :disabled="uploading"
               @click="clearFile"
@@ -108,9 +110,11 @@
         class="result-banner"
         :class="importResult.failureCount === 0 ? 'is-success' : (successCount > 0 ? 'is-partial' : 'is-error')"
       >
-        <i
-          :class="importResult.failureCount === 0 ? 'el-icon-circle-check' : (successCount > 0 ? 'el-icon-warning-outline' : 'el-icon-circle-close')"
-        />
+        <el-icon class="result-banner-icon">
+          <CircleCheck v-if="importResult.failureCount === 0" />
+          <Warning v-else-if="successCount > 0" />
+          <CircleClose v-else />
+        </el-icon>
         <div class="result-banner-text">
           <div class="result-banner-title">{{ resultTitle }}</div>
           <div class="result-banner-sub">
@@ -140,18 +144,18 @@
         <div class="error-list-header">失败明细（共 {{ importResult.errors.length }} 条）</div>
         <el-table
           :data="importResult.errors"
-          size="mini"
+          size="small"
           border
           max-height="220"
           class="error-detail-table"
         >
           <el-table-column label="行号" width="76" align="center">
-            <template slot-scope="scope">
+            <template #default="scope">
               第 {{ scope.row.rowNum }} 行
             </template>
           </el-table-column>
           <el-table-column label="用户名" width="116" show-overflow-tooltip>
-            <template slot-scope="scope">
+            <template #default="scope">
               {{ scope.row.username || '-' }}
             </template>
           </el-table-column>
@@ -160,24 +164,26 @@
       </div>
     </div>
 
-    <div slot="footer" class="dialog-footer">
-      <template v-if="!importResult">
-        <el-button size="small" :disabled="uploading" @click="dialogVisible = false">取消</el-button>
-        <el-button
-          size="small"
-          type="primary"
-          :disabled="!selectedFile"
-          :loading="uploading"
-          @click="handleSubmit"
-        >
-          {{ uploading ? '正在导入...' : '开始导入' }}
-        </el-button>
-      </template>
-      <template v-else>
-        <el-button size="small" @click="resetToUpload">继续导入</el-button>
-        <el-button size="small" type="primary" @click="dialogVisible = false">完成</el-button>
-      </template>
-    </div>
+    <template #footer>
+      <div class="dialog-footer">
+        <template v-if="!importResult">
+          <el-button size="small" :disabled="uploading" @click="dialogVisible = false">取消</el-button>
+          <el-button
+            size="small"
+            type="primary"
+            :disabled="!selectedFile"
+            :loading="uploading"
+            @click="handleSubmit"
+          >
+            {{ uploading ? '正在导入...' : '开始导入' }}
+          </el-button>
+        </template>
+        <template v-else>
+          <el-button size="small" @click="resetToUpload">继续导入</el-button>
+          <el-button size="small" type="primary" @click="dialogVisible = false">完成</el-button>
+        </template>
+      </div>
+    </template>
   </el-dialog>
 </template>
 
@@ -200,6 +206,7 @@ export default {
       default: false
     }
   },
+  emits: ['update:visible', 'success'],
   data() {
     return {
       selectedFile: null,
@@ -390,12 +397,12 @@ export default {
 .import-uploader {
   width: 100%;
 
-  ::v-deep .el-upload {
+  :deep(.el-upload) {
     width: 100%;
     display: block;
   }
 
-  ::v-deep .el-upload-dragger {
+  :deep(.el-upload-dragger) {
     width: 100%;
     height: auto;
     min-height: 158px;
@@ -416,7 +423,7 @@ export default {
   }
 
   &.is-has-file {
-    ::v-deep .el-upload-dragger {
+    :deep(.el-upload-dragger) {
       min-height: auto;
       padding: 14px 16px;
       border-style: solid;
@@ -562,7 +569,7 @@ export default {
   border-radius: 8px;
   border: 1px solid transparent;
 
-  > i {
+  > .result-banner-icon {
     font-size: 18px;
     margin-top: 1px;
     flex-shrink: 0;
@@ -572,7 +579,7 @@ export default {
     background: #f0fdf4;
     border-color: #bbf7d0;
 
-    > i {
+    > .result-banner-icon {
       color: #16a34a;
     }
   }
@@ -581,7 +588,7 @@ export default {
     background: #fffbeb;
     border-color: #fde68a;
 
-    > i {
+    > .result-banner-icon {
       color: #d97706;
     }
   }
@@ -590,7 +597,7 @@ export default {
     background: #fef2f2;
     border-color: #fecaca;
 
-    > i {
+    > .result-banner-icon {
       color: #dc2626;
     }
   }
@@ -657,7 +664,7 @@ export default {
 }
 
 .error-detail-table {
-  ::v-deep .cell {
+  :deep(.cell) {
     font-size: 12px;
   }
 }

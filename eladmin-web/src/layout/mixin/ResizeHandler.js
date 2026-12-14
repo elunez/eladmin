@@ -1,43 +1,48 @@
-import store from '@/store'
+import Cookies from 'js-cookie'
+import { useAppStore } from '@/store'
 
 const { body } = document
-const WIDTH = 992 // refer to Bootstrap's responsive design
+const WIDTH = 992
 
 export default {
   watch: {
-    $route(route) {
+    $route() {
+      const appStore = useAppStore()
       if (this.device === 'mobile' && this.sidebar.opened) {
-        store.dispatch('app/closeSideBar', { withoutAnimation: false })
+        appStore.closeSideBar({ withoutAnimation: false })
       }
     }
   },
   beforeMount() {
     window.addEventListener('resize', this.$_resizeHandler)
   },
-  beforeDestroy() {
+  beforeUnmount() {
     window.removeEventListener('resize', this.$_resizeHandler)
   },
   mounted() {
     const isMobile = this.$_isMobile()
     if (isMobile) {
-      store.dispatch('app/toggleDevice', 'mobile')
-      store.dispatch('app/closeSideBar', { withoutAnimation: true })
+      const appStore = useAppStore()
+      appStore.toggleDevice('mobile')
+      appStore.closeSideBar({ withoutAnimation: true })
     }
   },
   methods: {
-    // use $_ for mixins properties
-    // https://vuejs.org/v2/style-guide/index.html#Private-property-names-essential
     $_isMobile() {
       const rect = body.getBoundingClientRect()
       return rect.width - 1 < WIDTH
     },
     $_resizeHandler() {
       if (!document.hidden) {
+        const appStore = useAppStore()
+        const prevDevice = appStore.device
         const isMobile = this.$_isMobile()
-        store.dispatch('app/toggleDevice', isMobile ? 'mobile' : 'desktop')
-
+        appStore.toggleDevice(isMobile ? 'mobile' : 'desktop')
         if (isMobile) {
-          store.dispatch('app/closeSideBar', { withoutAnimation: true })
+          appStore.closeSideBar({ withoutAnimation: true })
+        } else if (prevDevice === 'mobile' && Cookies.get('sidebarStatus') !== '0') {
+          appStore.sidebar.opened = true
+          appStore.sidebar.withoutAnimation = true
         }
       }
     }

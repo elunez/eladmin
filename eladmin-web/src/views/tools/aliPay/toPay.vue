@@ -9,7 +9,7 @@
         <span style="color: #9ca3af; margin-left: 10px;">测试允许区间 (0, 5000]，最多两位小数</span>
       </el-form-item>
       <el-form-item label="商品描述" prop="body">
-        <el-input v-model="form.body" placeholder="请输入商品描述" style="width: 420px; max-width: 100%;" rows="6" type="textarea" />
+        <el-input v-model="form.body" placeholder="请输入商品描述" style="width: 420px; max-width: 100%;" :rows="6" type="textarea" />
       </el-form-item>
       <el-form-item label="">
         <el-button :loading="loading" size="small" type="primary" @click="doSubmit">去支付</el-button>

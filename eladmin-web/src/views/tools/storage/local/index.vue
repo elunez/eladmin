@@ -1,34 +1,35 @@
 <template>
-  <div class="app-container" style="padding: 8px;">
+  <div class="app-container" style="padding: 8px 0;">
     <!--工具栏-->
     <div class="head-container">
       <div v-if="crud.props.searchToggle">
         <!-- 搜索 -->
-        <el-input v-model="query.blurry" clearable size="small" placeholder="输入名称、后缀或上传人搜索" style="width: 240px;" class="filter-item" @keyup.enter.native="crud.toQuery" />
+        <el-input v-model="query.blurry" clearable size="small" placeholder="输入名称、后缀或上传人搜索" style="width: 240px;" class="filter-item" @keyup.enter="crud.toQuery" />
         <date-range-picker v-model="query.createTime" class="date-item" />
         <rrOperation />
       </div>
       <crudOperation :permission="permission">
         <!-- 新增 -->
-        <el-button
-          slot="left"
-          v-permission="['storage:add']"
-          class="filter-item"
-          size="small"
-          type="primary"
-          plain
-          icon="el-icon-upload2"
-          @click="crud.toAdd"
-        >上传
-        </el-button>
+        <template #left>
+          <el-button
+            v-permission="['storage:add']"
+            class="filter-item"
+            size="small"
+            type="primary"
+            plain
+            icon="Upload"
+            @click="crud.toAdd"
+          >上传
+          </el-button>
+        </template>
       </crudOperation>
     </div>
     <!--表单组件-->
-    <el-dialog append-to-body :close-on-click-modal="false" :before-close="crud.cancelCU" :visible.sync="crud.status.cu > 0" :title="crud.status.add ? '文件上传' : '编辑文件'" width="500px">
+    <el-dialog append-to-body :close-on-click-modal="false" :before-close="crud.cancelCU" :model-value="crud.status.cu > 0" :title="crud.status.add ? '文件上传' : '编辑文件'" width="500px">
       <el-form ref="form" :model="form" :rules="crud.status.edit ? rules : {}" size="small" label-width="68px">
         <el-form-item label="文件名" prop="name">
           <el-input v-model="form.name" :placeholder="crud.status.add ? '留空则默认使用原文件名' : '请输入文件名'" clearable>
-            <template v-if="crud.status.edit && editSuffix" slot="append">.{{ editSuffix }}</template>
+            <template v-if="crud.status.edit && editSuffix" #append>.{{ editSuffix }}</template>
           </el-input>
         </el-form-item>
         <!--   上传文件   -->
@@ -44,28 +45,32 @@
             :on-error="handleError"
             :action="uploadAction"
           >
-            <div class="eladmin-upload"><i class="el-icon-upload" /> 添加文件</div>
-            <div slot="tip" class="el-upload__tip">可上传任意格式文件，默认不超过 100MB</div>
+            <div class="eladmin-upload"><el-icon><UploadFilled /></el-icon> 添加文件</div>
+            <template #tip>
+              <div class="el-upload__tip">可上传任意格式文件，默认不超过 100MB</div>
+            </template>
           </el-upload>
         </el-form-item>
       </el-form>
-      <div slot="footer" class="dialog-footer">
-        <el-button type="text" @click="crud.cancelCU">取消</el-button>
-        <el-button v-if="crud.status.add" :loading="loading" type="primary" @click="upload">确认</el-button>
-        <el-button v-else :loading="crud.status.cu === 2" type="primary" @click="crud.submitCU">确认</el-button>
-      </div>
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button link @click="crud.cancelCU">取消</el-button>
+          <el-button v-if="crud.status.add" :loading="loading" type="primary" @click="upload">确认</el-button>
+          <el-button v-else :loading="crud.status.cu === 2" type="primary" @click="crud.submitCU">确认</el-button>
+        </div>
+      </template>
     </el-dialog>
     <!--表格渲染-->
     <el-table ref="table" v-loading="crud.loading" :data="crud.data" style="width: 100%;" @selection-change="crud.selectionChangeHandler">
       <el-table-column type="selection" width="48" />
       <el-table-column type="index" :index="crud.getRowIndex" label="序号" width="70" />
       <el-table-column prop="name" :show-overflow-tooltip="true" min-width="200" label="文件名">
-        <template slot-scope="scope">
+        <template #default="scope">
           <span class="storage-file-link" @click="openFile(scope.row)">{{ formatFileName(scope.row) }}</span>
         </template>
       </el-table-column>
       <el-table-column width="100" align="center" label="预览">
-        <template slot-scope="{row}">
+        <template #default="{ row }">
           <el-image
             v-if="row.type === '图片' && row.url"
             :src="baseApi + row.url"
@@ -74,28 +79,31 @@
             lazy
             class="el-avatar storage-preview"
           >
-            <div slot="error">
-              <i class="el-icon-document" />
-            </div>
+            <template #error>
+              <div>
+                <el-icon><Document /></el-icon>
+              </div>
+            </template>
           </el-image>
-          <i v-else class="el-icon-document storage-file-icon" />
+          <el-icon v-else class="storage-file-icon"><Document /></el-icon>
         </template>
       </el-table-column>
       <el-table-column :show-overflow-tooltip="true" prop="type" min-width="110" label="文件分类" />
       <el-table-column :show-overflow-tooltip="true" prop="sizeText" min-width="120" label="文件大小" />
       <el-table-column :show-overflow-tooltip="true" prop="createBy" :formatter="row => row.createBy || '-'" min-width="130" label="上传人" />
       <el-table-column :show-overflow-tooltip="true" prop="createTime" width="180" label="上传时间" />
-      <el-table-column v-if="checkPer(['storage:list', 'storage:edit', 'storage:del'])" label="操作" width="180" align="center" fixed="right">
-        <template slot-scope="scope">
+      <el-table-column v-if="checkPer(['storage:list', 'storage:edit', 'storage:del'])" label="操作" width="208" align="center" fixed="right">
+        <template #default="scope">
           <udOperation :data="scope.row" :permission="permission">
-            <el-button
-              slot="left"
-              v-permission="['storage:list']"
-              size="mini"
-              type="text"
-              icon="el-icon-download"
-              @click.stop="downloadFile(scope.row)"
-            >下载</el-button>
+            <template #left>
+              <el-button
+                v-permission="['storage:list']"
+                size="small"
+                link
+                icon="Download"
+                @click.stop="downloadFile(scope.row)"
+              >下载</el-button>
+            </template>
           </udOperation>
         </template>
       </el-table-column>
@@ -106,7 +114,7 @@
 </template>
 
 <script>
-import { mapGetters } from 'vuex'
+import { useApiStore } from '@/store/modules/api'
 import { getToken } from '@/utils/auth'
 import crudFile from '@/api/tools/localStorage'
 import CRUD, { presenter, header, form, crud } from '@crud/crud'
@@ -141,10 +149,12 @@ export default {
     }
   },
   computed: {
-    ...mapGetters([
-      'baseApi',
-      'fileUploadApi'
-    ]),
+    baseApi() {
+      return useApiStore().baseApi
+    },
+    fileUploadApi() {
+      return useApiStore().fileUploadApi
+    },
     uploadAction() {
       const name = this.form.name ? this.form.name.trim() : ''
       return this.fileUploadApi + (name ? '?name=' + encodeURIComponent(name) : '')
@@ -304,13 +314,13 @@ export default {
     color: #909399;
     vertical-align: middle;
   }
- ::v-deep .el-image__error, .el-image__placeholder{
+ :deep(.el-image__error), :deep(.el-image__placeholder){
     background: none;
   }
- ::v-deep .el-image-viewer__wrapper{
+ :deep(.el-image-viewer__wrapper){
     top: 55px;
   }
- .storage-upload ::v-deep .el-upload {
+ .storage-upload :deep(.el-upload) {
     width: 100%;
   }
  .storage-upload .eladmin-upload {

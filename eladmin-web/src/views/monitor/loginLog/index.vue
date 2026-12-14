@@ -10,7 +10,7 @@
           placeholder="输入用户名、IP、地点或消息搜索"
           style="width: 230px;"
           class="filter-item"
-          @keyup.enter.native="crud.toQuery"
+          @keyup.enter="crud.toQuery"
         />
         <el-select
           v-model="query.status"
@@ -28,32 +28,34 @@
         <rrOperation />
       </div>
       <crudOperation>
-        <el-button
-          slot="left"
-          v-permission="['loginLog:del']"
-          class="filter-item"
-          type="danger"
-          plain
-          icon="el-icon-delete"
-          size="small"
-          :loading="crud.delAllLoading"
-          @click="confirmClearAll"
-        >
-          清空
-        </el-button>
-        <el-button
-          slot="right"
-          v-permission="['loginLog:unlock']"
-          class="filter-item"
-          type="primary"
-          plain
-          icon="el-icon-unlock"
-          size="small"
-          :loading="unlockPromptLoading"
-          @click="handleUnlockByInput"
-        >
-          解锁账号
-        </el-button>
+        <template #left>
+          <el-button
+            v-permission="['loginLog:del']"
+            class="filter-item"
+            type="danger"
+            plain
+            icon="Delete"
+            size="small"
+            :loading="crud.delAllLoading"
+            @click="confirmClearAll"
+          >
+            清空
+          </el-button>
+        </template>
+        <template #right>
+          <el-button
+            v-permission="['loginLog:unlock']"
+            class="filter-item"
+            type="primary"
+            plain
+            icon="Unlock"
+            size="small"
+            :loading="unlockPromptLoading"
+            @click="handleUnlockByInput"
+          >
+            解锁账号
+          </el-button>
+        </template>
       </crudOperation>
     </div>
 
@@ -66,15 +68,15 @@
     >
       <el-table-column type="index" :index="crud.getRowIndex" label="序号" width="64" />
       <el-table-column :show-overflow-tooltip="true" prop="username" min-width="130" label="用户名">
-        <template slot-scope="scope">
+        <template #default="scope">
           <div class="login-user-cell">
             <span>{{ scope.row.username || '-' }}</span>
-            <el-tag v-if="scope.row.locked" type="danger" size="mini" effect="plain">已锁定</el-tag>
+            <el-tag v-if="scope.row.locked" type="danger" size="small" effect="plain">已锁定</el-tag>
           </div>
         </template>
       </el-table-column>
       <el-table-column prop="status" width="88" label="登录状态" align="center">
-        <template slot-scope="scope">
+        <template #default="scope">
           <el-tag :type="scope.row.status ? 'success' : 'danger'" size="small" effect="plain">
             {{ scope.row.status ? '成功' : '失败' }}
           </el-tag>
@@ -82,7 +84,7 @@
       </el-table-column>
       <el-table-column :show-overflow-tooltip="true" prop="requestIp" width="128" label="登录IP" />
       <el-table-column :show-overflow-tooltip="true" prop="address" min-width="115" label="登录地点">
-        <template slot-scope="scope">
+        <template #default="scope">
           {{ scope.row.address || '-' }}
         </template>
       </el-table-column>
@@ -97,31 +99,33 @@
         align="center"
         fixed="right"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <el-popover
             v-if="scope.row.locked"
-            :ref="'unlock-' + scope.row.id"
+            :ref="el => setPopoverRef('unlock-' + scope.row.id, el)"
             placement="top"
             popper-class="confirm-popover"
           >
             <div class="confirm-popover-body">
-              <i class="el-icon-warning confirm-popover-icon" />
+              <el-icon class="confirm-popover-icon"><WarningFilled /></el-icon>
               <span class="confirm-popover-msg">确定解除账号「{{ scope.row.username }}」的登录锁定吗？</span>
             </div>
             <div class="confirm-popover-actions">
-              <el-button size="mini" @click="$refs['unlock-' + scope.row.id].doClose()">取消</el-button>
+              <el-button size="small" @click="closePopover('unlock-' + scope.row.id)">取消</el-button>
               <el-button
                 :loading="unlockingRowId === scope.row.id"
                 type="primary"
-                size="mini"
+                size="small"
                 @click="handleRowUnlock(scope.row)"
               >
                 确定
               </el-button>
             </div>
-            <el-button slot="reference" size="mini" type="text" icon="el-icon-unlock">解锁</el-button>
+            <template #reference>
+              <el-button size="small" link icon="Unlock">解锁</el-button>
+            </template>
           </el-popover>
-          <el-button v-else size="mini" type="text" icon="el-icon-unlock" disabled>解锁</el-button>
+          <el-button v-else size="small" link icon="Unlock" disabled>解锁</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -157,6 +161,7 @@ export default {
     }
   },
   created() {
+    this.popoverRefs = {}
     this.crud.optShow = {
       add: false,
       edit: false,
@@ -166,6 +171,20 @@ export default {
     }
   },
   methods: {
+    setPopoverRef(key, el) {
+      if (!this.popoverRefs) this.popoverRefs = {}
+      if (el) {
+        this.popoverRefs[key] = el
+      } else {
+        delete this.popoverRefs[key]
+      }
+    },
+    closePopover(key) {
+      const pop = this.popoverRefs && this.popoverRefs[key]
+      if (!pop) return
+      if (typeof pop.hide === 'function') pop.hide()
+      else if (typeof pop.doClose === 'function') pop.doClose()
+    },
     confirmClearAll() {
       this.$confirm('确认清空全部登录日志吗？', '提示', {
         confirmButtonText: '确定',
@@ -194,9 +213,7 @@ export default {
       this.unlockingRowId = row.id
       unlockAccount(row.username).then(() => {
         this.unlockingRowId = null
-        if (this.$refs['unlock-' + row.id]) {
-          this.$refs['unlock-' + row.id].doClose()
-        }
+        this.closePopover('unlock-' + row.id)
         this.$notify({
           title: '解锁成功',
           message: `账号「${row.username}」已解除登录锁定`,

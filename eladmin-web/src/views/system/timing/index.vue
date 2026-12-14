@@ -4,26 +4,27 @@
     <div class="head-container">
       <div v-if="crud.props.searchToggle">
         <!-- 搜索 -->
-        <el-input v-model="query.jobName" clearable size="small" placeholder="输入任务名称搜索" style="width: 200px;" class="filter-item" @keyup.enter.native="toQuery" />
+        <el-input v-model="query.jobName" clearable size="small" placeholder="输入任务名称搜索" style="width: 200px;" class="filter-item" @keyup.enter="crud.toQuery" />
         <date-range-picker v-model="query.createTime" class="date-item" />
         <rrOperation />
       </div>
       <crudOperation :permission="permission">
         <!-- 任务日志 -->
-        <el-button
-          slot="right"
-          class="filter-item"
-          size="small"
-          type="info"
-          plain
-          icon="el-icon-tickets"
-          @click="doLog"
-        >日志</el-button>
+        <template #right>
+          <el-button
+            class="filter-item"
+            size="small"
+            type="info"
+            plain
+            icon="Tickets"
+            @click="doLog"
+          >日志</el-button>
+        </template>
       </crudOperation>
       <Log ref="log" />
     </div>
     <!--Form表单-->
-    <el-dialog :close-on-click-modal="false" :before-close="crud.cancelCU" :visible.sync="crud.status.cu > 0" :title="crud.status.title" append-to-body width="730px">
+    <el-dialog :close-on-click-modal="false" :before-close="crud.cancelCU" :model-value="crud.status.cu > 0" :title="crud.status.title" append-to-body width="730px">
       <el-form ref="form" :model="form" :rules="rules" size="small" label-width="100px">
         <el-row :gutter="16" style="display: flex; flex-wrap: wrap;">
           <el-col :span="12">
@@ -88,16 +89,16 @@
           <el-col :span="12">
             <el-form-item label="失败后暂停">
               <el-radio-group v-model="form.pauseAfterFailure">
-                <el-radio :label="true">是</el-radio>
-                <el-radio :label="false">否</el-radio>
+                <el-radio :value="true">是</el-radio>
+                <el-radio :value="false">否</el-radio>
               </el-radio-group>
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item label="任务状态" label-width="82px">
               <el-radio-group v-model="form.isPause">
-                <el-radio :label="false">启用</el-radio>
-                <el-radio :label="true">暂停</el-radio>
+                <el-radio :value="false">启用</el-radio>
+                <el-radio :value="true">暂停</el-radio>
               </el-radio-group>
             </el-form-item>
           </el-col>
@@ -108,10 +109,12 @@
           </el-col>
         </el-row>
       </el-form>
-      <div slot="footer" class="dialog-footer">
-        <el-button type="text" @click="crud.cancelCU">取消</el-button>
-        <el-button :loading="crud.status.cu === 2" type="primary" @click="crud.submitCU">确认</el-button>
-      </div>
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button link @click="crud.cancelCU">取消</el-button>
+          <el-button :loading="crud.status.cu === 2" type="primary" @click="crud.submitCU">确认</el-button>
+        </div>
+      </template>
     </el-dialog>
     <!--表格渲染-->
     <el-table ref="table" v-loading="crud.loading" :data="crud.data" style="width: 100%;" @selection-change="crud.selectionChangeHandler">
@@ -123,35 +126,39 @@
       <el-table-column :show-overflow-tooltip="true" prop="params" min-width="80" label="参数" />
       <el-table-column :show-overflow-tooltip="true" prop="cronExpression" min-width="118" label="Cron表达式" />
       <el-table-column :show-overflow-tooltip="true" prop="isPause" width="84" align="center" label="状态">
-        <template slot-scope="scope">
+        <template #default="scope">
           <el-tag size="small" :type="scope.row.isPause ? 'warning' : 'success'">{{ scope.row.isPause ? '已暂停' : '运行中' }}</el-tag>
         </template>
       </el-table-column>
       <el-table-column :show-overflow-tooltip="true" prop="description" min-width="115" label="描述" />
       <el-table-column :show-overflow-tooltip="true" prop="createTime" width="165" label="创建日期" />
-      <el-table-column v-if="checkPer(['timing:edit','timing:del'])" label="操作" width="174" align="center" fixed="right">
-        <template slot-scope="scope">
+      <el-table-column v-if="checkPer(['timing:edit','timing:del'])" label="操作" width="204" align="center" fixed="right">
+        <template #default="scope">
           <div class="table-action-group">
-            <el-button v-permission="['timing:edit']" size="mini" type="text" @click="crud.toEdit(scope.row)">编辑</el-button>
-            <el-button v-permission="['timing:edit']" type="text" size="mini" @click="execute(scope.row.id)">执行</el-button>
-            <el-button v-permission="['timing:edit']" type="text" size="mini" @click="updateStatus(scope.row.id, scope.row.isPause ? '恢复' : '暂停')">
+            <el-button v-permission="['timing:edit']" size="small" link type="primary" @click="crud.toEdit(scope.row)">编辑</el-button>
+            <el-button v-permission="['timing:edit']" link type="primary" size="small" @click="execute(scope.row.id)">执行</el-button>
+            <el-button v-permission="['timing:edit']" link type="primary" size="small" @click="updateStatus(scope.row.id, scope.row.isPause ? '恢复' : '暂停')">
               {{ scope.row.isPause ? '恢复' : '暂停' }}
             </el-button>
             <el-popover
-              :ref="scope.row.id"
+              :ref="el => setPopoverRef(scope.row.id, el)"
               v-permission="['timing:del']"
               placement="top"
+              :width="200"
+              trigger="click"
               popper-class="confirm-popover"
             >
               <div class="confirm-popover-body">
-                <i class="el-icon-warning confirm-popover-icon" />
+                <el-icon class="confirm-popover-icon"><WarningFilled /></el-icon>
                 <span class="confirm-popover-msg">确定停止并删除该任务吗？</span>
               </div>
               <div class="confirm-popover-actions">
-                <el-button size="mini" @click="$refs[scope.row.id].doClose()">取消</el-button>
-                <el-button :loading="delLoading" type="primary" size="mini" @click="delMethod(scope.row.id)">确定</el-button>
+                <el-button size="small" @click="closePopover(scope.row.id)">取消</el-button>
+                <el-button :loading="delLoading" type="primary" size="small" @click="delMethod(scope.row.id)">确定</el-button>
               </div>
-              <el-button slot="reference" type="text" size="mini" style="color: #f53f3f;">删除</el-button>
+              <template #reference>
+                <el-button link type="danger" size="small" style="color: #f53f3f;">删除</el-button>
+              </template>
             </el-popover>
           </div>
         </template>
@@ -255,17 +262,31 @@ export default {
         this.crud.notify(status + '成功', CRUD.NOTIFICATION_TYPE.SUCCESS)
       }).catch(() => {})
     },
+    setPopoverRef(id, el) {
+      if (!this._popoverRefs) this._popoverRefs = {}
+      if (el) {
+        this._popoverRefs[id] = el
+      } else {
+        delete this._popoverRefs[id]
+      }
+    },
+    closePopover(id) {
+      const pop = this._popoverRefs && this._popoverRefs[id]
+      if (pop && typeof pop.hide === 'function') {
+        pop.hide()
+      }
+    },
     delMethod(id) {
       this.delLoading = true
       crudJob.del([id]).then(() => {
         this.delLoading = false
-        this.$refs[id].doClose()
+        this.closePopover(id)
         this.crud.dleChangePage(1)
         this.crud.delSuccessNotify()
         this.crud.refresh()
       }).catch(() => {
         this.delLoading = false
-        this.$refs[id].doClose()
+        this.closePopover(id)
       })
     },
     // 显示日志

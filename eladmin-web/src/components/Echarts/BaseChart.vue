@@ -1,10 +1,12 @@
 <template>
-  <div ref="chartEl" class="base-chart" :style="{ width: width, height: height }" />
+  <div ref="chartEl" class="base-chart" :style="{ width, height }" />
 </template>
 
 <script>
-import echarts from 'echarts'
+import { markRaw } from 'vue'
+import * as echarts from 'echarts'
 import { debounce } from '@/utils'
+import { useAppStore } from '@/store'
 
 export default {
   name: 'BaseChart',
@@ -30,10 +32,24 @@ export default {
     return {
       chart: null,
       resizeObserver: null,
-      resizeHandler: null
+      resizeHandler: null,
+      sidebarResizeTimer: null
+    }
+  },
+  computed: {
+    sidebarOpened() {
+      return useAppStore().sidebar.opened
     }
   },
   watch: {
+    sidebarOpened() {
+      if (this.sidebarResizeTimer) {
+        clearTimeout(this.sidebarResizeTimer)
+      }
+      this.sidebarResizeTimer = setTimeout(() => {
+        this.handleResize()
+      }, 320)
+    },
     option: {
       deep: true,
       handler(val) {
@@ -66,7 +82,11 @@ export default {
       this.handleResize()
     })
   },
-  beforeDestroy() {
+  beforeUnmount() {
+    if (this.sidebarResizeTimer) {
+      clearTimeout(this.sidebarResizeTimer)
+      this.sidebarResizeTimer = null
+    }
     if (this.resizeObserver) {
       this.resizeObserver.disconnect()
       this.resizeObserver = null
@@ -84,7 +104,7 @@ export default {
     initChart() {
       const el = this.$refs.chartEl
       if (!el) return
-      this.chart = echarts.init(el)
+      this.chart = markRaw(echarts.init(el))
       if (this.option) {
         this.chart.setOption(this.option, true)
       }
@@ -110,5 +130,7 @@ export default {
 <style scoped>
 .base-chart {
   min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
 }
 </style>

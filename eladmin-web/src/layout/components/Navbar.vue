@@ -1,7 +1,7 @@
 <template>
   <div class="navbar">
     <div class="navbar-left">
-      <hamburger id="hamburger-container" :is-active="sidebar.opened" class="hamburger-container" @toggleClick="toggleSideBar" />
+      <hamburger id="hamburger-container" :is-active="sidebar.opened" class="hamburger-container" @toggle-click="toggleSideBar" />
       <breadcrumb id="breadcrumb-container" class="breadcrumb-container" />
     </div>
 
@@ -28,39 +28,35 @@
         <div class="avatar-wrapper">
           <img :src="user.avatarName ? baseApi + '/avatar/' + user.avatarName : Avatar" class="user-avatar">
           <span v-if="device !== 'mobile'" class="user-name">{{ user.nickName || user.username || '管理员' }}</span>
-          <i class="el-icon-arrow-down avatar-arrow" />
+          <el-icon class="avatar-arrow"><ArrowDown /></el-icon>
         </div>
-        <el-dropdown-menu slot="dropdown">
-          <span style="display:block;" @click="show = true">
-            <el-dropdown-item icon="el-icon-setting">
+        <template #dropdown>
+          <el-dropdown-menu>
+            <el-dropdown-item icon="Setting" @click="show = true">
               布局设置
             </el-dropdown-item>
-          </span>
-          <router-link to="/user/center">
-            <el-dropdown-item icon="el-icon-user">
+            <el-dropdown-item icon="User" @click="$router.push('/user/center')">
               个人中心
             </el-dropdown-item>
-          </router-link>
-          <span style="display:block;" @click="open">
-            <el-dropdown-item divided icon="el-icon-switch-button">
+            <el-dropdown-item divided icon="SwitchButton" @click="open">
               退出登录
             </el-dropdown-item>
-          </span>
-        </el-dropdown-menu>
+          </el-dropdown-menu>
+        </template>
       </el-dropdown>
     </div>
   </div>
 </template>
 
 <script>
-import { mapGetters } from 'vuex'
-import Breadcrumb from '@/components/Breadcrumb'
-import Hamburger from '@/components/Hamburger'
-import Doc from '@/components/Doc'
-import Screenfull from '@/components/Screenfull'
-import SizeSelect from '@/components/SizeSelect'
-import Search from '@/components/HeaderSearch'
-import NoticeBell from '@/components/NoticeBell'
+import { useAppStore, useUserStore, useApiStore, useSettingsStore } from '@/store'
+import Breadcrumb from '@/components/Breadcrumb/index.vue'
+import Hamburger from '@/components/Hamburger/index.vue'
+import Doc from '@/components/Doc/index.vue'
+import Screenfull from '@/components/Screenfull/index.vue'
+import SizeSelect from '@/components/SizeSelect/index.vue'
+import Search from '@/components/HeaderSearch/index.vue'
+import NoticeBell from '@/components/NoticeBell/index.vue'
 import Avatar from '@/assets/images/avatar.png'
 
 export default {
@@ -79,18 +75,24 @@ export default {
     }
   },
   computed: {
-    ...mapGetters([
-      'sidebar',
-      'device',
-      'user',
-      'baseApi'
-    ]),
+    sidebar() {
+      return useAppStore().sidebar
+    },
+    device() {
+      return useAppStore().device
+    },
+    user() {
+      return useUserStore().user
+    },
+    baseApi() {
+      return useApiStore().baseApi
+    },
     show: {
       get() {
-        return this.$store.state.settings.showSettings
+        return useSettingsStore().showSettings
       },
       set(val) {
-        this.$store.dispatch('settings/changeSetting', {
+        useSettingsStore().changeSetting({
           key: 'showSettings',
           value: val
         })
@@ -99,7 +101,7 @@ export default {
   },
   methods: {
     toggleSideBar() {
-      this.$store.dispatch('app/toggleSideBar')
+      useAppStore().toggleSideBar()
     },
     open() {
       this.$confirm('确定注销并退出系统吗？', '提示', {
@@ -111,7 +113,7 @@ export default {
       }).catch(() => {})
     },
     logout() {
-      this.$store.dispatch('LogOut').catch(() => {}).finally(() => {
+      useUserStore().LogOut().catch(() => {}).finally(() => {
         location.reload()
       })
     }
@@ -177,15 +179,15 @@ export default {
       color: #525c6e;
       line-height: 1;
 
-      ::v-deep > div,
-      ::v-deep .el-dropdown-selfdefine {
+      :deep(> div),
+      :deep(.el-tooltip__trigger) {
         display: inline-flex;
         align-items: center;
         justify-content: center;
         line-height: 1;
       }
 
-      ::v-deep .svg-icon {
+      :deep(.svg-icon) {
         display: block;
         width: 16px;
         height: 16px;

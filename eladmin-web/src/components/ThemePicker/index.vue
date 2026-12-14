@@ -9,8 +9,11 @@
 </template>
 
 <script>
+import { useSettingsStore } from '@/store'
+
 export default {
   name: 'ThemePicker',
+  emits: ['change'],
   data() {
     return {
       theme: ''
@@ -18,7 +21,7 @@ export default {
   },
   computed: {
     defaultTheme() {
-      return this.$store.state.settings.theme
+      return useSettingsStore().theme
     }
   },
   watch: {

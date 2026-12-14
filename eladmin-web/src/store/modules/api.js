@@ -1,7 +1,11 @@
+import { defineStore } from 'pinia'
+
+const rawBaseApi = import.meta.env.VUE_APP_BASE_API || import.meta.env.VITE_APP_BASE_API || '/'
 // 适配 Nginx 反向代理
-const baseUrl = process.env.VUE_APP_BASE_API === '/' ? '' : process.env.VUE_APP_BASE_API
-const api = {
-  state: {
+const baseUrl = rawBaseApi === '/' ? '' : rawBaseApi
+
+export const useApiStore = defineStore('api', {
+  state: () => ({
     // 图片上传
     imagesUploadApi: baseUrl + '/api/localStorage/pictures',
     // 修改头像
@@ -16,7 +20,5 @@ const api = {
     fileUploadApi: baseUrl + '/api/localStorage',
     // 基础接口前缀
     baseApi: baseUrl
-  }
-}
-
-export default api
+  })
+})

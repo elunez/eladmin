@@ -4,7 +4,7 @@
     <div class="head-container">
       <div v-if="crud.props.searchToggle">
         <!-- 搜索 -->
-        <el-input v-model="query.blurry" size="small" clearable placeholder="输入名称、编码或者描述搜索" style="width: 220px;" class="filter-item" @keyup.enter.native="crud.toQuery" />
+        <el-input v-model="query.blurry" size="small" clearable placeholder="输入名称、编码或者描述搜索" style="width: 220px;" class="filter-item" @keyup.enter="crud.toQuery" />
         <date-range-picker v-model="query.createTime" class="date-item" />
         <rrOperation />
       </div>
@@ -27,7 +27,7 @@
       append-to-body
       :close-on-click-modal="false"
       :before-close="crud.cancelCU"
-      :visible.sync="crud.status.cu > 0"
+      :model-value="crud.status.cu > 0"
       :title="crud.status.title"
       width="580px"
       top="6vh"
@@ -86,16 +86,24 @@
                 <span class="custom-dept-tip">仅对明确勾选的部门生效</span>
                 <el-checkbox v-model="cascadeDeptChildren">父子联动</el-checkbox>
               </div>
-              <treeselect
+              <el-tree-select
+                ref="deptSelect"
+                :key="deptSelectKey"
                 v-model="deptDatas"
-                :load-options="loadDepts"
-                :options="depts"
-                :flat="true"
-                :auto-select-descendants="cascadeDeptChildren"
-                :auto-deselect-descendants="cascadeDeptChildren"
-                :default-expand-level="1"
+                :data="depts"
+                :cache-data="deptCacheData"
+                :props="deptTreeProps"
+                :default-expanded-keys="deptExpandedKeys"
+                node-key="id"
+                lazy
+                :load="loadDepts"
                 multiple
+                show-checkbox
+                check-strictly
+                clearable
+                style="width: 100%;"
                 placeholder="请选择部门"
+                @check="handleDeptCheck"
               />
             </el-form-item>
             <el-form-item v-if="!isBuiltInSuperAdminForm" label="可分配角色" prop="assignableRoleIds">
@@ -134,9 +142,9 @@
             />
             <el-input
               v-model="menuFilterText"
-              size="mini"
+              size="small"
               clearable
-              prefix-icon="el-icon-search"
+              prefix-icon="Search"
               placeholder="搜索菜单名称或权限标识"
               style="margin-bottom: 8px;"
             />
@@ -148,8 +156,9 @@
               </div>
               <el-button
                 v-if="!isBuiltInSuperAdminForm && menuIds.length > 0"
-                type="text"
-                size="mini"
+                link
+                type="primary"
+                size="small"
                 @click="clearMenuSelection"
               >清空已选</el-button>
             </div>
@@ -164,27 +173,31 @@
                 node-key="id"
                 @check="handleMenuCheck"
               >
-                <span slot-scope="{ node, data }" class="menu-tree-node">
-                  <span class="menu-tree-node-main">
-                    <span class="menu-tree-node-label">{{ node.label }}</span>
-                    <el-tag
-                      size="mini"
-                      :type="getMenuTypeTag(data.type)"
-                      effect="plain"
-                      class="menu-tree-type-tag"
-                    >{{ getMenuTypeText(data.type) }}</el-tag>
+                <template #default="{ node, data }">
+                  <span class="menu-tree-node">
+                    <span class="menu-tree-node-main">
+                      <span class="menu-tree-node-label">{{ node.label }}</span>
+                      <el-tag
+                        size="small"
+                        :type="getMenuTypeTag(data.type)"
+                        effect="plain"
+                        class="menu-tree-type-tag"
+                      >{{ getMenuTypeText(data.type) }}</el-tag>
+                    </span>
+                    <span v-if="data.permission" class="menu-tree-perm">{{ data.permission }}</span>
                   </span>
-                  <span v-if="data.permission" class="menu-tree-perm">{{ data.permission }}</span>
-                </span>
+                </template>
               </el-tree>
             </div>
           </el-tab-pane>
         </el-tabs>
       </el-form>
-      <div slot="footer" class="dialog-footer">
-        <el-button type="text" @click="crud.cancelCU">取消</el-button>
-        <el-button :loading="crud.status.cu === 2" :disabled="dialogLoading" type="primary" @click="crud.submitCU">确认</el-button>
-      </div>
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button link @click="crud.cancelCU">取消</el-button>
+          <el-button :loading="crud.status.cu === 2" :disabled="dialogLoading" type="primary" @click="crud.submitCU">确认</el-button>
+        </div>
+      </template>
     </el-dialog>
 
     <!-- 全宽角色表格 -->
@@ -200,20 +213,20 @@
       <el-table-column :show-overflow-tooltip="true" prop="name" width="140" label="名称" />
       <el-table-column :show-overflow-tooltip="true" prop="code" width="140" label="角色编码" />
       <el-table-column prop="dataScope" min-width="120" align="center" label="数据权限">
-        <template slot-scope="scope">
+        <template #default="scope">
           <el-tag size="small" :type="getScopeTagType(scope.row.dataScope)">
             {{ getScopeLabel(scope.row.dataScope) }}
           </el-tag>
         </template>
       </el-table-column>
       <el-table-column min-width="110" align="center" label="菜单权限">
-        <template slot-scope="scope">
+        <template #default="scope">
           <el-tag v-if="scope.row.code === 'super_admin'" size="small">全部</el-tag>
           <span v-else>{{ scope.row.menuCount != null ? scope.row.menuCount : (scope.row.menuIds ? scope.row.menuIds.length : 0) }} 项</span>
         </template>
       </el-table-column>
       <el-table-column min-width="120" align="center" label="可分配角色">
-        <template slot-scope="scope">
+        <template #default="scope">
           <el-tag v-if="scope.row.code === 'super_admin'" size="small">全部</el-tag>
           <el-tooltip
             v-else-if="scope.row.assignableRoleNames && scope.row.assignableRoleNames.length > 0"
@@ -226,7 +239,7 @@
         </template>
       </el-table-column>
       <el-table-column min-width="105" align="center" label="关联用户">
-        <template slot-scope="scope">
+        <template #default="scope">
           <span
             v-if="canViewRoleUsers"
             :class="(scope.row.userCount || 0) > 0 ? 'user-count-link' : 'user-count-empty'"
@@ -236,7 +249,7 @@
         </template>
       </el-table-column>
       <el-table-column :show-overflow-tooltip="true" prop="description" min-width="160" label="描述">
-        <template slot-scope="scope">
+        <template #default="scope">
           {{ scope.row.description == null || scope.row.description === '' ? '-' : scope.row.description }}
         </template>
       </el-table-column>
@@ -248,13 +261,14 @@
         align="center"
         fixed="right"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <div class="role-row-actions">
             <el-button
               v-if="canViewRoleUsers"
-              size="mini"
-              type="text"
-              icon="el-icon-user"
+              size="small"
+              link
+              type="primary"
+              icon="User"
               class="role-action-btn"
               @click.stop="openUsersDrawer(scope.row)"
             >{{ canManageRoleUsers(scope.row) ? '分配用户' : '关联用户' }}</el-button>
@@ -273,7 +287,7 @@
 
     <!--角色关联用户抽屉-->
     <roleUsersDrawer
-      :visible.sync="usersDrawerVisible"
+      v-model:visible="usersDrawerVisible"
       :role="activeRoleForUsers"
       :can-manage="activeRoleCanManage"
       @changed="handleRoleUsersChanged"
@@ -283,19 +297,17 @@
 
 <script>
 import crudRoles from '@/api/system/role'
-import roleUsersDrawer from './roleUsersDrawer'
+import roleUsersDrawer from './roleUsersDrawer.vue'
 import { getDepts, getDeptSuperior } from '@/api/system/dept'
 import { getMenusFullTree } from '@/api/system/menu'
+import { normalizeDeptNodes, flattenTreeNodes, collectExpandedKeys, collectDescendantIds } from '@/utils/tree'
 import CRUD, { presenter, header, form, crud } from '@crud/crud'
-import rrOperation from '@crud/RR.operation'
-import crudOperation from '@crud/CRUD.operation'
-import udOperation from '@crud/UD.operation'
-import pagination from '@crud/Pagination'
-import Treeselect from '@riophae/vue-treeselect'
-import '@riophae/vue-treeselect/dist/vue-treeselect.css'
-import { LOAD_CHILDREN_OPTIONS } from '@riophae/vue-treeselect'
-import DateRangePicker from '@/components/DateRangePicker'
-import { mapGetters } from 'vuex'
+import rrOperation from '@crud/RR.operation.vue'
+import crudOperation from '@crud/CRUD.operation.vue'
+import udOperation from '@crud/UD.operation.vue'
+import pagination from '@crud/Pagination.vue'
+import DateRangePicker from '@/components/DateRangePicker/index.vue'
+import { useUserStore } from '@/store'
 
 const defaultForm = {
   id: null,
@@ -317,7 +329,7 @@ const DEFAULT_SCOPE_OPTIONS = [
 ]
 
 const SCOPE_TAG_TYPE = {
-  ALL: '',
+  ALL: 'primary',
   DEPT_AND_CHILD: 'success',
   DEPT: 'info',
   CUSTOM: 'warning',
@@ -329,7 +341,7 @@ const SCOPE_TAG_TYPE = {
  */
 export default {
   name: 'Role',
-  components: { Treeselect, pagination, crudOperation, rrOperation, udOperation, DateRangePicker, roleUsersDrawer },
+  components: { pagination, crudOperation, rrOperation, udOperation, DateRangePicker, roleUsersDrawer },
   cruds() {
     return CRUD({ title: '角色', url: 'api/roles', sort: 'id,asc', crudMethod: { ...crudRoles }})
   },
@@ -355,6 +367,15 @@ export default {
       allMenuIds: [],
       menuIds: [],
       depts: [],
+      deptCacheData: [],
+      deptExpandedKeys: [],
+      deptSelectKey: 0,
+      deptTreeProps: {
+        value: 'id',
+        label: 'label',
+        children: 'children',
+        isLeaf: 'isLeaf'
+      },
       deptDatas: [],
       assignableRoleDatas: [],
       permission: {
@@ -396,7 +417,9 @@ export default {
     }
   },
   computed: {
-    ...mapGetters(['user']),
+    user() {
+      return useUserStore().user
+    },
     isAdmin() {
       return Boolean(this.user && this.user.isAdmin) || this.checkRole(['super_admin'])
     },
@@ -566,7 +589,7 @@ export default {
     },
     getMenuTypeTag(type) {
       if (type === 0) {
-        return ''
+        return 'primary'
       }
       if (type === 1) {
         return 'success'
@@ -800,45 +823,67 @@ export default {
     },
     getDepts() {
       getDepts({ enabled: true }).then(res => {
-        this.depts = res.content.map(function(obj) {
-          if (obj.hasChildren) {
-            obj.children = null
-          }
-          return obj
-        })
+        const data = normalizeDeptNodes(res.content || [])
+        this.depts = data
+        this.deptCacheData = flattenTreeNodes(data)
+        this.deptExpandedKeys = []
+        this.deptSelectKey += 1
       })
     },
     getSupDepts(ids) {
       getDeptSuperior(ids).then(res => {
-        const data = res.content
-        this.buildDepts(data)
+        const data = normalizeDeptNodes(res.content || [])
         this.depts = data
+        this.deptCacheData = flattenTreeNodes(data)
+        this.deptExpandedKeys = collectExpandedKeys(data)
+        this.deptSelectKey += 1
       })
     },
-    buildDepts(depts) {
-      depts.forEach(data => {
-        if (data.children) {
-          this.buildDepts(data.children)
-        }
-        if (data.hasChildren && !data.children) {
-          data.children = null
-        }
-      })
-    },
-    loadDepts({ action, parentNode, callback }) {
-      if (action === LOAD_CHILDREN_OPTIONS) {
-        getDepts({ enabled: true, pid: parentNode.id }).then(res => {
-          parentNode.children = res.content.map(function(obj) {
-            if (obj.hasChildren) {
-              obj.children = null
-            }
-            return obj
-          })
-          setTimeout(() => {
-            callback()
-          }, 200)
-        })
+    loadDepts(node, resolve) {
+      if (node.level === 0) {
+        resolve(this.depts)
+        return
       }
+      if (node.data && Array.isArray(node.data.children) && node.data.children.length > 0) {
+        resolve(node.data.children)
+        return
+      }
+      if (!node.data || !node.data.hasChildren) {
+        resolve([])
+        return
+      }
+      getDepts({ enabled: true, pid: node.data.id }).then(res => {
+        const children = normalizeDeptNodes(res.content || [])
+        this.deptCacheData = [...this.deptCacheData, ...flattenTreeNodes(children)]
+        resolve(children)
+      }).catch(() => {
+        resolve([])
+      })
+    },
+    handleDeptCheck(nodeData, checkedState) {
+      if (!this.cascadeDeptChildren || !nodeData || nodeData.id == null) {
+        return
+      }
+      const treeRef = this.$refs.deptSelect
+      if (!treeRef || typeof treeRef.getNode !== 'function') {
+        return
+      }
+      const treeNode = treeRef.getNode(nodeData.id)
+      const descendants = collectDescendantIds(treeNode)
+      if (!descendants.length) {
+        return
+      }
+      const checkedKeys = checkedState && Array.isArray(checkedState.checkedKeys) ? checkedState.checkedKeys : []
+      const isChecked = checkedKeys.includes(nodeData.id)
+      const nextSet = new Set(this.deptDatas)
+      if (isChecked) {
+        nextSet.add(nodeData.id)
+        descendants.forEach(id => nextSet.add(id))
+      } else {
+        nextSet.delete(nodeData.id)
+        descendants.forEach(id => nextSet.delete(id))
+      }
+      this.deptDatas = Array.from(nextSet)
     },
     checkboxT(row) {
       return this.isAdmin && (!row || row.code !== 'super_admin')
@@ -847,8 +892,8 @@ export default {
 }
 </script>
 
-<style rel="stylesheet/scss" lang="scss" scoped>
-.role-dialog-form ::v-deep .el-form-item__label {
+<style lang="scss" scoped>
+.role-dialog-form :deep(.el-form-item__label) {
   padding-right: 10px;
 }
 
@@ -869,6 +914,7 @@ export default {
 }
 
 .form-field-hint {
+  width: 100%;
   margin-top: 4px;
   font-size: 12px;
   color: #909399;
@@ -876,9 +922,11 @@ export default {
 }
 
 .custom-dept-toolbar {
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   margin-bottom: 6px;
 }
 
@@ -902,7 +950,7 @@ export default {
   flex-wrap: wrap;
   gap: 14px;
 
-  ::v-deep .el-checkbox {
+  :deep(.el-checkbox) {
     margin-right: 0;
   }
 }
@@ -948,12 +996,13 @@ export default {
 }
 
 .menu-tree-box {
-  height: 320px;
+  min-height: 200px;
+  max-height: 320px;
   overflow-y: auto;
   padding: 8px 10px;
   border: 1px solid #ebeef5;
   border-radius: 6px;
-  background: #fafafa;
+  background: #ffffff;
 }
 
 .assignable-count-tip {

@@ -10,7 +10,7 @@
         size="small"
         type="primary"
         plain
-        icon="el-icon-plus"
+        icon="Plus"
         @click="crud.toAdd"
       >
         新增
@@ -22,7 +22,7 @@
         size="small"
         type="success"
         plain
-        icon="el-icon-edit"
+        icon="Edit"
         :disabled="crud.selections.length !== 1"
         @click="crud.toEdit(crud.selections[0])"
       >
@@ -34,7 +34,7 @@
         class="filter-item"
         type="danger"
         plain
-        icon="el-icon-delete"
+        icon="Delete"
         size="small"
         :loading="crud.delAllLoading"
         :disabled="crud.selections.length === 0"
@@ -52,7 +52,7 @@
         size="small"
         type="warning"
         plain
-        icon="el-icon-download"
+        icon="Download"
         @click="crud.doExport"
       >导出</el-button>
       <!--右侧-->
@@ -63,7 +63,7 @@
         <el-button
           size="small"
           circle
-          icon="el-icon-search"
+          icon="Search"
           @click="toggleSearch()"
         />
       </el-tooltip>
@@ -71,23 +71,27 @@
         <el-button
           size="small"
           circle
-          icon="el-icon-refresh"
+          icon="Refresh"
           @click="crud.refresh()"
         />
       </el-tooltip>
       <el-popover
         placement="bottom-end"
-        width="170"
+        :width="170"
         trigger="click"
         popper-class="crud-columns-popover"
       >
-        <el-tooltip slot="reference" content="显隐列" placement="top">
-          <el-button
-            size="small"
-            circle
-            icon="el-icon-menu"
-          />
-        </el-tooltip>
+        <template #reference>
+          <span class="crud-columns-trigger">
+            <el-tooltip content="显隐列" placement="top">
+              <el-button
+                size="small"
+                circle
+                icon="Grid"
+              />
+            </el-tooltip>
+          </span>
+        </template>
         <div class="crud-columns-header">
           <el-checkbox
             v-model="allColumnsSelected"
@@ -113,37 +117,23 @@
   </div>
 </template>
 <script>
+import { markRaw } from 'vue'
 import CRUD, { crud } from '@crud/crud'
-
-function sortWithRef(src, ref) {
-  const result = Object.assign([], ref)
-  let cursor = -1
-  src.forEach(e => {
-    const idx = result.indexOf(e)
-    if (idx === -1) {
-      cursor += 1
-      result.splice(cursor, 0, e)
-    } else {
-      cursor = idx
-    }
-  })
-  return result
-}
 
 export default {
   mixins: [crud()],
   props: {
     permission: {
       type: Object,
-      default: () => { return {} }
+      default: () => ({})
     },
     hiddenColumns: {
       type: Array,
-      default: () => { return [] }
+      default: () => []
     },
     ignoreColumns: {
       type: Array,
-      default: () => { return [] }
+      default: () => []
     }
   },
   data() {
@@ -151,13 +141,50 @@ export default {
       tableColumns: [],
       allColumnsSelected: true,
       allColumnsSelectedIndeterminate: false,
-      // 忽略下次表格列变动
       ignoreNextTableColumnsChange: false
     }
   },
   watch: {
     'crud.props.table'() {
-      this.updateTableColumns()
+      this.$nextTick(() => {
+        this.initTableColumns()
+      })
+    }
+  },
+  created() {
+    this.crud.updateProp('searchToggle', true)
+    this._columnConfigMap = new Map()
+    this._initialOrder = []
+  },
+  methods: {
+    getStoreColumns(table) {
+      if (!table || !table.store || !table.store.states) return []
+      const raw = table.store.states._columns || table.store.states.columns
+      return (raw && 'value' in raw ? raw.value : raw) || []
+    },
+    initTableColumns() {
+      const table = this.crud.getTable()
+      if (!table) {
+        this.tableColumns = []
+        return
+      }
+      const allCols = this.getStoreColumns(table)
+      const columnFilter = e => e && e.type === 'default' && e.property && this.ignoreColumns.indexOf(e.property) === -1
+      const filtered = allCols.filter(columnFilter)
+      this._columnConfigMap = new Map()
+      this._initialOrder = allCols.map(c => c.id)
+
+      const columns = []
+      filtered.forEach(config => {
+        this._columnConfigMap.set(config.property, markRaw(config))
+        columns.push({
+          property: config.property,
+          label: config.label,
+          visible: true
+        })
+      })
+      this.tableColumns = columns
+
       let hiddenCount = 0
       this.tableColumns.forEach(column => {
         if (this.hiddenColumns.indexOf(column.property) !== -1) {
@@ -171,41 +198,6 @@ export default {
         this.allColumnsSelectedIndeterminate = hiddenCount < this.tableColumns.length
       }
     },
-    'crud.props.table.store.states.columns'() {
-      this.updateTableColumns()
-    }
-  },
-  created() {
-    this.crud.updateProp('searchToggle', true)
-  },
-  methods: {
-    updateTableColumns() {
-      const table = this.crud.getTable()
-      if (!table) {
-        this.tableColumns = []
-        return
-      }
-      let cols = null
-      const columnFilter = e => e && e.type === 'default' && e.property && this.ignoreColumns.indexOf(e.property) === -1
-      const refCols = table.columns.filter(columnFilter)
-      if (this.ignoreNextTableColumnsChange) {
-        this.ignoreNextTableColumnsChange = false
-        return
-      }
-      this.ignoreNextTableColumnsChange = false
-      const columns = []
-      const fullTableColumns = table.$children.map(e => e.columnConfig).filter(columnFilter)
-      cols = sortWithRef(fullTableColumns, refCols)
-      cols.forEach(config => {
-        const column = {
-          property: config.property,
-          label: config.label,
-          visible: refCols.indexOf(config) !== -1
-        }
-        columns.push(column)
-      })
-      this.tableColumns = columns
-    },
     toDelete(datas) {
       this.$confirm(`确认删除选中的${datas.length}条数据?`, '提示', {
         confirmButtonText: '确定',
@@ -213,8 +205,7 @@ export default {
         type: 'warning'
       }).then(() => {
         this.crud.doDelete(datas)
-      }).catch(() => {
-      })
+      }).catch(() => {})
     },
     handleCheckAllChange(val) {
       if (val === false) {
@@ -239,7 +230,7 @@ export default {
       })
       if (selectedCount === 0) {
         this.crud.notify('请至少选择一列', CRUD.NOTIFICATION_TYPE.WARNING)
-        this.$nextTick(function() {
+        this.$nextTick(() => {
           item.visible = true
         })
         return
@@ -249,17 +240,29 @@ export default {
       this.updateColumnVisible(item)
     },
     updateColumnVisible(item) {
-      const table = this.crud.props.table
-      const vm = table.$children.find(e => e.prop === item.property)
-      const columnConfig = vm.columnConfig
-      if (item.visible) {
-        // 找出合适的插入点
-        const columnIndex = this.tableColumns.indexOf(item)
-        vm.owner.store.commit('insertColumn', columnConfig, columnIndex + 1, null)
-      } else {
-        vm.owner.store.commit('removeColumn', columnConfig, null)
+      const table = this.crud.getTable()
+      const columnConfig = this._columnConfigMap && this._columnConfigMap.get(item.property)
+      if (!table || !table.store || !columnConfig) {
+        return
       }
-      this.ignoreNextTableColumnsChange = true
+      if (item.visible) {
+        const currentCols = this.getStoreColumns(table)
+        const targetOriginIdx = this._initialOrder.indexOf(columnConfig.id)
+        let insertIndex = currentCols.length
+        for (let i = 0; i < currentCols.length; i++) {
+          const curOriginIdx = this._initialOrder.indexOf(currentCols[i].id)
+          if (curOriginIdx !== -1 && targetOriginIdx !== -1 && curOriginIdx > targetOriginIdx) {
+            insertIndex = i
+            break
+          }
+        }
+        table.store.commit('insertColumn', columnConfig, null, insertIndex)
+      } else {
+        table.store.commit('removeColumn', columnConfig, null)
+      }
+      if (typeof table.doLayout === 'function') {
+        this.$nextTick(() => table.doLayout())
+      }
     },
     toggleSearch() {
       this.crud.props.searchToggle = !this.crud.props.searchToggle
@@ -290,6 +293,9 @@ export default {
     display: inline-flex;
     align-items: center;
     gap: 8px;
+  }
+  .crud-opts .crud-opts-right .crud-columns-trigger {
+    display: inline-flex;
   }
   .crud-opts .crud-opts-right .el-button {
     width: 32px;

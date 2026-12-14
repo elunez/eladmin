@@ -1,4 +1,3 @@
-import Vue from 'vue'
 import { getDictMap } from '@/api/system/dictDetail'
 
 export default class Dict {
@@ -12,12 +11,12 @@ export default class Dict {
     }
     const validNames = names.filter(Boolean)
     validNames.forEach(n => {
-      Vue.set(this.dict.dict, n, {})
-      Vue.set(this.dict.label, n, {})
+      this.dict.dict[n] = {}
+      this.dict.label[n] = {}
       if (this.dict.tagType) {
-        Vue.set(this.dict.tagType, n, {})
+        this.dict.tagType[n] = {}
       }
-      Vue.set(this.dict, n, [])
+      this.dict[n] = []
     })
     if (validNames.length === 0) {
       completeCallback()
@@ -30,10 +29,10 @@ export default class Dict {
       const enabledItems = items.filter(d => d.enabled !== false)
       this.dict[n].splice(0, 0, ...enabledItems)
       items.forEach(d => {
-        Vue.set(this.dict.dict[n], d.value, d)
-        Vue.set(this.dict.label[n], d.value, d.label)
+        this.dict.dict[n][d.value] = d
+        this.dict.label[n][d.value] = d.label
         if (this.dict.tagType) {
-          Vue.set(this.dict.tagType[n], d.value, d.tagType || '')
+          this.dict.tagType[n][d.value] = d.tagType || ''
         }
       })
     })

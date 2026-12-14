@@ -35,7 +35,7 @@
           <span class="update-time tabular">更新于 {{ data.time || '--:--:--' }}</span>
           <el-select
             v-model="pollInterval"
-            size="mini"
+            size="small"
             class="interval-select"
             @change="handleIntervalChange"
           >
@@ -46,19 +46,19 @@
           </el-select>
           <el-button
             v-if="pollInterval > 0"
-            size="mini"
+            size="small"
             plain
-            :icon="paused ? 'el-icon-video-play' : 'el-icon-video-pause'"
+            :icon="paused ? 'VideoPlay' : 'VideoPause'"
             @click="togglePause"
           >
             {{ paused ? '继续' : '暂停' }}
           </el-button>
           <el-button
-            size="mini"
+            size="small"
             type="primary"
             plain
             :loading="refreshing"
-            icon="el-icon-refresh"
+            icon="Refresh"
             @click="handleManualRefresh"
           >
             刷新
@@ -81,12 +81,14 @@
               <div class="kpi-main">
                 <div class="kpi-value tabular">{{ formatPercent(cpuPercent) }}<span class="kpi-unit">%</span></div>
                 <el-tooltip placement="top" :disabled="!cpuInfo.name">
-                  <div slot="content" class="tip-lines">
-                    <div>{{ cpuInfo.name }}</div>
-                    <div v-if="cpuInfo.package">{{ cpuInfo.package }}</div>
-                    <div v-if="cpuInfo.core">{{ cpuInfo.core }}</div>
-                    <div v-if="cpuInfo.logic">{{ cpuInfo.logic }}</div>
-                  </div>
+                  <template #content>
+                    <div class="tip-lines">
+                      <div>{{ cpuInfo.name }}</div>
+                      <div v-if="cpuInfo.package">{{ cpuInfo.package }}</div>
+                      <div v-if="cpuInfo.core">{{ cpuInfo.core }}</div>
+                      <div v-if="cpuInfo.logic">{{ cpuInfo.logic }}</div>
+                    </div>
+                  </template>
                   <div class="kpi-sub text-ellipsis">
                     {{ cpuInfo.coreNumber || 0 }} 物理核 / {{ cpuInfo.logicNumber ? `${cpuInfo.logicNumber} 逻辑核` : (cpuInfo.logic || '-') }}
                   </div>
@@ -229,7 +231,7 @@
                 {{ formatPercent(cpuPercent) }}%
               </span>
             </div>
-            <v-chart class="monitor-chart" :options="cpuChartOptions" autoresize />
+            <base-chart class="monitor-chart" :option="cpuChartOptions" height="250px" />
           </div>
         </el-col>
 
@@ -244,7 +246,7 @@
                 {{ formatPercent(memoryPercent) }}%
               </span>
             </div>
-            <v-chart class="monitor-chart" :options="memoryChartOptions" autoresize />
+            <base-chart class="monitor-chart" :option="memoryChartOptions" height="250px" />
           </div>
         </el-col>
       </el-row>
@@ -333,23 +335,23 @@
 
             <el-table :data="diskPartitions" size="small" class="disk-table">
               <el-table-column prop="mount" label="挂载点" min-width="84" show-overflow-tooltip>
-                <template slot-scope="scope">
+                <template #default="scope">
                   <span class="mono">{{ scope.row.mount }}</span>
                 </template>
               </el-table-column>
               <el-table-column prop="type" label="类型" width="66" show-overflow-tooltip />
               <el-table-column label="已用 / 总量" min-width="156">
-                <template slot-scope="scope">
+                <template #default="scope">
                   <span class="tabular nowrap">{{ scope.row.used }} / {{ scope.row.total }}</span>
                 </template>
               </el-table-column>
               <el-table-column prop="available" label="可用" width="88">
-                <template slot-scope="scope">
+                <template #default="scope">
                   <span class="tabular nowrap">{{ scope.row.available }}</span>
                 </template>
               </el-table-column>
               <el-table-column label="使用率" width="124">
-                <template slot-scope="scope">
+                <template #default="scope">
                   <div class="disk-bar-cell">
                     <el-progress
                       :percentage="toNumber(scope.row.usageRate)"
@@ -370,10 +372,10 @@
 
     <!-- 首次加载失败时的明确兜底提示 -->
     <div v-else-if="loadError" class="monitor-panel error-state">
-      <i class="el-icon-warning-outline error-icon" />
+      <el-icon class="error-icon"><Warning /></el-icon>
       <div class="error-title">服务监控数据采集失败</div>
       <div class="error-desc">{{ loadError }}</div>
-      <el-button size="small" type="primary" plain icon="el-icon-refresh" @click="handleManualRefresh">
+      <el-button size="small" type="primary" plain icon="Refresh" @click="handleManualRefresh">
         重新采集
       </el-button>
     </div>
@@ -381,11 +383,8 @@
 </template>
 
 <script>
-import ECharts from 'vue-echarts'
-import 'echarts/lib/chart/line'
-import 'echarts/lib/component/tooltip'
-import 'echarts/lib/component/legend'
-import 'echarts/lib/component/grid'
+import BaseChart from '@/components/Echarts/BaseChart.vue'
+import { useSettingsStore } from '@/store/modules/settings'
 import { initData } from '@/api/data'
 
 const MAX_POINTS = 30
@@ -406,7 +405,7 @@ function hexToRgba(hex, alpha) {
 export default {
   name: 'ServerMonitor',
   components: {
-    'v-chart': ECharts
+    BaseChart
   },
   data() {
     return {
@@ -431,7 +430,7 @@ export default {
   },
   computed: {
     storeTheme() {
-      return this.$store.state.settings.theme
+      return useSettingsStore().theme
     },
     sysInfo() {
       return this.data.sys || {}
@@ -627,7 +626,7 @@ export default {
     this.isActive = false
     this.clearPollTimer()
   },
-  beforeDestroy() {
+  beforeUnmount() {
     this.isActive = false
     this.clearPollTimer()
     document.removeEventListener('visibilitychange', this.handleVisibilityChange)
@@ -801,7 +800,7 @@ export default {
 }
 </script>
 
-<style rel="stylesheet/scss" lang="scss" scoped>
+<style lang="scss" scoped>
 .monitor-page {
   min-height: 460px;
 }
@@ -941,7 +940,7 @@ export default {
 .kpi-row {
   margin-bottom: -14px;
 
-  ::v-deep .el-col {
+  :deep(.el-col) {
     margin-bottom: 14px;
   }
 }
@@ -1046,7 +1045,7 @@ export default {
 .section-row {
   margin-bottom: -14px;
 
-  ::v-deep .el-col {
+  :deep(.el-col) {
     margin-bottom: 14px;
   }
 }

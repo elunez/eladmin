@@ -34,6 +34,18 @@
   }
 }
 
+// 禁用 Element Plus el-tag 默认的 appear 缩放过渡，避免表格渲染时标签晚一拍闪入
+.el-tag.el-zoom-in-center-enter-active,
+.el-tag.el-zoom-in-center-leave-active {
+  transition: none !important;
+}
+
+.el-tag.el-zoom-in-center-enter-from,
+.el-tag.el-zoom-in-center-leave-to {
+  opacity: 1 !important;
+  transform: none !important;
+}
+
 .small-padding {
   .cell {
     padding-left: 5px;
@@ -110,6 +122,14 @@
   }
 }
 
+.el-table--small {
+  font-size: 13px;
+
+  .cell {
+    padding: 0 10px;
+  }
+}
+
 // 表格多按钮操作列统一紧凑均距
 .table-action-group {
   display: inline-flex;
@@ -123,6 +143,10 @@
     border: 0;
     padding: 2px 1px;
     font-size: 13px;
+
+    .el-icon + span {
+      margin-left: 3px;
+    }
   }
 }
 
@@ -141,7 +165,7 @@
   font-size: 13px;
   border-radius: 6px;
 
-  &:not(.el-button--text) {
+  &:not(.is-link):not(.is-text) {
     height: 32px;
     line-height: 30px;
     padding-top: 0;
@@ -158,7 +182,7 @@
   border-radius: 5px;
 }
 
-.el-button--default:not(.el-button--primary):not(.el-button--success):not(.el-button--warning):not(.el-button--danger):not(.el-button--info):not(.el-button--text):not(.is-disabled) {
+.el-button--default:not(.el-button--primary):not(.el-button--success):not(.el-button--warning):not(.el-button--danger):not(.el-button--info):not(.is-link):not(.is-text):not(.is-disabled) {
   color: #374151;
   border-color: #dcdfe6;
 
@@ -270,7 +294,7 @@
   }
 }
 
-.el-button--primary:not(.is-plain) {
+.el-button--primary:not(.is-plain):not(.is-link):not(.is-text) {
   color: #ffffff;
   background-color: var(--theme-color, #1677ff);
   border-color: var(--theme-color, #1677ff);
@@ -297,15 +321,28 @@
   }
 }
 
-.el-button--text {
+.el-button.is-link {
   font-weight: 400;
   padding-left: 4px;
   padding-right: 4px;
-  color: var(--theme-color, #1677ff);
 
-  &:not(.is-disabled):hover,
-  &:not(.is-disabled):focus {
-    color: var(--theme-color-hover, #4096ff);
+  &:not(.el-button--primary):not(.el-button--success):not(.el-button--warning):not(.el-button--danger):not(.el-button--info):not(.is-disabled) {
+    color: var(--theme-color, #1677ff);
+
+    &:hover,
+    &:focus {
+      color: var(--theme-color-hover, #4096ff);
+    }
+
+    &:active {
+      color: var(--theme-color-active, #0958d9);
+    }
+  }
+
+  &.is-disabled,
+  &.is-disabled:hover,
+  &.is-disabled:focus {
+    color: #c0c4cc !important;
   }
 }
 
@@ -332,14 +369,9 @@
   color: var(--theme-color, #1677ff);
 }
 
-.el-radio__input.is-checked .el-radio__inner,
-.el-radio-button__orig-radio:checked + .el-radio-button__inner {
+.el-radio__input.is-checked .el-radio__inner {
   border-color: var(--theme-color, #1677ff);
   background-color: var(--theme-color, #1677ff);
-}
-
-.el-radio-button__orig-radio:checked + .el-radio-button__inner {
-  box-shadow: -1px 0 0 0 var(--theme-color, #1677ff);
 }
 
 .el-tabs__active-bar,
@@ -351,296 +383,228 @@
   stroke: var(--theme-color, #1677ff);
 }
 
-// 输入框与选择器聚焦态微光
-.el-input__inner,
+// 输入框与选择器圆角与 32px 统一高度（Element Plus wrapper 体系）
+.el-input__wrapper,
+.el-select__wrapper,
 .el-textarea__inner {
   border-radius: 6px;
-  border-color: #dcdfe6;
-  color: #1f2937;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-
-  &:hover {
-    border-color: #c0c4cc;
-  }
-
-  &:focus {
-    border-color: var(--theme-color, #1677ff);
-    box-shadow: 0 0 0 2px var(--theme-color-focus, rgba(22, 119, 255, 0.14));
-  }
-}
-
-.el-range-editor.is-active,
-.el-range-editor.is-active:hover {
-  border-color: var(--theme-color, #1677ff);
-  box-shadow: 0 0 0 2px var(--theme-color-focus, rgba(22, 119, 255, 0.14));
-}
-
-// 表单 small 控件统一 32px 标准高度（含单选/多选下拉框、数字框、日期框）
-.el-form-item--small .el-form-item__content {
-  > .el-input--small,
-  > .el-select--small,
-  > .el-input-number--small,
-  > .el-date-editor--small {
-    vertical-align: top;
-  }
 }
 
 .el-input--small {
-  line-height: 32px;
+  --el-input-height: 32px;
+  font-size: 13px;
 
-  .el-input__inner {
-    height: 32px;
-    line-height: 32px;
-    vertical-align: top;
+  .el-input__wrapper {
+    padding: 1px 11px;
   }
 }
 
-.el-input-group {
-  .el-input__inner {
-    vertical-align: middle;
-
-    &:focus {
-      position: relative;
-      z-index: 1;
-    }
-  }
-
-  .el-input-group__prepend,
-  .el-input-group__append {
-    border-radius: 6px;
-    border-color: #dcdfe6;
-    background-color: #f8fafc;
-    color: #64748b;
-    padding: 0 12px;
-    box-sizing: border-box;
-    vertical-align: middle;
-  }
-
-  &.el-input--small {
-    line-height: normal;
-
-    .el-input-group__prepend,
-    .el-input-group__append {
-      height: 32px;
-      line-height: 30px;
-    }
-  }
-}
-
-.el-input-group--append .el-input__inner {
-  border-top-right-radius: 0;
-  border-bottom-right-radius: 0;
-}
-
-.el-input-group--prepend .el-input__inner {
-  border-top-left-radius: 0;
-  border-bottom-left-radius: 0;
-}
-
-.el-input-group--append .el-input-group__append {
-  border-top-left-radius: 0;
-  border-bottom-left-radius: 0;
-  border-left: 0;
-}
-
-.el-input-group--prepend .el-input-group__prepend {
-  border-top-right-radius: 0;
-  border-bottom-right-radius: 0;
-  border-right: 0;
-}
-
-.el-input-number--small {
-  line-height: 30px;
-
-  .el-input__inner {
-    height: 32px;
-    line-height: 32px;
-  }
-}
-
-.el-range-editor--small.el-input__inner {
-  height: 32px;
-  line-height: 32px;
-}
-
-.el-select.el-select--small {
-  .el-input__inner {
+.el-select--small {
+  .el-select__wrapper {
     min-height: 32px;
+    padding: 4px 12px;
+    gap: 6px;
+    font-size: 13px;
+    line-height: 24px;
   }
 
-  .el-select__tags {
-    row-gap: 4px;
-    padding: 3px 0;
-  }
+  .el-select__selection {
+    gap: 5px;
 
-  .el-tag {
-    display: inline-flex;
-    align-items: center;
-    height: 22px;
-    line-height: 20px;
-    margin: 0 0 0 6px;
-    padding: 0 6px 0 8px;
-    border: 1px solid #e9e9eb;
-    border-radius: 4px;
-    background-color: #f4f4f5;
-    color: #606266;
-    font-size: 12px;
+    &.is-near {
+      margin-left: -6px;
+    }
+
+    .el-tag {
+      height: 22px;
+      padding: 0 7px;
+      border-color: #e5e7eb;
+    }
   }
 
   .el-select__input {
     height: 22px;
-    line-height: 22px;
   }
 }
 
-// 统一 vue-treeselect 单选/多选为 32px 标准高度与 Element 风格（权重高于按需加载的默认 CSS）
-body .vue-treeselect {
-  .vue-treeselect__control {
-    box-sizing: border-box;
-    min-height: 32px;
-    height: 32px;
-    padding: 0 6px;
-    border: 1px solid #dcdfe6;
-    border-radius: 6px;
-    line-height: normal;
-    font-size: 13px;
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
-  }
+.el-input-number--small {
+  height: 32px;
+  line-height: 30px;
 
-  &.vue-treeselect--multi .vue-treeselect__control {
-    height: auto;
-  }
-
-  &:not(.vue-treeselect--disabled):not(.vue-treeselect--focused) .vue-treeselect__control:hover {
-    border-color: #c0c4cc;
-  }
-
-  &.vue-treeselect--focused:not(.vue-treeselect--open) .vue-treeselect__control,
-  &.vue-treeselect--open .vue-treeselect__control {
-    border-color: var(--theme-color, #1677ff);
-    box-shadow: 0 0 0 2px var(--theme-color-focus, rgba(22, 119, 255, 0.14));
-  }
-
-  &.vue-treeselect--disabled .vue-treeselect__control {
-    background-color: #f5f7fa;
-    border-color: #e4e7ed;
-    color: #c0c4cc;
-  }
-
-  .vue-treeselect__value-container {
-    line-height: normal;
-  }
-
-  .vue-treeselect__placeholder,
-  .vue-treeselect__single-value {
-    height: 30px;
-    line-height: 30px;
-    padding-left: 8px;
-    padding-right: 6px;
+  .el-input-number__increase,
+  .el-input-number__decrease {
+    width: 32px;
     font-size: 13px;
   }
 
-  .vue-treeselect__placeholder {
-    color: #c0c4cc;
-  }
+  &.is-controls-right {
+    .el-input--small .el-input__wrapper {
+      padding-left: 15px;
+      padding-right: 42px;
+    }
 
-  .vue-treeselect__single-value {
-    color: #1f2937;
-  }
-
-  &.vue-treeselect--single .vue-treeselect__input-container {
-    height: 30px;
-    line-height: 30px;
-    padding-left: 8px;
-  }
-
-  &.vue-treeselect--single .vue-treeselect__input {
-    height: 30px;
-    line-height: 30px;
-    font-size: 13px;
-  }
-
-  &.vue-treeselect--has-value .vue-treeselect__multi-value,
-  .vue-treeselect__multi-value {
-    margin: 0;
-    padding: 4px 0;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 6px;
-    line-height: normal;
-  }
-
-  .vue-treeselect__multi-value-item-container {
-    padding: 0;
-  }
-
-  .vue-treeselect__multi-value-item {
-    display: inline-flex;
-    align-items: center;
-    height: 22px;
-    line-height: 20px;
-    padding: 0 6px 0 8px;
-    background: #f4f4f5;
-    border: 1px solid #e9e9eb;
-    border-radius: 4px;
-    color: #606266;
-    font-size: 12px;
-    transition: background-color 0.15s ease, border-color 0.15s ease;
-
-    &:hover {
-      background: #eceef2;
-      border-color: #dcdfe6;
-      color: #303133;
-
-      .vue-treeselect__value-remove {
-        background: #909399;
-        color: #ffffff;
-      }
+    .el-input-number__increase,
+    .el-input-number__decrease {
+      --el-input-number-controls-height: 15px;
+      height: 15px;
+      line-height: 15px;
     }
   }
+}
 
-  .vue-treeselect__multi-value-label {
-    padding: 0;
-    line-height: 20px;
+// 还原经典单选按钮组边框模型（避免 Element Plus outline 引发激活态灰边残留与相邻双线）
+.el-radio-button {
+  .el-radio-button__inner {
+    outline: none !important;
+    border: 1px solid var(--el-border-color, #dcdfe6);
+    border-left: 0;
+    box-shadow: none;
   }
 
-  .vue-treeselect__value-remove {
+  &:first-child .el-radio-button__inner {
+    border-left: 1px solid var(--el-border-color, #dcdfe6);
+    border-radius: var(--el-border-radius-base) 0 0 var(--el-border-radius-base);
+    box-shadow: none !important;
+  }
+
+  &:last-child .el-radio-button__inner {
+    border-radius: 0 var(--el-border-radius-base) var(--el-border-radius-base) 0;
+  }
+
+  &:first-child:last-child .el-radio-button__inner {
+    border-radius: var(--el-border-radius-base);
+  }
+
+  &.is-active .el-radio-button__original-radio:not(:disabled) + .el-radio-button__inner,
+  .el-radio-button__original-radio:checked:not(:disabled) + .el-radio-button__inner {
+    color: #ffffff;
+    background-color: var(--theme-color, #1677ff);
+    border-color: var(--theme-color, #1677ff);
+    box-shadow: -1px 0 0 0 var(--theme-color, #1677ff);
+  }
+}
+
+.el-radio-button--small {
+  .el-radio-button__inner {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    height: 32px;
+    padding: 0 15px;
+    font-size: 12.5px;
+    line-height: 1;
+  }
+}
+
+.el-radio.el-radio--small {
+  height: 32px;
+
+  .el-radio__label {
+    font-size: 13.5px;
+  }
+
+  .el-radio__inner {
     width: 14px;
     height: 14px;
-    margin-left: 6px;
-    padding: 0;
-    border-left: none;
-    border-radius: 50%;
-    background: #c0c4cc;
-    color: #ffffff;
-    transition: background-color 0.15s ease;
+  }
+}
 
-    > svg {
-      width: 7px;
+.el-checkbox.el-checkbox--small {
+  height: 32px;
+
+  .el-checkbox__label {
+    font-size: 13.5px;
+  }
+
+  .el-checkbox__inner {
+    width: 14px;
+    height: 14px;
+
+    &::after {
+      width: 3px;
       height: 7px;
     }
   }
 
-  &.vue-treeselect--searchable.vue-treeselect--multi.vue-treeselect--has-value .vue-treeselect__input-container,
-  &.vue-treeselect--multi .vue-treeselect__input-container {
-    display: inline-flex;
-    align-items: center;
-    height: 22px;
-    line-height: 22px;
-    padding: 0;
-    margin: 0;
+  .el-checkbox__input.is-indeterminate .el-checkbox__inner::before {
+    top: 5px;
+  }
+}
+
+.el-switch--small {
+  height: 32px;
+  font-size: 13px;
+  line-height: 20px;
+
+  .el-switch__core {
+    min-width: 40px;
+    height: 20px;
+    border-radius: 10px;
+
+    .el-switch__inner {
+      height: 16px;
+      padding: 0 4px 0 18px;
+    }
+
+    .el-switch__action {
+      width: 16px;
+      height: 16px;
+    }
   }
 
-  &.vue-treeselect--multi .vue-treeselect__input {
-    height: 22px;
-    line-height: 22px;
-    padding: 0;
-    margin: 0;
+  &.is-checked .el-switch__core {
+    .el-switch__action {
+      left: calc(100% - 17px);
+    }
+
+    .el-switch__inner {
+      padding: 0 18px 0 4px;
+    }
+  }
+}
+
+.el-tag--small {
+  --el-icon-size: 14px;
+  height: 24px;
+  padding: 0 8px;
+  font-size: 12px;
+
+  &.is-closable {
+    padding-right: 5px;
+  }
+
+  .el-tag__close {
+    margin-left: 5px;
+  }
+}
+
+.el-date-editor--small.el-input__wrapper,
+.el-range-editor--small.el-input__wrapper {
+  height: 32px;
+}
+
+.el-range-editor--small {
+  .el-range-input {
+    height: 30px;
+    line-height: 30px;
     font-size: 13px;
+  }
+
+  .el-range-separator {
+    font-size: 13px;
+    line-height: 30px;
+  }
+}
+
+.el-form--small {
+  .el-form-item__label {
+    height: 32px;
+    line-height: 32px;
+    font-size: 13.5px;
+  }
+
+  .el-form-item__content {
+    line-height: 32px;
   }
 }
 
@@ -668,19 +632,58 @@ body .vue-treeselect {
   }
 }
 
+// 树形下拉选择器紧凑化（避免被全局 .el-tree 34px 行高撑大）
+.el-tree-select__popper {
+  .el-select-dropdown__list {
+    padding: 4px 0 !important;
+  }
+
+  .el-tree {
+    font-size: 13px;
+    --el-tree-node-content-height: 28px;
+
+    .el-tree-node__content {
+      height: 28px;
+      margin: 0;
+      border-radius: 0;
+      padding-right: 10px;
+    }
+
+    .el-tree-node__expand-icon {
+      padding: 4px;
+      font-size: 12px;
+      margin-left: 4px;
+    }
+
+    .el-select-dropdown__item {
+      height: 28px;
+      line-height: 28px;
+      font-size: 13px;
+      padding-right: 8px;
+    }
+
+    .el-tree-node.is-current > .el-tree-node__content {
+      background-color: var(--theme-color-light, #e8f3ff);
+      color: var(--theme-color, #1677ff);
+      font-weight: 500;
+    }
+  }
+}
+
 // 弹窗圆角与分层线条
-// to fixed https://github.com/ElemeFE/element/issues/2461
 .el-dialog {
   transform: none;
   left: 0;
   position: relative;
-  margin: 0 auto;
+  margin: var(--el-dialog-margin-top, 12vh) auto 50px;
+  padding: 0;
   border-radius: 10px;
   overflow: hidden;
   box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
 
   .el-dialog__header {
     padding: 16px 24px;
+    margin-right: 0;
     border-bottom: 1px solid #f0f2f5;
   }
 
@@ -688,11 +691,14 @@ body .vue-treeselect {
     font-size: 16px;
     font-weight: 600;
     color: #1f2937;
+    line-height: 24px;
   }
 
   .el-dialog__headerbtn {
-    top: 18px;
-    right: 24px;
+    top: 10px;
+    right: 12px;
+    width: 36px;
+    height: 36px;
   }
 
   .el-dialog__body {
@@ -749,6 +755,11 @@ body .vue-treeselect {
   box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
 }
 
+.el-popover.el-popper,
+.el-popover.notice-popover {
+  background-color: #ffffff !important;
+}
+
 .el-popover.notice-popover {
   padding: 12px 14px 8px;
 }
@@ -756,19 +767,22 @@ body .vue-treeselect {
 // 删除与危险操作确认气泡统一精简样式
 .el-popover.confirm-popover {
   width: auto !important;
-  min-width: 180px;
-  max-width: 260px;
+  min-width: 224px;
+  max-width: 290px;
   padding: 14px 16px 12px;
   border-radius: 8px;
   border: 1px solid #e5e7eb;
+  background-color: #ffffff !important;
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
 
-  &[x-placement^="top"] .popper__arrow {
-    border-top-color: #e5e7eb;
+  &[data-popper-placement^="top"] .el-popper__arrow::before {
+    border-bottom-color: #e5e7eb;
+    border-right-color: #e5e7eb;
   }
 
-  &[x-placement^="bottom"] .popper__arrow {
-    border-bottom-color: #e5e7eb;
+  &[data-popper-placement^="bottom"] .el-popper__arrow::before {
+    border-top-color: #e5e7eb;
+    border-left-color: #e5e7eb;
   }
 
   .confirm-popover-body {
@@ -1032,10 +1046,17 @@ body .vue-treeselect {
     color: #64748b;
   }
 
+  .el-pagination__sizes .el-select__wrapper,
+  .el-pagination__editor .el-input__wrapper {
+    min-height: 30px;
+    height: 30px;
+    font-size: 13px;
+  }
+
   .el-pagination__sizes .el-input .el-input__inner,
   .el-pagination__editor.el-input .el-input__inner {
-    height: 30px;
-    line-height: 30px;
+    height: 28px;
+    line-height: 28px;
     font-size: 13px;
   }
 
@@ -1061,6 +1082,7 @@ body .vue-treeselect {
       }
     }
 
+    .el-pager li:not(.is-disabled).is-active,
     .el-pager li:not(.disabled).active {
       background-color: var(--theme-color, #1677ff);
       color: #ffffff;
@@ -1097,7 +1119,7 @@ body .vue-treeselect {
 }
 
 // fix date-picker ui bug in filter-item
-.el-range-editor.el-input__inner {
+.el-range-editor.el-input__wrapper {
   display: inline-flex !important;
   align-items: center;
 }

@@ -5,12 +5,12 @@
       <div class="dept-panel">
         <div class="dept-panel-header">
           <span class="dept-panel-title">
-            <i class="el-icon-office-building" />
+            <el-icon><OfficeBuilding /></el-icon>
             <span>组织机构</span>
           </span>
           <div class="dept-panel-actions">
             <el-tooltip content="刷新组织机构" placement="top">
-              <i class="el-icon-refresh dept-action-icon" @click="refreshDepts" />
+              <span class="dept-action-icon" @click="refreshDepts"><el-icon><Refresh /></el-icon></span>
             </el-tooltip>
           </div>
         </div>
@@ -20,7 +20,7 @@
             clearable
             size="small"
             placeholder="请输入部门名称"
-            prefix-icon="el-icon-search"
+            prefix-icon="Search"
             @input="getDeptDatas"
           />
         </div>
@@ -35,12 +35,14 @@
             lazy
             @node-click="handleNodeClick"
           >
-            <span slot-scope="{ node, data }" class="dept-tree-node">
-              <i
-                :class="data.leaf ? 'el-icon-document dept-node-leaf' : (node.expanded ? 'el-icon-folder-opened dept-node-folder' : 'el-icon-folder dept-node-folder')"
-              />
-              <span class="dept-node-label" :title="node.label">{{ node.label }}</span>
-            </span>
+            <template #default="{ node, data }">
+              <span class="dept-tree-node">
+                <el-icon v-if="data.leaf" class="dept-node-leaf"><Document /></el-icon>
+                <el-icon v-else-if="node.expanded" class="dept-node-folder"><FolderOpened /></el-icon>
+                <el-icon v-else class="dept-node-folder"><Folder /></el-icon>
+                <span class="dept-node-label" :title="node.label">{{ node.label }}</span>
+              </span>
+            </template>
           </el-tree>
         </div>
       </div>
@@ -53,7 +55,7 @@
             class="dept-toggle-btn"
             @click="toggleDeptPanel"
           >
-            <i :class="deptCollapsed ? 'el-icon-d-arrow-right' : 'el-icon-d-arrow-left'" />
+            <el-icon><component :is="deptCollapsed ? 'DArrowRight' : 'DArrowLeft'" /></el-icon>
           </button>
         </el-tooltip>
       </div>
@@ -72,7 +74,7 @@
                 placeholder="输入名称或邮箱搜索"
                 style="width: 200px;"
                 class="filter-item"
-                @keyup.enter.native="crud.toQuery"
+                @keyup.enter="crud.toQuery"
               />
             </div>
             <div class="search-field">
@@ -103,48 +105,49 @@
             </div>
           </div>
           <crudOperation show="" :permission="permission">
-            <el-button
-              slot="beforeDownload"
-              v-permission="permission.add"
-              class="filter-item"
-              size="small"
-              type="primary"
-              plain
-              icon="el-icon-upload2"
-              @click="openImportDialog"
-            >导入</el-button>
-            <el-button
-              slot="right"
-              v-permission="permission.resetPwd"
-              :disabled="!canBatchResetPwd || showResetPasswords"
-              :loading="resetPwdLoading"
-              class="filter-item"
-              size="small"
-              type="info"
-              plain
-              icon="el-icon-refresh-left"
-              @click="resetPwd(crud.selections)"
-            >重置密码
-            </el-button>
+            <template #beforeDownload>
+              <el-button
+                v-permission="permission.add"
+                class="filter-item"
+                size="small"
+                type="primary"
+                plain
+                icon="Upload"
+                @click="openImportDialog"
+              >导入</el-button>
+            </template>
+            <template #right>
+              <el-button
+                v-permission="permission.resetPwd"
+                :disabled="!canBatchResetPwd || showResetPasswords"
+                :loading="resetPwdLoading"
+                class="filter-item"
+                size="small"
+                type="info"
+                plain
+                icon="RefreshLeft"
+                @click="resetPwd(crud.selections)"
+              >重置密码</el-button>
+            </template>
           </crudOperation>
         </div>
         <!--新增/编辑表单渲染-->
-        <el-dialog append-to-body :close-on-click-modal="false" :before-close="crud.cancelCU" :visible.sync="crud.status.cu > 0" :title="crud.status.title" width="600px">
+        <el-dialog append-to-body :close-on-click-modal="false" :before-close="crud.cancelCU" :model-value="crud.status.cu > 0" :title="crud.status.title" width="600px">
           <el-form ref="form" :model="form" :rules="rules" size="small" :label-width="form.id == null && canAssignInitialRoles ? '72px' : '70px'">
             <el-row :gutter="16" class="dialog-grid-row">
               <el-col :span="12">
                 <el-form-item label="用户名" prop="username">
-                  <el-input v-model="form.username" @keydown.native="keydown($event)" />
+                  <el-input v-model="form.username" @keydown="keydown($event)" />
                 </el-form-item>
               </el-col>
               <el-col :span="12">
                 <el-form-item label="电话" prop="phone" label-width="56px">
-                  <el-input v-model.number="form.phone" />
+                  <el-input v-model="form.phone" />
                 </el-form-item>
               </el-col>
               <el-col :span="12">
                 <el-form-item label="昵称" prop="nickName">
-                  <el-input v-model="form.nickName" @keydown.native="keydown($event)" />
+                  <el-input v-model="form.nickName" @keydown="keydown($event)" />
                 </el-form-item>
               </el-col>
               <el-col :span="12">
@@ -154,10 +157,18 @@
               </el-col>
               <el-col :span="12">
                 <el-form-item label="部门" prop="dept.id">
-                  <treeselect
+                  <el-tree-select
+                    :key="deptSelectKey"
                     v-model="form.dept.id"
-                    :options="depts"
-                    :load-options="loadDepts"
+                    :data="depts"
+                    :cache-data="deptCacheData"
+                    :props="deptTreeProps"
+                    :default-expanded-keys="deptExpandedKeys"
+                    node-key="id"
+                    lazy
+                    :load="loadDepts"
+                    check-strictly
+                    clearable
                     :disabled="form.id === user.id && !isAdmin"
                     style="width: 100%"
                     placeholder="选择部门"
@@ -184,8 +195,8 @@
               <el-col :span="12">
                 <el-form-item label="性别">
                   <el-radio-group v-model="form.gender">
-                    <el-radio label="男">男</el-radio>
-                    <el-radio label="女">女</el-radio>
+                    <el-radio value="男">男</el-radio>
+                    <el-radio value="女">女</el-radio>
                   </el-radio-group>
                 </el-form-item>
               </el-col>
@@ -195,7 +206,7 @@
                     <el-radio
                       v-for="item in dict.user_status"
                       :key="item.id"
-                      :label="item.value"
+                      :value="item.value"
                     >{{ item.label }}</el-radio>
                   </el-radio-group>
                 </el-form-item>
@@ -227,16 +238,18 @@
               </el-col>
             </el-row>
           </el-form>
-          <div slot="footer" class="dialog-footer">
-            <el-button type="text" @click="crud.cancelCU">取消</el-button>
-            <el-button :loading="crud.status.cu === 2" type="primary" @click="crud.submitCU">确认</el-button>
-          </div>
+          <template #footer>
+            <div class="dialog-footer">
+              <el-button link @click="crud.cancelCU">取消</el-button>
+              <el-button :loading="crud.status.cu === 2" type="primary" @click="crud.submitCU">确认</el-button>
+            </div>
+          </template>
         </el-dialog>
         <!--独立分配角色弹窗-->
         <el-dialog
+          v-model="assignDialogVisible"
           append-to-body
           :close-on-click-modal="false"
-          :visible.sync="assignDialogVisible"
           title="分配角色"
           width="480px"
         >
@@ -265,10 +278,12 @@
               <div class="assign-role-hint">仅显示当前账号允许分配的角色。</div>
             </el-form-item>
           </el-form>
-          <div slot="footer" class="dialog-footer">
-            <el-button type="text" @click="assignDialogVisible = false">取消</el-button>
-            <el-button :loading="assignLoading" type="primary" @click="submitAssignRoles">保存</el-button>
-          </div>
+          <template #footer>
+            <div class="dialog-footer">
+              <el-button link @click="assignDialogVisible = false">取消</el-button>
+              <el-button :loading="assignLoading" type="primary" @click="submitAssignRoles">保存</el-button>
+            </div>
+          </template>
         </el-dialog>
         <!--表格渲染-->
         <el-table ref="table" v-loading="crud.loading" :data="crud.data" class="user-data-table" style="width: 100%;" @selection-change="crud.selectionChangeHandler">
@@ -280,12 +295,12 @@
           <el-table-column :show-overflow-tooltip="true" prop="phone" width="125" label="电话" />
           <el-table-column :show-overflow-tooltip="true" min-width="190" prop="email" label="邮箱" />
           <el-table-column :show-overflow-tooltip="true" prop="dept" min-width="100" label="部门">
-            <template slot-scope="scope">
+            <template #default="scope">
               <span>{{ scope.row.dept ? scope.row.dept.name : '-' }}</span>
             </template>
           </el-table-column>
           <el-table-column width="90" align="center" label="角色">
-            <template slot-scope="scope">
+            <template #default="scope">
               <el-tooltip
                 v-if="getRoleNames(scope.row.roles).length > 0"
                 :content="formatRoleNames(scope.row.roles)"
@@ -297,7 +312,7 @@
             </template>
           </el-table-column>
           <el-table-column label="状态" align="center" width="72" prop="enabled">
-            <template slot-scope="scope">
+            <template #default="scope">
               <el-switch
                 v-model="scope.row.enabled"
                 :disabled="user.id === scope.row.id || scope.row.canEdit === false"
@@ -314,14 +329,15 @@
             align="center"
             fixed="right"
           >
-            <template slot-scope="scope">
+            <template #default="scope">
               <div class="user-row-actions">
                 <el-button
                   v-permission="permission.assignRole"
                   :disabled="scope.row.canAssignRole === false"
-                  size="mini"
-                  type="text"
-                  icon="el-icon-user"
+                  size="small"
+                  link
+                  type="primary"
+                  icon="User"
                   class="user-action-btn"
                   @click.stop="openAssignRoleDialog(scope.row)"
                 >分配角色</el-button>
@@ -338,8 +354,8 @@
         <!--分页组件-->
         <pagination />
         <el-dialog
+          v-model="showResetPasswords"
           title="密码重置结果"
-          :visible.sync="showResetPasswords"
           :close-on-click-modal="false"
           append-to-body
           width="520px"
@@ -352,7 +368,7 @@
           </el-table>
         </el-dialog>
         <import-dialog
-          :visible.sync="importDialogVisible"
+          v-model:visible="importDialogVisible"
           :can-update="canImportUpdate"
           @success="handleImportSuccess"
         />
@@ -367,17 +383,15 @@ import { isvalidPhone } from '@/utils/validate'
 import { getDepts, getDeptSuperior } from '@/api/system/dept'
 import { getAssignable } from '@/api/system/role'
 import { getAllJob } from '@/api/system/job'
+import { normalizeDeptNodes, flattenTreeNodes, collectExpandedKeys } from '@/utils/tree'
 import CRUD, { presenter, header, form, crud } from '@crud/crud'
-import rrOperation from '@crud/RR.operation'
-import crudOperation from '@crud/CRUD.operation'
-import udOperation from '@crud/UD.operation'
-import pagination from '@crud/Pagination'
-import DateRangePicker from '@/components/DateRangePicker'
-import ImportDialog from './ImportDialog'
-import Treeselect from '@riophae/vue-treeselect'
-import { mapGetters } from 'vuex'
-import '@riophae/vue-treeselect/dist/vue-treeselect.css'
-import { LOAD_CHILDREN_OPTIONS } from '@riophae/vue-treeselect'
+import rrOperation from '@crud/RR.operation.vue'
+import crudOperation from '@crud/CRUD.operation.vue'
+import udOperation from '@crud/UD.operation.vue'
+import pagination from '@crud/Pagination.vue'
+import DateRangePicker from '@/components/DateRangePicker/index.vue'
+import ImportDialog from './ImportDialog.vue'
+import { useUserStore } from '@/store'
 
 const defaultForm = {
   id: null,
@@ -393,7 +407,7 @@ const defaultForm = {
 }
 export default {
   name: 'User',
-  components: { Treeselect, crudOperation, rrOperation, udOperation, pagination, DateRangePicker, ImportDialog },
+  components: { crudOperation, rrOperation, udOperation, pagination, DateRangePicker, ImportDialog },
   cruds() {
     return CRUD({ title: '用户', url: 'api/users', crudMethod: { ...crudUser }})
   },
@@ -425,6 +439,15 @@ export default {
       dialogDeptPermission: 'user:add',
       deptName: '',
       depts: [],
+      deptCacheData: [],
+      deptExpandedKeys: [],
+      deptSelectKey: 0,
+      deptTreeProps: {
+        value: 'id',
+        label: 'label',
+        children: 'children',
+        isLeaf: 'isLeaf'
+      },
       deptDatas: [],
       jobs: [],
       assignableRoles: [],
@@ -478,9 +501,9 @@ export default {
     }
   },
   computed: {
-    ...mapGetters([
-      'user'
-    ]),
+    user() {
+      return useUserStore().user
+    },
     isAdmin() {
       return Boolean(this.user && this.user.isAdmin) || this.checkRole(['super_admin'])
     },
@@ -600,46 +623,43 @@ export default {
     },
     getDepts(permission) {
       getDepts({ enabled: true, permission }).then(res => {
-        this.depts = res.content.map(function(obj) {
-          if (obj.hasChildren) {
-            obj.children = null
-          }
-          return obj
-        })
+        const data = normalizeDeptNodes(res.content || [])
+        this.depts = data
+        this.deptCacheData = flattenTreeNodes(data)
+        this.deptExpandedKeys = []
+        this.deptSelectKey += 1
       })
     },
     getSupDepts(deptId, permission) {
       getDeptSuperior(deptId, false, permission).then(res => {
-        const data = res.content
-        this.buildDepts(data)
+        const data = normalizeDeptNodes(res.content || [])
         this.depts = data
+        this.deptCacheData = flattenTreeNodes(data)
+        this.deptExpandedKeys = collectExpandedKeys(data)
+        this.deptSelectKey += 1
       })
     },
-    buildDepts(depts) {
-      depts.forEach(data => {
-        if (data.children) {
-          this.buildDepts(data.children)
-        }
-        if (data.hasChildren && !data.children) {
-          data.children = null
-        }
-      })
-    },
-    // 获取弹窗内部门数据
-    loadDepts({ action, parentNode, callback }) {
-      if (action === LOAD_CHILDREN_OPTIONS) {
-        getDepts({ enabled: true, pid: parentNode.id, permission: this.dialogDeptPermission }).then(res => {
-          parentNode.children = res.content.map(function(obj) {
-            if (obj.hasChildren) {
-              obj.children = null
-            }
-            return obj
-          })
-          setTimeout(() => {
-            callback()
-          }, 200)
-        })
+    // 获取弹窗内部门懒加载数据
+    loadDepts(node, resolve) {
+      if (node.level === 0) {
+        resolve(this.depts)
+        return
       }
+      if (node.data && Array.isArray(node.data.children) && node.data.children.length > 0) {
+        resolve(node.data.children)
+        return
+      }
+      if (!node.data || !node.data.hasChildren) {
+        resolve([])
+        return
+      }
+      getDepts({ enabled: true, pid: node.data.id, permission: this.dialogDeptPermission }).then(res => {
+        const children = normalizeDeptNodes(res.content || [])
+        this.deptCacheData = [...this.deptCacheData, ...flattenTreeNodes(children)]
+        resolve(children)
+      }).catch(() => {
+        resolve([])
+      })
     },
     // 切换部门筛选
     handleNodeClick(data) {

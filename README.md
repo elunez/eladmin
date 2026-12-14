@@ -5,13 +5,15 @@
 [![GitHub stars](https://img.shields.io/github/stars/elunez/eladmin.svg?style=social&label=Stars)](https://github.com/elunez/eladmin)
 [![GitHub forks](https://img.shields.io/github/forks/elunez/eladmin.svg?style=social&label=Fork)](https://github.com/elunez/eladmin)
 
-ELADMIN 是一个前后端分离的后台管理系统，使用 Spring Boot 2.7.18、Spring Data JPA、Spring Security、JWT、Redis 和 Vue 2。前后端源码和数据库初始化脚本位于同一仓库。
+ELADMIN 是一个前后端分离的后台管理系统，使用 Spring Boot 2.7.18、Spring Data JPA、Spring Security、JWT、Redis 和 Vue 3（Vite + Element Plus + Pinia）。前后端源码和数据库初始化脚本位于同一仓库。
 
 - 本版源码 [GitHub](https://github.com/elunez/eladmin) · [Gitee](https://gitee.com/elunez/eladmin)
 - MyBatis-Plus 版源码 [GitHub](https://github.com/elunez/eladmin-mp) · [Gitee](https://gitee.com/elunez/eladmin-mp)
 - [开发文档](https://eladmin.vip) · [在线演示（MyBatis-Plus 版）](https://eladmin.vip/demo/)
 
 在线演示账号为 `admin`，密码为 `123456`。
+
+> **分支说明**：当前 `develop` 分支为 **Vue 3（Vite + Element Plus + Pinia）测试版（`3.2-beta`）**，欢迎体验与反馈；生产环境稳定 Vue 2 版本请使用默认 [`master` 分支](https://github.com/elunez/eladmin/tree/master)。
 
 ## 快速开始
 
@@ -30,7 +32,7 @@ ELADMIN 是一个前后端分离的后台管理系统，使用 Spring Boot 2.7.1
 | 路径 | 用途 |
 | --- | --- |
 | [eladmin/](eladmin/README.md) | Maven 后端项目，包含公共、系统、代码生成、定时任务、工具与启动装配模块 |
-| [eladmin-web/](eladmin-web/README.md) | Vue 前端 |
+| [eladmin-web/](eladmin-web/README.md) | Vue 3 前端（Vite + Element Plus + Pinia） |
 | [sql/](sql/) | MySQL 初始化和 Quartz 集群脚本 |
 
 ## 主要功能

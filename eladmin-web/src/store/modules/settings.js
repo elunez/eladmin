@@ -1,14 +1,16 @@
-import { sanitizeFooterHtml } from '@/utils/sanitizeHtml'
 /**
  * 系统主题色、CSS 变量动态注入与偏好持久化 Store
  */
+import { defineStore } from 'pinia'
 import Cookies from 'js-cookie'
-import variables from '@/assets/styles/element-variables.scss'
+import { sanitizeFooterHtml } from '@/utils/sanitizeHtml'
 import defaultSettings from '@/settings'
 import { getSiteConfig } from '@/api/system/config'
+
 const { title, tagsView, fixedHeader, sidebarLogo, sideTheme, tagsIcon, showFooter, footerTxt, caseNumber } = defaultSettings
 
 const STORAGE_KEY = 'eladmin-layout-settings'
+const DEFAULT_THEME = '#1677ff'
 
 function mixColor(hex, targetRgb, weight) {
   if (!hex || typeof hex !== 'string') return ''
@@ -25,6 +27,16 @@ export function applyThemeCssVars(theme) {
   if (typeof document === 'undefined' || !theme) return
   const root = document.documentElement
   root.style.setProperty('--theme-color', theme)
+  // 同步驱动 Element Plus 主色与色阶 CSS 变量
+  root.style.setProperty('--el-color-primary', theme)
+  const lightLevels = [3, 5, 7, 8, 9]
+  lightLevels.forEach(level => {
+    const mixed = mixColor(theme, [255, 255, 255], level / 10)
+    if (mixed) root.style.setProperty(`--el-color-primary-light-${level}`, mixed)
+  })
+  const dark2 = mixColor(theme, [0, 0, 0], 0.2)
+  if (dark2) root.style.setProperty('--el-color-primary-dark-2', dark2)
+
   const hover = mixColor(theme, [255, 255, 255], 0.16)
   const active = mixColor(theme, [0, 0, 0], 0.12)
   const light = mixColor(theme, [255, 255, 255], 0.88)
@@ -73,93 +85,76 @@ function saveSettings(state) {
 }
 
 const saved = loadSavedSettings()
-const defaultTheme = variables.theme || '#1677ff'
-const initialTheme = saved.theme || Cookies.get('theme') || defaultTheme
+const initialTheme = saved.theme || Cookies.get('theme') || DEFAULT_THEME
 applyThemeCssVars(initialTheme)
-
-const state = {
-  title: title || 'ELADMIN',
-  theme: initialTheme,
-  sideTheme: saved.sideTheme || Cookies.get('sideTheme') || sideTheme || 'theme-dark',
-  showSettings: false,
-  tagsView: saved.tagsView !== undefined ? saved.tagsView : tagsView,
-  tagsIcon: saved.tagsIcon !== undefined ? saved.tagsIcon : (Cookies.get('tagsIcon') === undefined ? tagsIcon : Cookies.get('tagsIcon') === 'true'),
-  fixedHeader: saved.fixedHeader !== undefined ? saved.fixedHeader : fixedHeader,
-  sidebarLogo: saved.sidebarLogo !== undefined ? saved.sidebarLogo : sidebarLogo,
-  showFooter: saved.showFooter !== undefined ? saved.showFooter : showFooter,
-  footerTxt: sanitizeFooterHtml(footerTxt),
-  caseNumber: caseNumber
-}
 
 const persistKeys = ['theme', 'sideTheme', 'tagsView', 'tagsIcon', 'fixedHeader', 'sidebarLogo', 'showFooter']
 
-const mutations = {
-  CHANGE_SETTING: (state, { key, value }) => {
-    if (Object.prototype.hasOwnProperty.call(state, key)) {
-      state[key] = value
-      if (key === 'theme') {
-        applyThemeCssVars(value)
-        Cookies.set('theme', value, { expires: 365 })
+export const useSettingsStore = defineStore('settings', {
+  state: () => ({
+    title: title || 'ELADMIN',
+    theme: initialTheme,
+    sideTheme: saved.sideTheme || Cookies.get('sideTheme') || sideTheme || 'theme-dark',
+    showSettings: false,
+    tagsView: saved.tagsView !== undefined ? saved.tagsView : tagsView,
+    tagsIcon: saved.tagsIcon !== undefined ? saved.tagsIcon : (Cookies.get('tagsIcon') === undefined ? tagsIcon : Cookies.get('tagsIcon') === 'true'),
+    fixedHeader: saved.fixedHeader !== undefined ? saved.fixedHeader : fixedHeader,
+    sidebarLogo: saved.sidebarLogo !== undefined ? saved.sidebarLogo : sidebarLogo,
+    showFooter: saved.showFooter !== undefined ? saved.showFooter : showFooter,
+    footerTxt: sanitizeFooterHtml(footerTxt),
+    caseNumber: caseNumber
+  }),
+  actions: {
+    changeSetting({ key, value }) {
+      if (Object.prototype.hasOwnProperty.call(this.$state, key)) {
+        this[key] = value
+        if (key === 'theme') {
+          applyThemeCssVars(value)
+          Cookies.set('theme', value, { expires: 365 })
+        }
+        if (persistKeys.includes(key)) {
+          saveSettings(this)
+        }
       }
-      if (persistKeys.includes(key)) {
-        saveSettings(state)
+    },
+    applySiteConfig(siteConfig) {
+      if (!siteConfig || typeof siteConfig !== 'object') {
+        return
       }
-    }
-  },
-  APPLY_SITE_CONFIG: (state, siteConfig) => {
-    if (!siteConfig || typeof siteConfig !== 'object') {
-      return
-    }
-    if (typeof siteConfig.title === 'string' && siteConfig.title.trim()) {
-      state.title = siteConfig.title.trim()
-    }
-    if (typeof siteConfig.footerTxt === 'string') {
-      state.footerTxt = sanitizeFooterHtml(siteConfig.footerTxt)
-    }
-    if (typeof siteConfig.caseNumber === 'string') {
-      state.caseNumber = siteConfig.caseNumber
-    }
-  },
-  RESET_SETTINGS: state => {
-    state.theme = defaultTheme
-    state.sideTheme = sideTheme || 'theme-dark'
-    state.tagsView = tagsView
-    state.tagsIcon = tagsIcon
-    state.fixedHeader = fixedHeader
-    state.sidebarLogo = sidebarLogo
-    state.showFooter = showFooter
-    applyThemeCssVars(state.theme)
-    Cookies.remove('theme')
-    Cookies.remove('sideTheme')
-    Cookies.remove('tagsIcon')
-    try {
-      window.localStorage.removeItem(STORAGE_KEY)
-    } catch (e) {
-      // 忽略存储受限异常
+      if (typeof siteConfig.title === 'string' && siteConfig.title.trim()) {
+        this.title = siteConfig.title.trim()
+      }
+      if (typeof siteConfig.footerTxt === 'string') {
+        this.footerTxt = sanitizeFooterHtml(siteConfig.footerTxt)
+      }
+      if (typeof siteConfig.caseNumber === 'string') {
+        this.caseNumber = siteConfig.caseNumber
+      }
+    },
+    resetSettings() {
+      this.theme = DEFAULT_THEME
+      this.sideTheme = sideTheme || 'theme-dark'
+      this.tagsView = tagsView
+      this.tagsIcon = tagsIcon
+      this.fixedHeader = fixedHeader
+      this.sidebarLogo = sidebarLogo
+      this.showFooter = showFooter
+      applyThemeCssVars(this.theme)
+      Cookies.remove('theme')
+      Cookies.remove('sideTheme')
+      Cookies.remove('tagsIcon')
+      try {
+        window.localStorage.removeItem(STORAGE_KEY)
+      } catch (e) {
+        // 忽略存储受限异常
+      }
+    },
+    loadSiteConfig() {
+      return getSiteConfig().then(res => {
+        this.applySiteConfig(res)
+      }).catch(() => {
+        // 保留前端默认配置，避免离线或服务启动期影响页面渲染
+      })
     }
   }
-}
-
-const actions = {
-  changeSetting({ commit }, data) {
-    commit('CHANGE_SETTING', data)
-  },
-  resetSettings({ commit }) {
-    commit('RESET_SETTINGS')
-  },
-  loadSiteConfig({ commit }) {
-    return getSiteConfig().then(res => {
-      commit('APPLY_SITE_CONFIG', res)
-    }).catch(() => {
-      // 保留前端默认配置，避免离线或服务启动期影响页面渲染
-    })
-  }
-}
-
-export default {
-  namespaced: true,
-  state,
-  mutations,
-  actions
-}
-
+})

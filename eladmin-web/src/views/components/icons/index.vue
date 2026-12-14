@@ -1,17 +1,16 @@
 <template>
   <div class="icons-container">
     <aside>
-      <a href="https://panjiachen.github.io/vue-element-admin-site/guide/advanced/icon.html" target="_blank">Add and use
-      </a>
+      点击下方任意图标即可复制组件使用代码
     </aside>
     <el-tabs type="border-card">
-      <el-tab-pane label="Icons">
+      <el-tab-pane label="SVG Icons">
         <div class="grid">
-          <div v-for="item of svgIcons" :key="item" @click="handleClipboard(generateIconCode(item),$event)">
+          <div v-for="item of svgIcons" :key="item" @click="handleClipboard(generateIconCode(item), $event)">
             <el-tooltip placement="top">
-              <div slot="content">
+              <template #content>
                 {{ generateIconCode(item) }}
-              </div>
+              </template>
               <div class="icon-item">
                 <svg-icon :icon-class="item" class-name="disabled" />
                 <span>{{ item }}</span>
@@ -20,15 +19,15 @@
           </div>
         </div>
       </el-tab-pane>
-      <el-tab-pane label="Element-UI Icons">
+      <el-tab-pane label="Element Plus Icons">
         <div class="grid">
-          <div v-for="item of elementIcons" :key="item" @click="handleClipboard(generateElementIconCode(item),$event)">
+          <div v-for="item of elementIcons" :key="item" @click="handleClipboard(generateElementIconCode(item), $event)">
             <el-tooltip placement="top">
-              <div slot="content">
+              <template #content>
                 {{ generateElementIconCode(item) }}
-              </div>
+              </template>
               <div class="icon-item">
-                <i :class="'el-icon-' + item" />
+                <el-icon><component :is="item" /></el-icon>
                 <span>{{ item }}</span>
               </div>
             </el-tooltip>
@@ -40,15 +39,16 @@
 </template>
 
 <script>
+import * as ElementPlusIconsVue from '@element-plus/icons-vue'
 import clipboard from '@/utils/clipboard'
 import svgIcons from './svg-icons'
-import elementIcons from './element-icons'
+
 export default {
   name: 'Icons',
   data() {
     return {
       svgIcons,
-      elementIcons
+      elementIcons: Object.keys(ElementPlusIconsVue)
     }
   },
   methods: {
@@ -56,7 +56,7 @@ export default {
       return `<svg-icon icon-class="${symbol}" />`
     },
     generateElementIconCode(symbol) {
-      return `<i class="el-icon-${symbol}" />`
+      return `<el-icon><${symbol} /></el-icon>`
     },
     handleClipboard(text, event) {
       clipboard(text, event)
@@ -76,19 +76,21 @@ export default {
     grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
   }
   .icon-item {
-    margin: 20px;
+    margin: 16px auto;
     height: 85px;
     text-align: center;
-    width: 100px;
-    float: left;
-    font-size: 30px;
+    width: 110px;
+    font-size: 28px;
     color: #24292e;
     cursor: pointer;
   }
   span {
     display: block;
-    font-size: 16px;
-    margin-top: 10px;
+    font-size: 13px;
+    margin-top: 8px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .disabled {
     pointer-events: none;

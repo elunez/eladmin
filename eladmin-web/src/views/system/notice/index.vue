@@ -10,7 +10,7 @@
           placeholder="输入通知标题或内容搜索"
           style="width: 210px;"
           class="filter-item"
-          @keyup.enter.native="crud.toQuery"
+          @keyup.enter="crud.toQuery"
         />
         <el-select
           v-model="query.type"
@@ -61,7 +61,7 @@
       append-to-body
       :close-on-click-modal="false"
       :before-close="crud.cancelCU"
-      :visible="crud.status.cu > 0"
+      :model-value="crud.status.cu > 0"
       :title="crud.status.title"
       top="6vh"
       width="780px"
@@ -74,8 +74,8 @@
           <el-col :span="12">
             <el-form-item label="类型" prop="type">
               <el-radio-group v-model="form.type">
-                <el-radio label="NOTICE">通知</el-radio>
-                <el-radio label="ANNOUNCEMENT">公告</el-radio>
+                <el-radio value="NOTICE">通知</el-radio>
+                <el-radio value="ANNOUNCEMENT">公告</el-radio>
               </el-radio-group>
             </el-form-item>
           </el-col>
@@ -91,8 +91,8 @@
         </el-row>
         <el-form-item label="推送范围" prop="targetType">
           <el-radio-group v-model="form.targetType" @change="handleTargetTypeChange">
-            <el-radio label="ALL">全部用户</el-radio>
-            <el-radio label="USER">指定用户</el-radio>
+            <el-radio value="ALL">全部用户</el-radio>
+            <el-radio value="USER">指定用户</el-radio>
           </el-radio-group>
         </el-form-item>
         <el-form-item v-if="form.targetType === 'USER'" label="接收用户" prop="targetUserIds">
@@ -121,33 +121,35 @@
               v-if="crud.status.cu > 0"
               v-model="form.content"
               :editor-height="300"
-              @input="handleEditorInput"
+              @update:model-value="handleEditorInput"
             />
           </div>
         </el-form-item>
       </el-form>
-      <div slot="footer" class="dialog-footer">
-        <el-button :disabled="crud.status.cu === 2 || savePublishLoading" type="text" @click="crud.cancelCU">取消</el-button>
-        <el-button
-          :loading="crud.status.cu === 2"
-          :disabled="savePublishLoading"
-          :plain="canSaveAndPublish"
-          type="primary"
-          @click="crud.submitCU"
-        >保存草稿</el-button>
-        <el-button
-          v-if="canSaveAndPublish"
-          :loading="savePublishLoading"
-          :disabled="crud.status.cu === 2"
-          type="primary"
-          @click="handleSaveAndPublish"
-        >保存并发布</el-button>
-      </div>
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button :disabled="crud.status.cu === 2 || savePublishLoading" link @click="crud.cancelCU">取消</el-button>
+          <el-button
+            :loading="crud.status.cu === 2"
+            :disabled="savePublishLoading"
+            :plain="canSaveAndPublish"
+            type="primary"
+            @click="crud.submitCU"
+          >保存草稿</el-button>
+          <el-button
+            v-if="canSaveAndPublish"
+            :loading="savePublishLoading"
+            :disabled="crud.status.cu === 2"
+            type="primary"
+            @click="handleSaveAndPublish"
+          >保存并发布</el-button>
+        </div>
+      </template>
     </el-dialog>
 
     <!--预览弹窗-->
     <el-dialog
-      :visible.sync="previewVisible"
+      v-model="previewVisible"
       :title="previewData ? previewData.title : '通知预览'"
       width="680px"
       append-to-body
@@ -172,7 +174,7 @@
             <el-tag
               v-for="u in previewData.targetUsers"
               :key="u.id"
-              size="mini"
+              size="small"
               type="info"
               effect="plain"
               class="receiver-tag"
@@ -183,27 +185,31 @@
           <div class="preview-content notice-rich-content" v-html="sanitizeRichHtml(previewData.content)" />
         </template>
       </div>
-      <div slot="footer" class="dialog-footer">
-        <el-button type="primary" size="small" @click="previewVisible = false">关闭</el-button>
-      </div>
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button type="primary" size="small" @click="previewVisible = false">关闭</el-button>
+        </div>
+      </template>
     </el-dialog>
 
     <!--已读用户明细弹窗-->
     <el-dialog
-      :visible.sync="readersVisible"
+      v-model="readersVisible"
       :width="readersHistory ? '760px' : '680px'"
       append-to-body
       @closed="handleReadersClosed"
     >
-      <div slot="title" class="readers-dialog-title">
-        <span class="readers-title-main">已读用户</span>
-        <span v-if="readersNotice" class="readers-title-notice" :title="readersNotice.title">
-          {{ readersNotice.title }}
-        </span>
-        <span v-if="readersNotice && !readersHistory" class="readers-title-count">
-          {{ readersHeaderCountText }}
-        </span>
-      </div>
+      <template #header>
+        <div class="readers-dialog-title">
+          <span class="readers-title-main">已读用户</span>
+          <span v-if="readersNotice" class="readers-title-notice" :title="readersNotice.title">
+            {{ readersNotice.title }}
+          </span>
+          <span v-if="readersNotice && !readersHistory" class="readers-title-count">
+            {{ readersHeaderCountText }}
+          </span>
+        </div>
+      </template>
       <div class="readers-toolbar">
         <el-input
           v-model.trim="readersQuery.blurry"
@@ -211,11 +217,11 @@
           size="small"
           placeholder="输入用户名或昵称搜索"
           style="width: 240px;"
-          @keyup.enter.native="handleReadersSearch"
+          @keyup.enter="handleReadersSearch"
           @clear="handleReadersSearch"
         />
-        <el-button size="small" type="primary" icon="el-icon-search" @click="handleReadersSearch">搜索</el-button>
-        <el-button size="small" icon="el-icon-refresh-left" @click="resetReadersQuery">重置</el-button>
+        <el-button size="small" type="primary" icon="Search" @click="handleReadersSearch">搜索</el-button>
+        <el-button size="small" icon="RefreshLeft" @click="resetReadersQuery">重置</el-button>
         <el-checkbox v-model="readersHistory" @change="handleReadersSearch">包含历史阅读</el-checkbox>
       </div>
       <el-table
@@ -227,25 +233,25 @@
       >
         <el-table-column type="index" :index="getReaderRowIndex" label="序号" width="56" />
         <el-table-column :show-overflow-tooltip="true" prop="username" min-width="120" label="用户名">
-          <template slot-scope="scope">
+          <template #default="scope">
             {{ scope.row.username || (scope.row.userId ? `用户#${scope.row.userId}` : '-') }}
           </template>
         </el-table-column>
         <el-table-column :show-overflow-tooltip="true" prop="nickName" min-width="110" label="昵称">
-          <template slot-scope="scope">
+          <template #default="scope">
             {{ scope.row.nickName || '-' }}
           </template>
         </el-table-column>
         <el-table-column :show-overflow-tooltip="true" prop="deptName" min-width="110" label="所属部门">
-          <template slot-scope="scope">
+          <template #default="scope">
             {{ scope.row.deptName || '-' }}
           </template>
         </el-table-column>
         <el-table-column v-if="readersHistory" prop="publishVersion" width="85" label="发布轮次">
-          <template slot-scope="scope">{{ scope.row.publishVersion || '初始版本' }}</template>
+          <template #default="scope">{{ scope.row.publishVersion || '初始版本' }}</template>
         </el-table-column>
         <el-table-column :show-overflow-tooltip="true" prop="readTime" width="165" label="阅读时间">
-          <template slot-scope="scope">
+          <template #default="scope">
             {{ scope.row.readTime || '-' }}
           </template>
         </el-table-column>
@@ -262,9 +268,11 @@
           @current-change="handleReadersPageChange"
         />
       </div>
-      <div slot="footer" class="dialog-footer">
-        <el-button type="primary" size="small" @click="readersVisible = false">关闭</el-button>
-      </div>
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button type="primary" size="small" @click="readersVisible = false">关闭</el-button>
+        </div>
+      </template>
     </el-dialog>
 
     <!--表格渲染-->
@@ -278,40 +286,40 @@
       <el-table-column type="selection" width="48" :selectable="checkboxT" />
       <el-table-column type="index" :index="crud.getRowIndex" label="序号" width="54" />
       <el-table-column :show-overflow-tooltip="true" prop="title" min-width="180" label="标题">
-        <template slot-scope="scope">
+        <template #default="scope">
           <span class="notice-title-link" @click="openPreview(scope.row.id)">
             {{ scope.row.title }}
           </span>
         </template>
       </el-table-column>
       <el-table-column prop="type" width="72" label="类型" align="center">
-        <template slot-scope="scope">
+        <template #default="scope">
           <el-tag :type="scope.row.type === 'ANNOUNCEMENT' ? 'primary' : 'info'" size="small" effect="plain">
             {{ typeLabel(scope.row.type) }}
           </el-tag>
         </template>
       </el-table-column>
       <el-table-column prop="level" width="72" label="级别" align="center">
-        <template slot-scope="scope">
+        <template #default="scope">
           <el-tag :type="levelTagType(scope.row.level)" size="small" effect="plain">
             {{ levelLabel(scope.row.level) }}
           </el-tag>
         </template>
       </el-table-column>
       <el-table-column width="92" label="推送范围" align="center">
-        <template slot-scope="scope">
+        <template #default="scope">
           <span>{{ targetLabel(scope.row) }}</span>
         </template>
       </el-table-column>
       <el-table-column prop="status" width="80" label="状态" align="center">
-        <template slot-scope="scope">
+        <template #default="scope">
           <el-tag :type="statusTagType(scope.row.status)" size="small" effect="plain">
             {{ statusLabel(scope.row.status) }}
           </el-tag>
         </template>
       </el-table-column>
       <el-table-column prop="readCount" width="86" label="已读数" align="center">
-        <template slot-scope="scope">
+        <template #default="scope">
           <span
             v-if="scope.row.status !== 'DRAFT' || (scope.row.readCount || 0) > 0"
             :class="(scope.row.readCount || 0) > 0 ? 'read-count-link' : 'read-count-empty'"
@@ -327,7 +335,7 @@
       </el-table-column>
       <el-table-column :show-overflow-tooltip="true" prop="createBy" width="84" label="创建人" />
       <el-table-column :show-overflow-tooltip="true" prop="publishTime" width="160" label="发布时间">
-        <template slot-scope="scope">
+        <template #default="scope">
           {{ scope.row.publishTime || '-' }}
         </template>
       </el-table-column>
@@ -338,94 +346,99 @@
         align="center"
         fixed="right"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <div class="table-action-group">
-            <el-button size="mini" type="text" icon="el-icon-view" @click="openPreview(scope.row.id)">预览</el-button>
+            <el-button size="small" link icon="View" @click="openPreview(scope.row.id)">预览</el-button>
             <el-popover
               v-if="scope.row.status !== 'PUBLISHED'"
-              :ref="'pub-' + scope.row.id"
+              :ref="el => setPopoverRef('pub-' + scope.row.id, el)"
               v-permission="['notice:publish']"
               placement="top"
               popper-class="confirm-popover"
             >
               <div class="confirm-popover-body">
-                <i class="el-icon-warning confirm-popover-icon" />
+                <el-icon class="confirm-popover-icon"><WarningFilled /></el-icon>
                 <span class="confirm-popover-msg">确定发布并实时推送「{{ scope.row.title }}」吗？</span>
               </div>
               <div class="confirm-popover-actions">
-                <el-button size="mini" @click="$refs['pub-' + scope.row.id].doClose()">取消</el-button>
+                <el-button size="small" @click="closePopover('pub-' + scope.row.id)">取消</el-button>
                 <el-button
                   :loading="actionRowId === scope.row.id"
                   type="primary"
-                  size="mini"
+                  size="small"
                   @click="handlePublish(scope.row)"
                 >
                   确定
                 </el-button>
               </div>
-              <el-button slot="reference" size="mini" type="text" icon="el-icon-s-promotion">发布</el-button>
+              <template #reference>
+                <el-button size="small" link icon="Promotion">发布</el-button>
+              </template>
             </el-popover>
             <el-popover
               v-else
-              :ref="'rev-' + scope.row.id"
+              :ref="el => setPopoverRef('rev-' + scope.row.id, el)"
               v-permission="['notice:publish']"
               placement="top"
               popper-class="confirm-popover"
             >
               <div class="confirm-popover-body">
-                <i class="el-icon-warning confirm-popover-icon" />
+                <el-icon class="confirm-popover-icon"><WarningFilled /></el-icon>
                 <span class="confirm-popover-msg">确定撤回通知「{{ scope.row.title }}」吗？撤回后用户端将不再显示。</span>
               </div>
               <div class="confirm-popover-actions">
-                <el-button size="mini" @click="$refs['rev-' + scope.row.id].doClose()">取消</el-button>
+                <el-button size="small" @click="closePopover('rev-' + scope.row.id)">取消</el-button>
                 <el-button
                   :loading="actionRowId === scope.row.id"
                   type="primary"
-                  size="mini"
+                  size="small"
                   @click="handleRevoke(scope.row)"
                 >
                   确定
                 </el-button>
               </div>
-              <el-button slot="reference" size="mini" type="text" icon="el-icon-refresh-left" style="color: #d97706;">撤回</el-button>
+              <template #reference>
+                <el-button size="small" link icon="RefreshLeft" style="color: #d97706;">撤回</el-button>
+              </template>
             </el-popover>
             <el-button
               v-permission="['notice:edit']"
-              size="mini"
-              type="text"
-              icon="el-icon-edit"
+              size="small"
+              link
+              icon="Edit"
               :disabled="scope.row.status === 'PUBLISHED'"
               @click="crud.toEdit(scope.row)"
             >编辑</el-button>
             <el-popover
-              :ref="'del-' + scope.row.id"
+              :ref="el => setPopoverRef('del-' + scope.row.id, el)"
               v-permission="['notice:del']"
               placement="top"
               popper-class="confirm-popover"
             >
               <div class="confirm-popover-body">
-                <i class="el-icon-warning confirm-popover-icon" />
+                <el-icon class="confirm-popover-icon"><WarningFilled /></el-icon>
                 <span class="confirm-popover-msg">确定删除该条通知公告吗？</span>
               </div>
               <div class="confirm-popover-actions">
-                <el-button size="mini" @click="$refs['del-' + scope.row.id].doClose()">取消</el-button>
+                <el-button size="small" @click="closePopover('del-' + scope.row.id)">取消</el-button>
                 <el-button
                   :loading="crud.dataStatus[crud.getDataId(scope.row)].delete === 2"
                   type="primary"
-                  size="mini"
+                  size="small"
                   @click="handleRowDelete(scope.row)"
                 >
                   确定
                 </el-button>
               </div>
-              <el-button
-                slot="reference"
-                size="mini"
-                type="text"
-                icon="el-icon-delete"
-                :disabled="scope.row.status === 'PUBLISHED'"
-                :style="scope.row.status === 'PUBLISHED' ? '' : 'color: #f53f3f;'"
-              >删除</el-button>
+              <template #reference>
+                <el-button
+                  size="small"
+                  link
+                  icon="Delete"
+                  :disabled="scope.row.status === 'PUBLISHED'"
+                  :style="scope.row.status === 'PUBLISHED' ? '' : 'color: #f53f3f;'"
+                >删除</el-button>
+              </template>
             </el-popover>
           </div>
         </template>
@@ -552,6 +565,7 @@ export default {
     }
   },
   created() {
+    this.popoverRefs = {}
     this.crud.optShow = {
       add: true,
       edit: true,
@@ -838,6 +852,25 @@ export default {
         })
       })
     },
+    setPopoverRef(key, el) {
+      if (!this.popoverRefs) {
+        this.popoverRefs = {}
+      }
+      if (el) {
+        this.popoverRefs[key] = el
+      } else {
+        delete this.popoverRefs[key]
+      }
+    },
+    closePopover(key) {
+      const pop = this.popoverRefs && this.popoverRefs[key]
+      if (!pop) return
+      if (typeof pop.hide === 'function') {
+        pop.hide()
+      } else if (typeof pop.doClose === 'function') {
+        pop.doClose()
+      }
+    },
     handlePublish(row) {
       if (!row || !row.id) {
         return
@@ -845,9 +878,7 @@ export default {
       this.actionRowId = row.id
       publishNotice(row.id).then(() => {
         this.actionRowId = null
-        if (this.$refs['pub-' + row.id]) {
-          this.$refs['pub-' + row.id].doClose()
-        }
+        this.closePopover('pub-' + row.id)
         this.$notify({
           title: '发布成功',
           message: `通知「${row.title}」已发布并实时推送`,
@@ -866,9 +897,7 @@ export default {
       this.actionRowId = row.id
       revokeNotice(row.id).then(() => {
         this.actionRowId = null
-        if (this.$refs['rev-' + row.id]) {
-          this.$refs['rev-' + row.id].doClose()
-        }
+        this.closePopover('rev-' + row.id)
         this.$notify({
           title: '撤回成功',
           message: `通知「${row.title}」已撤回`,
@@ -881,9 +910,7 @@ export default {
       })
     },
     handleRowDelete(row) {
-      if (this.$refs['del-' + row.id]) {
-        this.$refs['del-' + row.id].doClose()
-      }
+      this.closePopover('del-' + row.id)
       this.crud.doDelete(row)
     }
   }
@@ -1021,13 +1048,13 @@ export default {
   width: 100%;
   line-height: normal;
 
-  ::v-deep > div {
+  :deep(> div) {
     border-color: #dcdfe6 !important;
     border-radius: 6px;
     overflow: hidden;
   }
 
-  ::v-deep .w-e-bar {
+  :deep(.w-e-bar) {
     border-bottom-color: #ebeef5 !important;
   }
 }
@@ -1038,30 +1065,30 @@ export default {
   color: #1f2937;
   word-break: break-word;
 
-  ::v-deep p {
+  :deep(p) {
     margin: 0 0 10px;
     &:last-child {
       margin-bottom: 0;
     }
   }
 
-  ::v-deep h1,
-  ::v-deep h2,
-  ::v-deep h3,
-  ::v-deep h4 {
+  :deep(h1),
+  :deep(h2),
+  :deep(h3),
+  :deep(h4) {
     margin: 14px 0 8px;
     font-weight: 600;
     color: #111827;
     line-height: 1.4;
   }
 
-  ::v-deep ul,
-  ::v-deep ol {
+  :deep(ul),
+  :deep(ol) {
     margin: 6px 0 10px;
     padding-left: 22px;
   }
 
-  ::v-deep blockquote {
+  :deep(blockquote) {
     margin: 10px 0;
     padding: 8px 14px;
     border-left: 3px solid var(--theme-color, #1677ff);
@@ -1070,7 +1097,7 @@ export default {
     border-radius: 0 6px 6px 0;
   }
 
-  ::v-deep pre {
+  :deep(pre) {
     margin: 10px 0;
     padding: 12px 14px;
     background: #f8fafc;
@@ -1081,7 +1108,7 @@ export default {
     font-size: 13px;
   }
 
-  ::v-deep code {
+  :deep(code) {
     padding: 2px 5px;
     background: #f1f5f9;
     border-radius: 4px;
@@ -1089,31 +1116,31 @@ export default {
     font-size: 12.5px;
   }
 
-  ::v-deep pre code {
+  :deep(pre code) {
     padding: 0;
     background: transparent;
   }
 
-  ::v-deep table {
+  :deep(table) {
     width: 100%;
     border-collapse: collapse;
     margin: 10px 0;
     font-size: 13px;
   }
 
-  ::v-deep th,
-  ::v-deep td {
+  :deep(th),
+  :deep(td) {
     border: 1px solid #e2e8f0;
     padding: 6px 10px;
     text-align: left;
   }
 
-  ::v-deep th {
+  :deep(th) {
     background: #f8fafc;
     font-weight: 600;
   }
 
-  ::v-deep img {
+  :deep(img) {
     max-width: 100%;
     height: auto;
     border-radius: 6px;
@@ -1121,7 +1148,7 @@ export default {
     margin: 4px 0;
   }
 
-  ::v-deep a {
+  :deep(a) {
     color: var(--theme-color, #1677ff);
     text-decoration: underline;
   }

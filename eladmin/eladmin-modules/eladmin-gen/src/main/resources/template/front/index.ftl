@@ -31,7 +31,7 @@
             :value="item.value" />
         </el-select>
               <#else>
-        <el-input v-model="query.${column.changeColumnName}" clearable :placeholder="'${fieldLabel(column)?js_string?html}'" style="width: 185px;" class="filter-item" @keyup.enter.native="crud.toQuery" />
+        <el-input v-model="query.${column.changeColumnName}" clearable :placeholder="'${fieldLabel(column)?js_string?html}'" style="width: 185px;" class="filter-item" @keyup.enter="crud.toQuery" />
               </#if>
             </#if>
           </#list>
@@ -49,10 +49,10 @@
         <rrOperation :crud="crud" />
       </div>
     </#if>
-      <!--如果想在工具栏加入更多按钮，可以使用插槽方式， slot = 'left' or 'right'-->
+      <!--如果想在工具栏加入更多按钮，可以使用插槽方式， #left 或 #right-->
       <crudOperation :permission="permission" />
       <!--表单组件-->
-      <el-dialog :close-on-click-modal="false" :before-close="crud.cancelCU" :visible.sync="crud.status.cu > 0" :title="crud.status.title" width="520px">
+      <el-dialog :close-on-click-modal="false" :before-close="crud.cancelCU" :model-value="crud.status.cu > 0" :title="crud.status.title" width="520px">
         <el-form ref="form" :model="form"<#if (ruleColumns?size > 0)> :rules="rules"</#if> size="small" label-width="90px">
     <#if columns??>
       <#list columns as column>
@@ -64,7 +64,9 @@
             <el-input v-model="form.${column.changeColumnName}" :rows="3" type="textarea" style="width: 100%;" />
             <#elseif column.formType = 'Radio'>
               <#if (column.dictName)?? && (column.dictName) != "">
-            <el-radio v-model="form.${column.changeColumnName}" v-for="item in dict['${column.dictName?js_string?html}']" :key="item.id" :label="item.value">{{ item.label }}</el-radio>
+            <el-radio-group v-model="form.${column.changeColumnName}">
+              <el-radio v-for="item in dict['${column.dictName?js_string?html}']" :key="item.id" :value="item.value">{{ item.label }}</el-radio>
+            </el-radio-group>
               <#else>
             未设置字典，请手动设置 Radio
               </#if>
@@ -81,17 +83,19 @@
             未设置字典，请手动设置 Select
               </#if>
             <#else>
-            <el-date-picker v-model="form.${column.changeColumnName}" type="datetime" value-format="yyyy-MM-dd HH:mm:ss" style="width: 100%;" />
+            <el-date-picker v-model="form.${column.changeColumnName}" type="datetime" value-format="YYYY-MM-DD HH:mm:ss" style="width: 100%;" />
             </#if>
           </el-form-item>
         </#if>
       </#list>
     </#if>
         </el-form>
-        <div slot="footer" class="dialog-footer">
-          <el-button type="text" @click="crud.cancelCU">取消</el-button>
-          <el-button :loading="crud.status.cu === 2" type="primary" @click="crud.submitCU">确认</el-button>
-        </div>
+        <template #footer>
+          <div class="dialog-footer">
+            <el-button link @click="crud.cancelCU">取消</el-button>
+            <el-button :loading="crud.status.cu === 2" type="primary" @click="crud.submitCU">确认</el-button>
+          </div>
+        </template>
       </el-dialog>
       <!--表格渲染-->
       <el-table ref="table" v-loading="crud.loading" :data="crud.data" size="small" style="width: 100%;" @selection-change="crud.selectionChangeHandler">
@@ -102,7 +106,7 @@
             <#if column.columnShow>
               <#if (column.dictName)?? && (column.dictName) != "">
         <el-table-column :show-overflow-tooltip="true" prop="${column.changeColumnName}" :label="'${fieldLabel(column)?js_string?html}'">
-          <template slot-scope="scope">
+          <template #default="scope">
             <span v-text="dict.label['${column.dictName?js_string?html}'][scope.row.${column.changeColumnName}]" />
           </template>
         </el-table-column>
@@ -113,7 +117,7 @@
           </#list>
         </#if>
         <el-table-column v-if="checkPer(['${changeClassName}:edit','${changeClassName}:del'])" label="操作" width="150px" align="center" fixed="right">
-          <template slot-scope="scope">
+          <template #default="scope">
             <udOperation
               :data="scope.row"
               :permission="permission"

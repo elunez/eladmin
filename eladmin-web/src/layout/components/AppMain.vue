@@ -1,30 +1,36 @@
 <template>
-  <section class="app-main" :class="{ 'has-footer': $store.state.settings.showFooter }">
+  <section class="app-main" :class="{ 'has-footer': settingsStore.showFooter }">
     <div class="app-main-content">
-      <transition name="fade-transform" mode="out-in">
-        <keep-alive :include="cachedViews">
-          <router-view :key="key" />
-        </keep-alive>
-      </transition>
+      <router-view v-slot="{ Component, route }">
+        <transition name="fade-transform" mode="out-in">
+          <keep-alive :include="cachedViews">
+            <component :is="Component" :key="route.path" />
+          </keep-alive>
+        </transition>
+      </router-view>
     </div>
-    <el-backtop target=".app-main-content" :bottom="48" :right="32"><i class="el-icon-caret-top" /></el-backtop>
-    <div v-if="$store.state.settings.showFooter" id="el-main-footer">
-      <span v-html="$store.state.settings.footerTxt" />
-      <span v-if="$store.state.settings.caseNumber"> · </span>
-      <a href="https://beian.miit.gov.cn/#/Integrated/index" target="_blank">{{ $store.state.settings.caseNumber }}</a>
+    <el-backtop target=".app-main-content" :bottom="48" :right="32">
+      <el-icon><CaretTop /></el-icon>
+    </el-backtop>
+    <div v-if="settingsStore.showFooter" id="el-main-footer">
+      <span v-html="settingsStore.footerTxt" />
+      <span v-if="settingsStore.caseNumber"> · </span>
+      <a href="https://beian.miit.gov.cn/#/Integrated/index" target="_blank">{{ settingsStore.caseNumber }}</a>
     </div>
   </section>
 </template>
 
 <script>
+import { useSettingsStore, useTagsViewStore } from '@/store'
+
 export default {
   name: 'AppMain',
   computed: {
-    cachedViews() {
-      return this.$store.state.tagsView.cachedViews
+    settingsStore() {
+      return useSettingsStore()
     },
-    key() {
-      return this.$route.path
+    cachedViews() {
+      return useTagsViewStore().cachedViews
     }
   }
 }
@@ -74,7 +80,6 @@ export default {
 </style>
 
 <style lang="scss">
-// fix css style bug in open el-dialog
 .el-popup-parent--hidden {
   .fixed-header {
     padding-right: 15px;

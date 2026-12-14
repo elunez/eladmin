@@ -27,8 +27,8 @@
         <h1 class="error-title">找不到这个页面</h1>
         <p class="error-desc">当前访问的地址不存在，可能已被移除、调整路径，或链接拼写有误。</p>
         <div class="error-actions">
-          <el-button type="primary" size="small" icon="el-icon-s-home" @click="goHome">返回首页</el-button>
-          <el-button size="small" icon="el-icon-back" @click="goBack">返回上一页</el-button>
+          <el-button type="primary" size="small" icon="HomeFilled" @click="goHome">返回首页</el-button>
+          <el-button size="small" icon="Back" @click="goBack">返回上一页</el-button>
         </div>
       </div>
     </main>
@@ -130,7 +130,7 @@ export default {
   flex-wrap: wrap;
   gap: 10px;
 
-  ::v-deep .el-button + .el-button {
+  :deep(.el-button + .el-button) {
     margin-left: 0;
   }
 }

@@ -1,41 +1,56 @@
-import Vue from 'vue'
-
+import { createApp } from 'vue'
 import Cookies from 'js-cookie'
-
 import 'normalize.css/normalize.css'
 
-import Element from 'element-ui'
+import ElementPlus from 'element-plus'
+import zhCn from 'element-plus/es/locale/lang/zh-cn'
+import 'element-plus/dist/index.css'
+import * as ElementPlusIconsVue from '@element-plus/icons-vue'
 
 // 数据字典
 import dict from './components/Dict'
 
-// 权限指令
+// 权限指令与方法
 import checkPer from '@/utils/permission'
 import permission from './components/Permission'
-import './assets/styles/element-variables.scss'
 
+import './assets/styles/element-variables.scss'
 // global css
 import './assets/styles/index.scss'
 
-import App from './App'
+import App from './App.vue'
 import store from './store'
 import router from './router/routers'
 
-import './assets/icons' // icon
+import setupIcons from './assets/icons'
 import './router/index' // permission control
 
-Vue.use(checkPer)
-Vue.use(permission)
-Vue.use(dict)
-Vue.use(Element, {
-  size: Cookies.get('size') || 'small' // set element-ui default size
+const app = createApp(App)
+
+// 注册 Element Plus 全部图标，方便动态图标与模板直接使用
+for (const [key, component] of Object.entries(ElementPlusIconsVue)) {
+  app.component(key, component)
+}
+
+function normalizeElementSize(rawSize) {
+  if (rawSize === 'large' || rawSize === 'default' || rawSize === 'small') {
+    return rawSize
+  }
+  if (rawSize === 'medium') {
+    return 'default'
+  }
+  return 'small'
+}
+
+app.use(store)
+app.use(router)
+app.use(setupIcons)
+app.use(checkPer)
+app.use(permission)
+app.use(dict)
+app.use(ElementPlus, {
+  locale: zhCn,
+  size: normalizeElementSize(Cookies.get('size') || 'small')
 })
 
-Vue.config.productionTip = false
-
-new Vue({
-  el: '#app',
-  router,
-  store,
-  render: h => h(App)
-})
+app.mount('#app')

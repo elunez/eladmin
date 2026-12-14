@@ -1,45 +1,47 @@
 <template>
   <div class="app-container generator-preview-page">
     <el-card v-loading="loading" class="box-card preview-card" shadow="never">
-      <div slot="header" class="preview-header-bar">
-        <div class="preview-header-title">
-          <i class="el-icon-document-copy title-icon" />
-          <span class="title-text">代码预览</span>
-          <el-tag size="small" effect="plain" class="table-name-tag">{{ tableName }}</el-tag>
-          <span v-if="files.length" class="file-count">共 {{ files.length }} 个文件</span>
+      <template #header>
+        <div class="preview-header-bar">
+          <div class="preview-header-title">
+            <el-icon class="title-icon"><DocumentCopy /></el-icon>
+            <span class="title-text">代码预览</span>
+            <el-tag size="small" effect="plain" class="table-name-tag">{{ tableName }}</el-tag>
+            <span v-if="files.length" class="file-count">共 {{ files.length }} 个文件</span>
+          </div>
+          <div class="preview-header-actions">
+            <el-button
+              :disabled="!currentFile"
+              icon="DocumentCopy"
+              size="small"
+              type="primary"
+              plain
+              @click="copyCurrent($event)"
+            >复制当前代码</el-button>
+            <el-button
+              :loading="downloadLoading"
+              icon="Download"
+              size="small"
+              type="warning"
+              plain
+              @click="toDownload"
+            >打包下载</el-button>
+            <router-link :to="'/sys-tools/generator/config/' + encodeURIComponent(tableName)" class="action-link">
+              <el-button icon="Setting" size="small">编辑配置</el-button>
+            </router-link>
+            <el-button icon="Back" size="small" @click="goBack">返回</el-button>
+          </div>
         </div>
-        <div class="preview-header-actions">
-          <el-button
-            :disabled="!currentFile"
-            icon="el-icon-document-copy"
-            size="small"
-            type="primary"
-            plain
-            @click="copyCurrent($event)"
-          >复制当前代码</el-button>
-          <el-button
-            :loading="downloadLoading"
-            icon="el-icon-download"
-            size="small"
-            type="warning"
-            plain
-            @click="toDownload"
-          >打包下载</el-button>
-          <router-link :to="'/sys-tools/generator/config/' + encodeURIComponent(tableName)" class="action-link">
-            <el-button icon="el-icon-setting" size="small">编辑配置</el-button>
-          </router-link>
-          <el-button icon="el-icon-back" size="small" @click="goBack">返回</el-button>
-        </div>
-      </div>
+      </template>
 
       <el-tabs v-if="files.length" v-model="activeName" type="card" class="preview-tabs">
         <el-tab-pane v-for="item in files" :key="item.name" :lazy="true" :label="item.name" :name="item.name">
           <div class="file-meta-bar">
             <span class="file-path">
-              <i class="el-icon-folder-opened" />
+              <el-icon><FolderOpened /></el-icon>
               <code>{{ item.path }}</code>
             </span>
-            <el-tag size="mini" effect="plain" type="info">{{ (item.language || 'text').toUpperCase() }}</el-tag>
+            <el-tag size="small" effect="plain" type="info">{{ (item.language || 'text').toUpperCase() }}</el-tag>
           </div>
           <Java :value="item.content" :mode="resolveMode(item.language)" :height="height" />
         </el-tab-pane>
@@ -50,7 +52,7 @@
 </template>
 
 <script>
-import Java from '@/components/JavaEdit/index'
+import Java from '@/components/JavaEdit/index.vue'
 import { download, preview } from '@/api/generator/generator'
 import { downloadFile } from '@/utils/index'
 import clip from '@/utils/clipboard'
@@ -97,7 +99,7 @@ export default {
   mounted() {
     window.addEventListener('resize', this.updateHeight)
   },
-  beforeDestroy() {
+  beforeUnmount() {
     window.removeEventListener('resize', this.updateHeight)
   },
   methods: {
@@ -152,7 +154,7 @@ export default {
 
 <style rel="stylesheet/scss" lang="scss" scoped>
 .preview-card {
-  ::v-deep .el-card__body {
+  :deep(.el-card__body) {
     padding-top: 12px;
   }
 }
@@ -198,7 +200,7 @@ export default {
   flex-wrap: wrap;
   gap: 8px;
 
-  ::v-deep .el-button {
+  :deep(.el-button) {
     margin-left: 0;
   }
 
@@ -208,7 +210,7 @@ export default {
 }
 
 .preview-tabs {
-  ::v-deep .el-tabs__header {
+  :deep(.el-tabs__header) {
     margin-bottom: 10px;
   }
 }

@@ -12,12 +12,12 @@
       <el-table-column prop="name" label="名称" />
       <el-table-column :show-overflow-tooltip="true" prop="jobCode" min-width="115" label="岗位编码" />
       <el-table-column prop="jobSort" label="排序">
-        <template slot-scope="scope">
+        <template #default="scope">
           {{ scope.row.jobSort }}
         </template>
       </el-table-column>
       <el-table-column prop="status" label="状态" align="center">
-        <template slot-scope="scope">
+        <template #default="scope">
           <el-switch
             v-model="scope.row.enabled"
             :disabled="!checkPer(['job:edit'])"
@@ -35,7 +35,7 @@
         align="center"
         fixed="right"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <udOperation
             :data="scope.row"
             :permission="permission"
@@ -89,9 +89,7 @@ export default {
         cancelButtonText: '取消',
         type: 'warning'
       }).then(() => {
-        // eslint-disable-next-line no-undef
         crudJob.edit(data).then(() => {
-          // eslint-disable-next-line no-undef
           this.crud.notify(this.dict.label.job_status[val] + '成功', 'success')
         }).catch(() => {
           data.enabled = !data.enabled
@@ -104,8 +102,8 @@ export default {
 }
 </script>
 
-<style rel="stylesheet/scss" lang="scss" scoped>
- ::v-deep .el-input-number .el-input__inner {
+<style lang="scss" scoped>
+ :deep(.el-input-number .el-input__inner) {
     text-align: left;
   }
 </style>

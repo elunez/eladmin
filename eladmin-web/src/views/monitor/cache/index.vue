@@ -37,7 +37,7 @@
           <span class="update-time tabular">更新于 {{ data.time || '--:--:--' }}</span>
           <el-select
             v-model="pollInterval"
-            size="mini"
+            size="small"
             class="interval-select"
             @change="handleIntervalChange"
           >
@@ -48,19 +48,19 @@
           </el-select>
           <el-button
             v-if="pollInterval > 0"
-            size="mini"
+            size="small"
             plain
-            :icon="paused ? 'el-icon-video-play' : 'el-icon-video-pause'"
+            :icon="paused ? 'VideoPlay' : 'VideoPause'"
             @click="togglePause"
           >
             {{ paused ? '继续' : '暂停' }}
           </el-button>
           <el-button
-            size="mini"
+            size="small"
             type="primary"
             plain
             :loading="refreshing"
-            icon="el-icon-refresh"
+            icon="Refresh"
             @click="handleManualRefresh"
           >
             刷新
@@ -194,7 +194,7 @@
                 {{ formatCount(statsInfo.instantaneousOpsPerSec) }} ops/s
               </span>
             </div>
-            <v-chart class="monitor-chart" :options="qpsChartOptions" autoresize />
+            <base-chart class="monitor-chart" :option="qpsChartOptions" height="245px" />
           </div>
         </el-col>
 
@@ -209,7 +209,7 @@
                 {{ memoryInfo.used || '-' }}
               </span>
             </div>
-            <v-chart class="monitor-chart" :options="memoryChartOptions" autoresize />
+            <base-chart class="monitor-chart" :option="memoryChartOptions" height="245px" />
           </div>
         </el-col>
       </el-row>
@@ -224,11 +224,11 @@
                 <span class="panel-desc">Top {{ commandStats.length }} 调用次数与均耗</span>
               </div>
             </div>
-            <v-chart
+            <base-chart
               v-if="commandStats.length > 0"
               class="command-chart"
-              :options="commandChartOptions"
-              autoresize
+              :option="commandChartOptions"
+              height="245px"
             />
             <div v-else class="empty-hint">暂无命令统计数据</div>
           </div>
@@ -244,27 +244,27 @@
             </div>
             <el-table :data="keyspaces" size="small" class="ks-table" empty-text="当前 Redis 无键值数据">
               <el-table-column prop="db" label="逻辑库" width="84">
-                <template slot-scope="scope">
+                <template #default="scope">
                   <span class="mono">{{ scope.row.db }}</span>
                 </template>
               </el-table-column>
               <el-table-column label="Key 总数" min-width="96">
-                <template slot-scope="scope">
+                <template #default="scope">
                   <span class="tabular">{{ formatCount(scope.row.keys) }}</span>
                 </template>
               </el-table-column>
               <el-table-column label="带过期键" min-width="96">
-                <template slot-scope="scope">
+                <template #default="scope">
                   <span class="tabular">{{ formatCount(scope.row.expires) }}</span>
                 </template>
               </el-table-column>
               <el-table-column label="过期占比" width="90">
-                <template slot-scope="scope">
+                <template #default="scope">
                   <span class="tabular">{{ calcExpireRatio(scope.row) }}</span>
                 </template>
               </el-table-column>
               <el-table-column label="平均 TTL" min-width="110">
-                <template slot-scope="scope">
+                <template #default="scope">
                   <span class="tabular nowrap">{{ formatTtl(scope.row.avgTtlMs) }}</span>
                 </template>
               </el-table-column>
@@ -276,10 +276,10 @@
 
     <!-- 首次采集失败兜底 -->
     <div v-else-if="loadError" class="monitor-panel error-state">
-      <i class="el-icon-warning-outline error-icon" />
+      <el-icon class="error-icon"><Warning /></el-icon>
       <div class="error-title">缓存监控数据采集失败</div>
       <div class="error-desc">{{ loadError }}</div>
-      <el-button size="small" type="primary" plain icon="el-icon-refresh" @click="handleManualRefresh">
+      <el-button size="small" type="primary" plain icon="Refresh" @click="handleManualRefresh">
         重新采集
       </el-button>
     </div>
@@ -287,11 +287,8 @@
 </template>
 
 <script>
-import ECharts from 'vue-echarts'
-import 'echarts/lib/chart/line'
-import 'echarts/lib/chart/bar'
-import 'echarts/lib/component/tooltip'
-import 'echarts/lib/component/grid'
+import BaseChart from '@/components/Echarts/BaseChart.vue'
+import { useSettingsStore } from '@/store/modules/settings'
 import { initData } from '@/api/data'
 
 const MAX_POINTS = 30
@@ -312,7 +309,7 @@ function hexToRgba(hex, alpha) {
 export default {
   name: 'CacheMonitor',
   components: {
-    'v-chart': ECharts
+    BaseChart
   },
   data() {
     return {
@@ -334,7 +331,7 @@ export default {
   },
   computed: {
     storeTheme() {
-      return this.$store.state.settings.theme
+      return useSettingsStore().theme
     },
     serverInfo() {
       return this.data.server || {}
@@ -487,7 +484,7 @@ export default {
     this.isActive = false
     this.clearPollTimer()
   },
-  beforeDestroy() {
+  beforeUnmount() {
     this.isActive = false
     this.clearPollTimer()
     document.removeEventListener('visibilitychange', this.handleVisibilityChange)
@@ -676,7 +673,7 @@ export default {
 }
 </script>
 
-<style rel="stylesheet/scss" lang="scss" scoped>
+<style lang="scss" scoped>
 .monitor-page {
   min-height: 460px;
 }
@@ -815,7 +812,7 @@ export default {
 .section-row {
   margin-bottom: -14px;
 
-  ::v-deep .el-col {
+  :deep(.el-col) {
     margin-bottom: 14px;
   }
 }

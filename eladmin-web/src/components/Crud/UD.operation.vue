@@ -6,44 +6,47 @@
       v-permission="permission.edit"
       :loading="crud.status.cu === 2"
       :disabled="disabledEdit"
-      size="mini"
-      type="text"
-      icon="el-icon-edit"
+      size="small"
+      link
+      type="primary"
+      icon="Edit"
       @click.stop="toEdit"
     >修改</el-button>
     <el-popover
       v-if="permission.del"
       ref="popover"
-      v-model="pop"
       v-permission="permission.del"
+      :visible="pop"
       placement="top"
-      trigger="manual"
+      :width="224"
       popper-class="confirm-popover"
       @show="onPopoverShow"
       @hide="onPopoverHide"
     >
       <div class="confirm-popover-body">
-        <i class="el-icon-warning confirm-popover-icon" />
+        <el-icon class="confirm-popover-icon"><WarningFilled /></el-icon>
         <span class="confirm-popover-msg">{{ msg }}</span>
       </div>
       <div class="confirm-popover-actions">
-        <el-button size="mini" @click="doCancel">取消</el-button>
+        <el-button size="small" @click="doCancel">取消</el-button>
         <el-button
           :loading="(crud.dataStatus[crud.getDataId(data)] || {}).delete === 2"
           type="primary"
-          size="mini"
+          size="small"
           @click="crud.doDelete(data)"
         >确定</el-button>
       </div>
-      <el-button
-        slot="reference"
-        :disabled="disabledDle"
-        type="text"
-        size="mini"
-        icon="el-icon-delete"
-        class="ud-btn-delete"
-        @click.stop="toDelete"
-      >删除</el-button>
+      <template #reference>
+        <el-button
+          :disabled="disabledDle"
+          link
+          type="danger"
+          size="small"
+          icon="Delete"
+          class="ud-btn-delete"
+          @click.stop="toDelete"
+        >删除</el-button>
+      </template>
     </el-popover>
   </div>
 </template>
@@ -86,7 +89,7 @@ export default {
       clickBindTimer: null
     }
   },
-  beforeDestroy() {
+  beforeUnmount() {
     this.clearClickListener()
     if (activePopoverInstance === this) {
       activePopoverInstance = null
@@ -105,6 +108,7 @@ export default {
       this.crud.cancelDelete(this.data)
     },
     toDelete() {
+      if (this.disabledDle) return
       if (activePopoverInstance && activePopoverInstance !== this) {
         activePopoverInstance.pop = false
       }
@@ -116,7 +120,6 @@ export default {
         this.pop = false
       }
     },
-    /** 弹层打开后延迟注册全局点击关闭监听，避免当前点击事件立即关闭弹层 */
     onPopoverShow() {
       this.clearClickListener()
       this.clickBindTimer = setTimeout(() => {
@@ -138,7 +141,8 @@ export default {
       document.removeEventListener('click', this.handleDocumentClick)
     },
     handleDocumentClick(event) {
-      const popper = this.$refs.popover && this.$refs.popover.popperElm
+      const popperRef = this.$refs.popover && this.$refs.popover.popperRef
+      const popper = popperRef && popperRef.contentRef
       if ((popper && popper.contains(event.target)) || (this.$el && this.$el.contains(event.target))) {
         return
       }
@@ -156,7 +160,7 @@ export default {
   gap: 6px;
   white-space: nowrap;
 
-  .el-button--text {
+  :deep(.el-button.is-link) {
     font-size: 13px;
     padding: 2px 3px;
     margin-left: 0;
@@ -170,8 +174,10 @@ export default {
       color: #dc2626;
     }
 
-    &.is-disabled {
-      color: #fca5a5;
+    &.is-disabled,
+    &.is-disabled:hover,
+    &.is-disabled:focus {
+      color: #c0c4cc !important;
     }
   }
 }

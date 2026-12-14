@@ -1,5 +1,5 @@
 <template>
-  <el-tabs v-model="activeName" style="padding-left: 8px;">
+  <el-tabs v-model="activeName" style="padding: 8px 20px 16px;">
     <el-tab-pane label="参数配置" name="first">
       <Config />
     </el-tab-pane>
@@ -15,7 +15,7 @@
           show-icon
           class="guide-alert"
         >
-          <template slot="default">
+          <template #default>
             <span class="guide-alert-text">
               后端进程须配置 16 字节 Base64 密钥
               <code class="guide-code">ALIPAY_CREDENTIAL_KEY</code>
@@ -28,12 +28,12 @@
           <div class="guide-title">网关地址与环境说明</div>
           <el-table :data="gatewayRows" size="small" border class="guide-table">
             <el-table-column label="环境" width="150">
-              <template slot-scope="{ row }">
-                <el-tag :type="row.tagType" size="mini">{{ row.label }}</el-tag>
+              <template #default="{ row }">
+                <el-tag :type="row.tagType" size="small">{{ row.label }}</el-tag>
               </template>
             </el-table-column>
             <el-table-column label="网关地址" min-width="310">
-              <template slot-scope="{ row }">
+              <template #default="{ row }">
                 <code class="guide-code">{{ row.gateway }}</code>
               </template>
             </el-table-column>
@@ -104,7 +104,7 @@ export default {
         },
         {
           label: '正式环境',
-          tagType: '',
+          tagType: 'primary',
           gateway: 'https://openapi.alipay.com/gateway.do',
           remark: '仅用于已完成签约上线的正式生产应用'
         }

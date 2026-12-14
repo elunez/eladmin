@@ -1,5 +1,5 @@
 <template>
-  <el-tabs v-model="activeName" style="padding-left: 8px;">
+  <el-tabs v-model="activeName" style="padding: 8px 20px 16px;">
     <el-tab-pane label="邮箱配置" name="first">
       <Config />
     </el-tab-pane>
@@ -15,7 +15,7 @@
           show-icon
           class="guide-alert"
         >
-          <template slot="default">
+          <template #default>
             <span class="guide-alert-text">
               后端进程环境变量须注入 16 字节 Base64 密钥
               <code class="guide-code">SMTP_CREDENTIAL_KEY</code>
@@ -28,12 +28,12 @@
           <div class="guide-title">常见加密方式与端口速查</div>
           <el-table :data="protocolRows" size="small" border class="guide-table">
             <el-table-column label="加密方式" width="130">
-              <template slot-scope="{ row }">
-                <el-tag :type="row.tagType" size="mini">{{ row.label }}</el-tag>
+              <template #default="{ row }">
+                <el-tag :type="row.tagType" size="small">{{ row.label }}</el-tag>
               </template>
             </el-table-column>
             <el-table-column label="常用端口" width="100" align="center">
-              <template slot-scope="{ row }">
+              <template #default="{ row }">
                 <code class="guide-code">{{ row.port }}</code>
               </template>
             </el-table-column>
@@ -100,7 +100,7 @@ export default {
         },
         {
           label: 'STARTTLS',
-          tagType: '',
+          tagType: 'primary',
           port: '587',
           providers: 'Gmail、Outlook / Microsoft 365、SendGrid、AWS SES',
           remark: '明文握手后强制升级 TLS 1.2 / 1.3'

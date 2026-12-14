@@ -1,5 +1,5 @@
 <template>
-  <el-tabs v-model="activeName" style="padding-left: 8px;" @tab-click="tabClick">
+  <el-tabs v-model="activeName" style="padding: 8px 20px 16px;" @tab-click="tabClick">
     <el-tab-pane label="本地存储" name="first">
       <Local ref="local" />
     </el-tab-pane>
@@ -21,11 +21,12 @@ export default {
     }
   },
   methods: {
-    tabClick(name) {
-      if (this.activeName === 'first') {
-        this.$refs.local.crud.toQuery()
+    tabClick(tab) {
+      const name = (tab && (tab.paneName || tab.name)) || this.activeName
+      if (name === 'first') {
+        this.$refs.local && this.$refs.local.crud.toQuery()
       } else {
-        this.$refs.s3.crud.toQuery()
+        this.$refs.s3 && this.$refs.s3.crud.toQuery()
       }
     }
   }
@@ -34,7 +35,7 @@ export default {
 
 <style scoped>
 /* 表格已有底边线，隐藏右侧固定列单独绘制的底边线。 */
-.el-tabs ::v-deep .el-table__fixed-right::before {
+.el-tabs :deep(.el-table__fixed-right::before) {
   display: none;
 }
 </style>
