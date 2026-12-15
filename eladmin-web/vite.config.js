@@ -19,10 +19,16 @@ function resolve(dir) {
 function svgSpritePlugin(iconsDir) {
   const virtualModuleId = 'virtual:svg-icons-register'
   const resolvedVirtualModuleId = '\0' + virtualModuleId
+  const namesModuleId = 'virtual:svg-icons-names'
+  const resolvedNamesModuleId = '\0' + namesModuleId
+
+  function listIconFiles() {
+    if (!fs.existsSync(iconsDir)) return []
+    return fs.readdirSync(iconsDir).filter(f => f.endsWith('.svg')).sort()
+  }
 
   function buildSymbols() {
-    if (!fs.existsSync(iconsDir)) return ''
-    const files = fs.readdirSync(iconsDir).filter(f => f.endsWith('.svg')).sort()
+    const files = listIconFiles()
     return files.map(file => {
       const name = path.basename(file, '.svg')
       const raw = fs.readFileSync(path.join(iconsDir, file), 'utf-8')
@@ -41,8 +47,10 @@ function svgSpritePlugin(iconsDir) {
       const body = raw
         .replace(/<\?xml[^>]*\?>/gi, '')
         .replace(/<!DOCTYPE[^>]*>/gi, '')
+        .replace(/<!--[\s\S]*?-->/g, '')
         .replace(/<svg[^>]*>/i, '')
         .replace(/<\/svg>/i, '')
+        .replace(/>\s+</g, '><')
         .trim()
       return `<symbol id="icon-${name}" viewBox="${viewBoxValue}">${body}</symbol>`
     }).join('')
@@ -52,8 +60,13 @@ function svgSpritePlugin(iconsDir) {
     name: 'eladmin-svg-sprite',
     resolveId(id) {
       if (id === virtualModuleId) return resolvedVirtualModuleId
+      if (id === namesModuleId) return resolvedNamesModuleId
     },
     load(id) {
+      if (id === resolvedNamesModuleId) {
+        const names = listIconFiles().map(file => path.basename(file, '.svg'))
+        return `export default ${JSON.stringify(names)};`
+      }
       if (id !== resolvedVirtualModuleId) return
       const symbols = buildSymbols()
       return `
@@ -79,9 +92,15 @@ function svgSpritePlugin(iconsDir) {
       server.watcher.add(iconsDir)
       server.watcher.on('all', (event, filePath) => {
         if (filePath.startsWith(iconsDir) && filePath.endsWith('.svg')) {
-          const mod = server.moduleGraph.getModuleById(resolvedVirtualModuleId)
-          if (mod) {
-            server.moduleGraph.invalidateModule(mod)
+          let invalidated = false
+          ;[resolvedVirtualModuleId, resolvedNamesModuleId].forEach(modId => {
+            const mod = server.moduleGraph.getModuleById(modId)
+            if (mod) {
+              server.moduleGraph.invalidateModule(mod)
+              invalidated = true
+            }
+          })
+          if (invalidated) {
             server.ws.send({ type: 'full-reload' })
           }
         }
@@ -156,11 +175,30 @@ export default defineConfig(({ mode, command }) => {
       chunkSizeWarningLimit: 1500,
       rollupOptions: {
         output: {
-          manualChunks: {
-            'chunk-vue': ['vue', 'vue-router', 'pinia'],
-            'chunk-element-plus': ['element-plus', '@element-plus/icons-vue'],
-            'chunk-echarts': ['echarts'],
-            'chunk-editor': ['@wangeditor-next/editor', '@wangeditor-next/editor-for-vue', 'md-editor-v3', 'codemirror']
+          manualChunks(id) {
+            const normalized = id.replace(/\\/g, '/')
+            if (normalized.includes('vite/preload-helper') || normalized.includes('commonjsHelpers')) {
+              return 'chunk-vue'
+            }
+            if (!normalized.includes('/node_modules/')) return
+            if (normalized.includes('/node_modules/@wangeditor-next/')) {
+              return 'chunk-wangeditor'
+            }
+            if (normalized.includes('/node_modules/md-editor-v3/') || normalized.includes('/node_modules/@vavt/')) {
+              return 'chunk-md-editor'
+            }
+            if (normalized.includes('/node_modules/codemirror/')) {
+              return 'chunk-codemirror'
+            }
+            if (normalized.includes('/node_modules/echarts/') || normalized.includes('/node_modules/zrender/')) {
+              return 'chunk-echarts'
+            }
+            if (normalized.includes('/node_modules/element-plus/') || normalized.includes('/node_modules/@element-plus/')) {
+              return 'chunk-element-plus'
+            }
+            if (normalized.includes('/node_modules/vue/') || normalized.includes('/node_modules/@vue/') || normalized.includes('/node_modules/vue-router/') || normalized.includes('/node_modules/pinia/')) {
+              return 'chunk-vue'
+            }
           }
         }
       }
