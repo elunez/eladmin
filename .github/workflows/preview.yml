@@ -104,6 +104,9 @@ jobs:
     if: needs.build.outputs.deploy_ready == 'true'
     runs-on: ubuntu-latest
     steps:
+      # deploy/preview-deploy.sh 从工作区取，缺这一步 scp 会找不到文件
+      - uses: actions/checkout@v4
+
       - uses: actions/download-artifact@v4
         with:
           name: preview-bundle
@@ -132,6 +135,9 @@ jobs:
           H="${{ secrets.PREVIEW_SSH_HOST }}"
           SSH="ssh -i ~/.ssh/id_preview -o StrictHostKeyChecking=yes -o BatchMode=yes"
           SCP="scp -i ~/.ssh/id_preview -o StrictHostKeyChecking=yes"
+          # 远端目录不存在时 scp 会失败，先建
+          $SSH "$H" 'mkdir -p /data/eladmin-pre/incoming'
+          test -f deploy/preview-deploy.sh || { echo "::error::仓库里缺 deploy/preview-deploy.sh"; exit 1; }
           $SCP -r bundle/* "$H":/data/eladmin-pre/incoming/
           $SCP deploy/preview-deploy.sh "$H":/data/eladmin-pre/preview-deploy.sh
           $SSH "$H" 'bash /data/eladmin-pre/preview-deploy.sh'

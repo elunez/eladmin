@@ -1,48 +1,74 @@
-# ⚠ 模板，不可直接 up。
-# 三处必须拿 /data/eladmin/docker-compose.yml 的实际值对齐后才能用（P10 要求从正式栈复制改参）：
-#   1) backend/web 的 image 名称与版本
-#   2) jar、web dist 的挂载路径写法（bind mount 具体路径）
-#   3) web 容器内 nginx 的 upstream —— 预览前端必须指向预览后端，否则 18089 点进去打的是 18088 的接口
-# MySQL / Redis 复用正式栈的容器（P2 一套、省内存），只换 database 名和 redis db 号。
+# 预览栈 —— 基于 2026-12-15 VPS 实测输出定稿
+#
+# ⚠ 关键约束：预览容器挂进正式栈的 eladmin_default 网络，因此本文件的 service key
+#   必须与正式栈（mysql / redis / backend / web）全部错开，一律加 pre- 前缀。
+#   Docker 内嵌 DNS 按 service key 在网络内注册别名，重名会导致正式与预览互相轮询——
+#   表现是正式环境随机掉登录、接口时对时错，几乎无法定位。
+#   唯一要复用的名字是 mysql（就是要连正式那台 MySQL 服务器，只是换 database）。
+#
+# 已定：CONFIG-MODE=config。预览的 ./config/ 由 preview-deploy.sh 从正式栈自动生成，
+#   不要手改 —— 手改会在下次部署被覆盖，且改动不会回流仓库。
 
 name: eladmin-pre
 
 services:
-  backend:
-    # image: <与正式栈完全一致>
+  pre-redis:
+    image: redis:7-alpine                  # 与正式栈同版本
+    container_name: eladmin-pre-redis
+    restart: unless-stopped
+    command: redis-server --requirepass ${PREVIEW_REDIS_PASS} --maxmemory 64mb --maxmemory-policy allkeys-lru
+    volumes:
+      - ./redis-data:/data
+    mem_limit: 128m
+    networks:
+      - eladmin_net
+
+  pre-backend:
+    image: maven:3.9-eclipse-temurin-8     # 正式栈就是这个镜像跑 java，保持一致（P10）
     container_name: eladmin-pre-backend
     restart: unless-stopped
-    environment:
-      # Spring Boot 2.7.18 relaxed binding，键名对应 spring.datasource.* / spring.redis.*
-      SPRING_DATASOURCE_URL: "jdbc:mysql://mysql:3306/eladmin_pre?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true"
-      SPRING_DATASOURCE_USERNAME: "${MYSQL_USER}"
-      SPRING_DATASOURCE_PASSWORD: "${MYSQL_PASSWORD}"
-      SPRING_REDIS_HOST: redis
-      SPRING_REDIS_DATABASE: "${PREVIEW_REDIS_DB}"
-      JAVA_OPTS: "-Xms512m -Xmx1024m"
-    volumes:
-      - ./jar:/data/eladmin/jar:ro        # 路径需与正式栈一致
-      # 日志/上传目录不要和正式栈共用同一个 bind 路径
-    ports:
-      - "127.0.0.1:18099:8000"            # 仅本机可见，便于 curl 后端排错
     depends_on:
-      - mysql
-      - redis
+      - pre-redis
+    environment:
+      TZ: Asia/Shanghai
+      REDIS_HOST: pre-redis                # 预览自己的 redis
+      REDIS_PORT: "6379"
+      REDIS_PWD: ${PREVIEW_REDIS_PASS}
+      JAVA_OPTS: -Xms256m -Xmx512m
+      # 数据源不走环境变量：正式 config 里 URL 挂在 spring.datasource.druid.url 下，
+      # SPRING_DATASOURCE_URL 宽松绑定只能落到 spring.datasource.url，够不到 druid 层，
+      # 设了会静默无效 → 连到正式库。库名一律由 ./config/application-dev.yml 副本决定。
+      # DB_PASS 仅在正式 yml 里 password 写成 ${DB_PASS} 占位时被用到；是字面量则无害。
+      DB_PASS: ${DB_PASS}
+    volumes:
+      - ./jar:/app/jar:ro
+      - ./config:/app/config:ro
+    command: >
+      sh -c "java $JAVA_OPTS -Duser.timezone=Asia/Shanghai
+      -jar /app/jar/eladmin-server.jar
+      --spring.config.additional-location=file:/app/config/"
+    ports:
+      - "127.0.0.1:18099:8000"             # 仅本机，便于 curl 后端排错
+    mem_limit: 1g
     networks:
-      - default
+      - eladmin_net
 
-  web:
-    # image: <与正式栈一致，通常是 nginx>
+  pre-web:
+    image: nginx:alpine
     container_name: eladmin-pre-web
     restart: unless-stopped
-    volumes:
-      - ./web/dist:/usr/share/nginx/html:ro   # 目标路径需与正式栈一致
-      - ./nginx-preview.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - pre-backend
     ports:
       - "18089:80"
+    volumes:
+      - ./web:/usr/share/nginx/html:ro     # 实测：产物直接铺在 web/ 下，无 dist 子目录
+      - ./config/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    mem_limit: 128m
+    networks:
+      - eladmin_net
 
 networks:
-  default:
-    # 加入正式栈已有的网络，才能按服务名访问 mysql / redis
-    name: ${EXISTING_NETWORK_NAME}
+  eladmin_net:
+    name: eladmin_default                  # 实测网络名，external
     external: true
