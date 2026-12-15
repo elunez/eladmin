@@ -51,7 +51,7 @@ public class UserQueryCriteria implements Serializable {
     private Set<Long> deptIds = new HashSet<>();
 
     @ApiModelProperty(value = "模糊查询")
-    @Query(blurry = "email,username,nickName")
+    @Query(blurry = "email,username,nickName,phone")
     private String blurry;
 
     @Query

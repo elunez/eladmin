@@ -69,7 +69,7 @@
                 v-model="query.blurry"
                 clearable
                 size="small"
-                placeholder="输入名称或邮箱搜索"
+                placeholder="输入名称、邮箱或手机号搜索"
                 style="width: 200px;"
                 class="filter-item"
                 @keyup.enter.native="crud.toQuery"
