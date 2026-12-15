@@ -13,7 +13,7 @@ ELADMIN 是一个前后端分离的后台管理系统，使用 Spring Boot 2.7.1
 
 在线演示账号为 `admin`，密码为 `123456`。
 
-> **分支说明**：当前 `develop` 分支为 **Vue 3（Vite + Element Plus + Pinia）测试版（`3.2-beta`）**，欢迎体验与反馈；生产环境稳定 Vue 2 版本请使用默认 [`master` 分支](https://github.com/elunez/eladmin/tree/master)。
+> **分支说明**：默认分支 `master` 为 **JDK 8 + Vue 3（Vite + Element Plus + Pinia）**；旧版 **JDK 8 + Vue 2** 代码已冻结归档至 [`jdk8-vue2` 分支](https://github.com/elunez/eladmin/tree/jdk8-vue2)（停止新功能迭代，仅保留历史查阅与必要安全修复）。
 
 ## 快速开始
 
