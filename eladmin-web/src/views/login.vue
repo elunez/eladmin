@@ -389,7 +389,7 @@ export default {
       const point = Cookies.get('point') !== undefined
       if (point) {
         this.$notify({
-          title: '提示',
+          title: '',
           message: '当前登录状态已过期，请重新登录！',
           type: 'warning',
           duration: 5000

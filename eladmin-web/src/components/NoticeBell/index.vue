@@ -414,7 +414,7 @@ export default {
         this.markAllLoading = false
         this.unreadCount = 0
         this.$notify({
-          title: '操作成功',
+          title: '',
           message: '已将全部消息标记为已读',
           type: 'success',
           duration: 2000
