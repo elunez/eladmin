@@ -17,6 +17,7 @@ package vip.eladmin.system.controller;
 
 import vip.eladmin.system.model.entity.User;
 import vip.eladmin.common.api.ConfigApi;
+import vip.eladmin.common.exception.BadRequestException;
 import vip.eladmin.system.service.AuthorizationService;
 import vip.eladmin.system.service.DataScopePermissions;
 import vip.eladmin.system.service.UserService;
@@ -117,5 +118,16 @@ class UserControllerDataScopeTest {
 
         assertEquals(HttpStatus.NO_CONTENT, response.getStatusCode());
         verify(userService).assignRoles(5L, body.getRoleIds());
+    }
+
+    @Test
+    void createUserRejectsNonNullId() {
+        User payload = new User();
+        payload.setId(1L);
+        payload.setUsername("pwned_admin");
+
+        BadRequestException ex = assertThrows(BadRequestException.class, () -> controller.createUser(payload));
+        assertTrue(ex.getMessage().contains("不能包含 ID"));
+        verifyNoInteractions(userService, configApi, passwordEncoder);
     }
 }
