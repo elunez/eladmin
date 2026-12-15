@@ -66,6 +66,8 @@ import java.util.*;
 @RequiredArgsConstructor
 public class UserController {
 
+    private static final String ENTITY_NAME = "用户";
+
     private final PasswordEncoder passwordEncoder;
     private final UserService userService;
     private final AuthorizationService authorizationService;
@@ -136,6 +138,9 @@ public class UserController {
     @PostMapping
     @PreAuthorize("@el.check('user:add')")
     public ResponseEntity<Object> createUser(@Validated @RequestBody User resources) {
+        if (resources.getId() != null) {
+            throw new BadRequestException("新增" + ENTITY_NAME + "不能包含 ID");
+        }
         // 使用系统参数配置的默认初始密码
         String initPassword = configApi.getValue(SysConfigKeys.USER_INIT_PASSWORD, "123456");
         resources.setPassword(passwordEncoder.encode(initPassword));

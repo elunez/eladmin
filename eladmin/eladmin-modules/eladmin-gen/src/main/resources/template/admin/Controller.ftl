@@ -16,6 +16,9 @@
 package ${package}.controller;
 
 import vip.eladmin.common.annotation.Log;
+<#if auto>
+import vip.eladmin.common.exception.BadRequestException;
+</#if>
 import ${package}.model.entity.${className};
 import ${package}.service.${className}Service;
 import ${package}.model.query.${className}QueryCriteria;
@@ -64,6 +67,11 @@ public class ${className}Controller {
     @ApiOperation("新增${apiAlias?j_string}")
     @PreAuthorize("@el.check('${changeClassName}:add')")
     public ResponseEntity<Object> create${className}(@Validated @RequestBody ${className} resources){
+<#if auto>
+        if (resources.get${pkCapitalColName}() != null) {
+            throw new BadRequestException("新增${apiAlias?j_string}不能包含 ID");
+        }
+</#if>
         ${changeClassName}Service.create(resources);
         return new ResponseEntity<>(HttpStatus.CREATED);
     }
