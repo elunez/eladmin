@@ -1,0 +1,144 @@
+name: preview
+
+# P1: 只有 preview/** 分支触发部署
+# P3: push 即部署，不等 PR
+on:
+  push:
+    branches:
+      - 'preview/**'
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: '手动重跑原因'
+        required: false
+        default: 'manual'
+
+# P2: 固定一套预览环境，后到的排队而不是并发覆盖
+concurrency:
+  group: eladmin-preview
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      deploy_ready: ${{ steps.cfg.outputs.ready }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # 依据 eladmin/pom.xml: <java.version>1.8</java.version>
+      # Spring Boot parent 2.7.18 —— 不要升到 17/21
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-m2-${{ hashFiles('eladmin/**/pom.xml') }}
+          restore-keys: ${{ runner.os }}-m2-
+
+      - name: Build backend
+        # skipTests 根 POM 已默认 true，这里显式写出不依赖默认值
+        run: mvn -f eladmin/pom.xml -B -ntp clean package -DskipTests
+
+      - name: Stage jar
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          jar="$(ls -1t eladmin/eladmin-server/target/*.jar 2>/dev/null | grep -v '\.original$' | head -n1 || true)"
+          if [ -z "$jar" ]; then
+            echo "::error::eladmin-server/target 下找不到可执行 jar，检查产物名"
+            ls -la eladmin/eladmin-server/target/ || true
+            exit 1
+          fi
+          echo "JAR: $jar"
+          cp "$jar" out/
+          echo "$jar" | xargs basename > out/jar.name
+
+      # 依据 eladmin-web/package.json: engines.node >= 22
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install web deps
+        working-directory: eladmin-web
+        run: |
+          set -euo pipefail
+          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+
+      # 依据 package.json scripts: build:prod = vue-cli-service build
+      - name: Build web
+        working-directory: eladmin-web
+        run: npm run build:prod
+
+      - name: Stage web dist
+        run: |
+          set -euo pipefail
+          test -d eladmin-web/dist || { echo "::error::eladmin-web/dist 未生成"; exit 1; }
+          tar -czf out/dist.tgz -C eladmin-web dist
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: preview-bundle
+          path: out/
+          retention-days: 7
+
+      - name: Detect deploy config
+        id: cfg
+        env:
+          KEY: ${{ secrets.PREVIEW_SSH_KEY }}
+          HOST: ${{ secrets.PREVIEW_SSH_HOST }}
+        run: |
+          if [ -n "$KEY" ] && [ -n "$HOST" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::未配置 PREVIEW_SSH_KEY / PREVIEW_SSH_HOST，本次只构建不部署"
+          fi
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.deploy_ready == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: preview-bundle
+          path: bundle
+
+      - name: Setup ssh
+        env:
+          KEY: ${{ secrets.PREVIEW_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.PREVIEW_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/id_preview
+          chmod 600 ~/.ssh/id_preview
+          if [ -n "$KNOWN_HOSTS" ]; then
+            printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            # 首次部署没有指纹时，用 TOFU 拉一次并打印出来，回填到 Secret
+            ssh-keyscan -t ed25519,rsa "${{ secrets.PREVIEW_SSH_HOST }}" >> ~/.ssh/known_hosts
+          fi
+
+      # P4: 任一步非零退出 → job 红 → 不产出预览地址 → 主脑视为未就绪
+      - name: Push bundle and deploy
+        run: |
+          set -euo pipefail
+          H="${{ secrets.PREVIEW_SSH_HOST }}"
+          SSH="ssh -i ~/.ssh/id_preview -o StrictHostKeyChecking=yes -o BatchMode=yes"
+          SCP="scp -i ~/.ssh/id_preview -o StrictHostKeyChecking=yes"
+          $SCP -r bundle/* "$H":/data/eladmin-pre/incoming/
+          $SCP deploy/preview-deploy.sh "$H":/data/eladmin-pre/preview-deploy.sh
+          $SSH "$H" 'bash /data/eladmin-pre/preview-deploy.sh'
+
+      - name: Emit preview URL
+        run: |
+          echo "## 预览地址" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "http://${{ secrets.PREVIEW_PUBLIC_HOST }}:18089" >> "$GITHUB_STEP_SUMMARY"
+          echo "commit: ${{ github.sha }}" >> "$GITHUB_STEP_SUMMARY"
