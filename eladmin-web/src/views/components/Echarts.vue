@@ -5,7 +5,7 @@
         <div class="header-main">
           <h2 class="gallery-title">图表库示例</h2>
           <p class="gallery-desc">
-            基于 <code>BaseChart</code> 与 <code>chartTheme</code> 封装，升级至 ECharts 5 并支持窗口缩放与侧边栏折叠自适应。
+            基于 <code>BaseChart</code> 与 <code>chartTheme</code> 封装，升级至 ECharts 6 并支持窗口缩放与侧边栏折叠自适应。
           </p>
         </div>
         <el-button
