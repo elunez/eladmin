@@ -26,7 +26,7 @@
     <el-table ref="table" v-loading="crud.loading" :data="crud.data" style="width: 100%;" @selection-change="crud.selectionChangeHandler">
       <el-table-column type="selection" width="48" />
       <el-table-column type="index" :index="crud.getRowIndex" label="序号" width="72" />
-      <el-table-column :show-overflow-tooltip="true" prop="sessionId" min-width="180" label="会话编号" />
+      <el-table-column :show-overflow-tooltip="true" prop="sessionId" :formatter="formatSessionId" min-width="180" label="会话编号" />
       <el-table-column :show-overflow-tooltip="true" prop="userName" width="90" label="用户名" />
       <el-table-column :show-overflow-tooltip="true" prop="nickName" width="90" label="用户昵称" />
       <el-table-column :show-overflow-tooltip="true" prop="dept" min-width="80" label="部门" />
@@ -91,6 +91,14 @@ export default {
     }
   },
   methods: {
+    formatSessionId(row) {
+      const sessionId = row && row.sessionId
+      if (!sessionId) {
+        return ''
+      }
+      const idx = sessionId.lastIndexOf(':')
+      return idx >= 0 ? sessionId.slice(idx + 1) : sessionId
+    },
     doDelete(datas) {
       this.$confirm(`确认强退选中的${datas.length}个用户?`, '提示', {
         confirmButtonText: '确定',
