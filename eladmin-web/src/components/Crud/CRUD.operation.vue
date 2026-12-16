@@ -47,7 +47,7 @@
       <el-button
         v-if="crud.optShow.download"
         :loading="crud.downloadLoading"
-        :disabled="!crud.data.length"
+        :disabled="!crud.loading && !crud.data.length"
         class="filter-item"
         size="small"
         type="warning"
@@ -152,7 +152,9 @@ export default {
     }
   },
   created() {
-    this.crud.updateProp('searchToggle', true)
+    if (this.crud.props.searchToggle === undefined) {
+      this.crud.updateProp('searchToggle', true)
+    }
     this._columnConfigMap = new Map()
     this._initialOrder = []
   },
