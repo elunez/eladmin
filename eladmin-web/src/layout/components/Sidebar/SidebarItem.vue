@@ -2,7 +2,13 @@
   <div v-if="!item.hidden" class="menu-wrapper">
     <template v-if="hasOneShowingChild(item.children,item) && (!onlyOneChild.children||onlyOneChild.noShowingChildren)&&!item.alwaysShow">
       <app-link v-if="onlyOneChild.meta" :to="resolvePath(onlyOneChild.path)">
-        <el-menu-item :index="resolvePath(onlyOneChild.path)" :class="{'submenu-title-noDropdown':!isNest}">
+        <el-menu-item
+          :index="resolvePath(onlyOneChild.path)"
+          :class="{ 'submenu-title-noDropdown': !isNest }"
+          @mouseenter.native="schedulePrefetch(resolvePath(onlyOneChild.path))"
+          @mouseleave.native="cancelPrefetch"
+          @mousedown.native="prefetchRoute(resolvePath(onlyOneChild.path))"
+        >
           <item :icon="onlyOneChild.meta.icon||(item.meta&&item.meta.icon)" :title="onlyOneChild.meta.title" />
         </el-menu-item>
       </app-link>
@@ -31,6 +37,10 @@ import Item from './Item'
 import AppLink from './Link'
 import FixiOSBug from './FixiOSBug'
 
+// 模块级记录已预拉取的路由路径与异步组件加载器，避免重复触发分包加载
+const prefetchedPaths = new Set()
+const prefetchedLoaders = new WeakSet()
+
 export default {
   name: 'SidebarItem',
   components: { Item, AppLink },
@@ -54,12 +64,16 @@ export default {
     // To fix https://github.com/PanJiaChen/vue-admin-template/issues/237
     // TODO: refactor with render function
     this.onlyOneChild = null
+    this.prefetchTimer = null
     return {}
   },
   computed: {
     sideTheme() {
       return this.$store.state.settings.sideTheme || 'theme-dark'
     }
+  },
+  beforeDestroy() {
+    this.cancelPrefetch()
   },
   methods: {
     hasOneShowingChild(children = [], parent) {
@@ -94,6 +108,65 @@ export default {
         return this.basePath
       }
       return path.resolve(this.basePath, routePath)
+    },
+    schedulePrefetch(targetPath) {
+      if (!targetPath || isExternal(targetPath) || prefetchedPaths.has(targetPath)) {
+        return
+      }
+      if (this.$route && this.$route.path === targetPath) {
+        return
+      }
+      this.cancelPrefetch()
+      // 50ms 悬停防抖：快速扫过菜单时不发多余请求，瞄准点击前可提前预拉 chunk
+      this.prefetchTimer = setTimeout(() => {
+        this.prefetchTimer = null
+        this.prefetchRoute(targetPath)
+      }, 50)
+    },
+    cancelPrefetch() {
+      if (this.prefetchTimer) {
+        clearTimeout(this.prefetchTimer)
+        this.prefetchTimer = null
+      }
+    },
+    prefetchRoute(targetPath) {
+      this.cancelPrefetch()
+      if (!targetPath || isExternal(targetPath) || prefetchedPaths.has(targetPath)) {
+        return
+      }
+      if (!this.$router || (this.$route && this.$route.path === targetPath)) {
+        return
+      }
+      const resolved = this.$router.resolve(targetPath)
+      const matched = resolved && ((resolved.resolved && resolved.resolved.matched) || (resolved.route && resolved.route.matched))
+      if (!Array.isArray(matched) || !matched.length) {
+        return
+      }
+      prefetchedPaths.add(targetPath)
+      const noop = () => {}
+      matched.forEach(record => {
+        const components = record && record.components
+        if (!components) return
+        Object.keys(components).forEach(key => {
+          const comp = components[key]
+          if (typeof comp === 'function' && !comp.cid && !comp.options && !comp.render && !prefetchedLoaders.has(comp)) {
+            prefetchedLoaders.add(comp)
+            const resetPrefetch = () => {
+              // 网络抖动失败时移除标记，允许后续再次尝试预加载
+              prefetchedLoaders.delete(comp)
+              prefetchedPaths.delete(targetPath)
+            }
+            try {
+              const result = comp(noop, resetPrefetch)
+              if (result && typeof result.catch === 'function') {
+                result.catch(resetPrefetch)
+              }
+            } catch (e) {
+              resetPrefetch()
+            }
+          }
+        })
+      })
     }
   }
 }

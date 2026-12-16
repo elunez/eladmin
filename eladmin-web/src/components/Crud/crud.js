@@ -50,14 +50,17 @@ function CRUD(options) {
       download: true,
       reset: true
     },
-    // 自定义一些扩展属性
-    props: {},
+    // 自定义一些扩展属性（默认展开搜索栏，避免父页面首帧缺失搜索栏后被子组件二次重渲染插入）
+    props: {
+      searchToggle: true
+    },
     // 在主页准备
     queryOnPresenterCreated: true,
     // 调试开关
     debug: false
   }
   options = mergeOptions(defaultOptions, options)
+  options.props = { searchToggle: true, ...(options.props || {}) }
   const data = {
     ...options,
     // 记录数据状态
@@ -347,6 +350,9 @@ function CRUD(options) {
      * 通用导出
      */
     doExport() {
+      if (crud.loading || !crud.data.length) {
+        return
+      }
       crud.downloadLoading = true
       download(crud.url + '/download', crud.getQueryParams()).then(result => {
         downloadFile(result, crud.title + '数据', 'xlsx')

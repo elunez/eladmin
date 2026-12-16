@@ -57,6 +57,8 @@ export default {
   .app-main-content {
     overflow-y: auto;
     overflow-x: hidden;
+    // 预留纵向滚动条槽位，避免切页入场期间内容撑出滚动条导致横向 6px 抖动与表格重排
+    scrollbar-gutter: stable;
   }
 }
 
