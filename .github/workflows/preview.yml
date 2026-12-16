@@ -119,8 +119,10 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p ~/.ssh
-          printf '%s\n' "$KEY" > ~/.ssh/id_preview
+          # PREVIEW_SSH_KEY 存的是私钥文件的 base64（单行），避免多行私钥在 UI 粘贴时断行/丢换行
+          printf '%s' "$KEY" | base64 -d > ~/.ssh/id_preview
           chmod 600 ~/.ssh/id_preview
+          ssh-keygen -y -f ~/.ssh/id_preview > /dev/null || { echo "::error::PREVIEW_SSH_KEY 解码后不是合法私钥，应为 base64 -w0 输出的单行"; exit 1; }
           if [ -n "$KNOWN_HOSTS" ]; then
             printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
           else
