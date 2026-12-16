@@ -44,7 +44,7 @@ services:
       - ./jar:/app/jar:ro
       - ./config:/app/config:ro
     command: >
-      sh -c "java $JAVA_OPTS -Duser.timezone=Asia/Shanghai
+      sh -c "java $$JAVA_OPTS -Duser.timezone=Asia/Shanghai
       -jar /app/jar/eladmin-server.jar
       --spring.config.additional-location=file:/app/config/"
     ports:

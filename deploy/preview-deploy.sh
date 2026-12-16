@@ -95,23 +95,31 @@ fi
 # 5. 起预览三容器。compose 里没有 mysql/正式 redis，不会碰正式栈
 docker compose -f "$COMPOSE" up -d
 
-# 6. 起来了才算成功（P4），并把接口连通性一起验掉
+# 6. 起来了才算成功（P4）
+# 6a. nginx 静态页
 for i in $(seq 1 30); do
-  if curl -fsS -o /dev/null "http://127.0.0.1:${PREVIEW_WEB_PORT}/"; then
-    # 验 nginx 的 upstream 真的打到预览后端，而不是轮询到正式 backend
-    if ! curl -fsS -o /dev/null "http://127.0.0.1:${PREVIEW_WEB_PORT}/api/captchaImage" \
-       && ! curl -fsS -o /dev/null "http://127.0.0.1:${PREVIEW_WEB_PORT}/auth/code"; then
-      echo "页面起来了，但 /api 探活失败 —— 大概率是 nginx upstream 或 DNS 别名问题"
-      docker compose -f "$COMPOSE" logs --tail 40 pre-backend
-      exit 1
-    fi
-    echo "preview up on :${PREVIEW_WEB_PORT}"
-    rm -rf "$INCOMING"/*
-    exit 0
-  fi
+  curl -fsS -o /dev/null --max-time 3 "http://127.0.0.1:${PREVIEW_WEB_PORT}/" && break
+  sleep 2
+done
+curl -fsS -o /dev/null --max-time 3 "http://127.0.0.1:${PREVIEW_WEB_PORT}/" || {
+  echo "预览页面 60s 内没起来"; docker compose -f "$COMPOSE" logs --tail 80 pre-web; exit 1; }
+
+# 6b. 后端 Spring Boot 冷启动慢，单独等；探活走 nginx，同时验证 upstream 打到 pre-backend
+#     只认 JSON 响应，防止 SPA 回退返回 index.html 被当成 200 假绿
+api_ok=""
+for i in $(seq 1 90); do
+  for p in /auth/code /api/auth/code; do
+    ct=$(curl -sS -o /dev/null -w '%{content_type}' --max-time 4 "http://127.0.0.1:${PREVIEW_WEB_PORT}${p}" 2>/dev/null || true)
+    case "$ct" in *json*) api_ok="$p"; break 2;; esac
+  done
   sleep 2
 done
 
-echo "预览端口 ${PREVIEW_WEB_PORT} 60s 内没起来，日志："
-docker compose -f "$COMPOSE" logs --tail 80 pre-backend pre-web
-exit 1
+if [ -z "$api_ok" ]; then
+  echo "页面正常，但 180s 内 /auth/code 未返回 JSON —— 检查 pre-backend 日志与 nginx upstream"
+  docker compose -f "$COMPOSE" logs --tail 60 pre-backend pre-web
+  exit 1
+fi
+echo "preview up on :${PREVIEW_WEB_PORT} (api probe ${api_ok})"
+rm -rf "$INCOMING"/*
+exit 0

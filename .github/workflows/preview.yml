@@ -144,6 +144,7 @@ jobs:
           test -f deploy/preview-deploy.sh || { echo "::error::仓库里缺 deploy/preview-deploy.sh"; exit 1; }
           $SCP -r bundle/* "$TARGET":/data/eladmin-pre/incoming/
           $SCP deploy/preview-deploy.sh "$TARGET":/data/eladmin-pre/preview-deploy.sh
+          $SCP deploy/docker-compose.preview.yml "$TARGET":/data/eladmin-pre/docker-compose.preview.yml
           $SSH "$TARGET" 'bash /data/eladmin-pre/preview-deploy.sh'
 
       - name: Emit preview URL
