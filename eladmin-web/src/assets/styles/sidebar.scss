@@ -68,9 +68,18 @@
     .el-menu {
       --el-menu-base-level-padding: 16px;
       border: none;
-      height: 100%;
       width: 100% !important;
-      padding: 8px 0;
+
+      &:not(.el-menu--inline) {
+        min-height: 100%;
+        padding: 8px 0;
+      }
+    }
+
+    // 子菜单展开/收起复刻 Vue 2 的 0.3s ease-in-out，仅过渡 max-height 避免与 padding 联动跳动
+    .el-collapse-transition-enter-active,
+    .el-collapse-transition-leave-active {
+      transition: max-height 0.3s ease-in-out !important;
     }
 
     // ELADMIN 专属：圆角微磨砂渐变胶囊 + 左侧短光条 + 主题色图标配纯白字
@@ -192,7 +201,8 @@
 
     .el-sub-menu .el-menu {
       background-color: $subMenuBg !important;
-      padding: 4px 0;
+      height: auto;
+      padding: 0;
       overflow: hidden;
     }
 

@@ -11,26 +11,27 @@
   opacity: 0;
 }
 
-/* fade-transform */
+/* fade-transform（1:1 复刻 Vue 2 的 0.5s ±30px 过渡节奏，仅合成层避免重排掉帧） */
 .fade-transform-leave-active,
 .fade-transform-enter-active {
-  transition: all .3s;
+  transition: opacity .5s ease, transform .5s ease;
+  will-change: opacity, transform;
 }
 
 .fade-transform-enter-from {
   opacity: 0;
-  transform: translateX(-20px);
+  transform: translate3d(-30px, 0, 0);
 }
 
 .fade-transform-leave-to {
   opacity: 0;
-  transform: translateX(20px);
+  transform: translate3d(30px, 0, 0);
 }
 
 /* breadcrumb transition */
 .breadcrumb-enter-active,
 .breadcrumb-leave-active {
-  transition: all .4s;
+  transition: all .5s;
 }
 
 .breadcrumb-enter-from,
@@ -40,7 +41,7 @@
 }
 
 .breadcrumb-move {
-  transition: all .4s;
+  transition: all .5s;
 }
 
 .breadcrumb-leave-active {
