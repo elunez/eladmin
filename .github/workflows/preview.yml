@@ -6,6 +6,7 @@ on:
   push:
     branches:
       - 'preview/**'
+      - 'feature/**'
   workflow_dispatch:
     inputs:
       reason:
