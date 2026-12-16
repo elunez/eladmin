@@ -15,7 +15,6 @@
 .fade-transform-leave-active,
 .fade-transform-enter-active {
   transition: opacity .5s ease, transform .5s ease;
-  will-change: opacity, transform;
 }
 
 .fade-transform-enter-from {

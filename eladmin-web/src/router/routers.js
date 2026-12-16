@@ -38,7 +38,7 @@ export const constantRouterMap = [
         path: 'dashboard',
         component: () => import('@/views/home.vue'),
         name: 'Dashboard',
-        meta: { title: '首页', icon: 'index', affix: true, noCache: true }
+        meta: { title: '首页', icon: 'index', affix: true }
       }
     ]
   },

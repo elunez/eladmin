@@ -1,5 +1,25 @@
 import { defineStore } from 'pinia'
 
+/**
+ * 仅提取页签展示与路由跳转所需的轻量纯数据字段，避免将 Vue Router 4 的 matched/组件引用带入 Pinia 深度响应式状态
+ *
+ * @param {Object} view 路由对象或页签对象
+ * @returns {Object} 轻量页签快照
+ */
+function toVisitedView(view) {
+  const meta = view && view.meta ? { ...view.meta } : {}
+  return {
+    path: view.path,
+    fullPath: view.fullPath || view.path,
+    name: view.name,
+    query: view.query ? { ...view.query } : {},
+    params: view.params ? { ...view.params } : {},
+    hash: view.hash || '',
+    meta,
+    title: meta.title || view.title || 'no-name'
+  }
+}
+
 export const useTagsViewStore = defineStore('tagsView', {
   state: () => ({
     visitedViews: [],
@@ -12,11 +32,7 @@ export const useTagsViewStore = defineStore('tagsView', {
     },
     addVisitedView(view) {
       if (this.visitedViews.some(v => v.path === view.path)) return
-      this.visitedViews.push(
-        Object.assign({}, view, {
-          title: (view.meta && view.meta.title) || 'no-name'
-        })
-      )
+      this.visitedViews.push(toVisitedView(view))
     },
     addCachedView(view) {
       if (!view.name || this.cachedViews.includes(view.name)) return
@@ -108,7 +124,7 @@ export const useTagsViewStore = defineStore('tagsView', {
     updateVisitedView(view) {
       for (const v of this.visitedViews) {
         if (v.path === view.path) {
-          Object.assign(v, view)
+          Object.assign(v, toVisitedView(view))
           break
         }
       }
