@@ -135,14 +135,16 @@ jobs:
         run: |
           set -euo pipefail
           H="${{ secrets.PREVIEW_SSH_HOST }}"
+          # 必须显式写 root@：不写时 ssh 会用 runner 当前用户名，被 sshd 拒掉
+          TARGET="root@${H}"
           SSH="ssh -i ~/.ssh/id_preview -o StrictHostKeyChecking=yes -o BatchMode=yes"
           SCP="scp -i ~/.ssh/id_preview -o StrictHostKeyChecking=yes"
           # 远端目录不存在时 scp 会失败，先建
-          $SSH "$H" 'mkdir -p /data/eladmin-pre/incoming'
+          $SSH "$TARGET" 'mkdir -p /data/eladmin-pre/incoming'
           test -f deploy/preview-deploy.sh || { echo "::error::仓库里缺 deploy/preview-deploy.sh"; exit 1; }
-          $SCP -r bundle/* "$H":/data/eladmin-pre/incoming/
-          $SCP deploy/preview-deploy.sh "$H":/data/eladmin-pre/preview-deploy.sh
-          $SSH "$H" 'bash /data/eladmin-pre/preview-deploy.sh'
+          $SCP -r bundle/* "$TARGET":/data/eladmin-pre/incoming/
+          $SCP deploy/preview-deploy.sh "$TARGET":/data/eladmin-pre/preview-deploy.sh
+          $SSH "$TARGET" 'bash /data/eladmin-pre/preview-deploy.sh'
 
       - name: Emit preview URL
         run: |
