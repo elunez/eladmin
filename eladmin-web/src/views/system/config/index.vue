@@ -250,7 +250,7 @@ export default {
         this.refreshLoading = false
         this.$store.dispatch('settings/loadSiteConfig')
         this.$notify({
-          title: '刷新成功',
+          title: '',
           message: '系统参数缓存已更新',
           type: 'success',
           duration: 2500

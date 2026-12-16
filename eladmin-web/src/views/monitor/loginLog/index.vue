@@ -199,7 +199,6 @@ export default {
         }
         this.$notify({
           title: '解锁成功',
-          message: `账号「${row.username}」已解除登录锁定`,
           type: 'success',
           duration: 2500
         })
@@ -221,7 +220,6 @@ export default {
           this.unlockPromptLoading = false
           this.$notify({
             title: '解锁成功',
-            message: `账号「${username}」已解除登录锁定`,
             type: 'success',
             duration: 2500
           })

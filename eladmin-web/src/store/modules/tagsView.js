@@ -1,3 +1,23 @@
+/**
+ * 仅提取页签展示与路由跳转所需的轻量纯数据字段，避免将完整路由对象（matched/组件引用）带入 Vuex 响应式状态
+ *
+ * @param {Object} view 路由对象或页签对象
+ * @returns {Object} 轻量页签快照
+ */
+function toVisitedView(view) {
+  const meta = view && view.meta ? { ...view.meta } : {}
+  return {
+    path: view.path,
+    fullPath: view.fullPath || view.path,
+    name: view.name,
+    query: view.query ? { ...view.query } : {},
+    params: view.params ? { ...view.params } : {},
+    hash: view.hash || '',
+    meta,
+    title: meta.title || view.title || 'no-name'
+  }
+}
+
 const state = {
   visitedViews: [],
   cachedViews: []
@@ -6,11 +26,7 @@ const state = {
 const mutations = {
   ADD_VISITED_VIEW: (state, view) => {
     if (state.visitedViews.some(v => v.path === view.path)) return
-    state.visitedViews.push(
-      Object.assign({}, view, {
-        title: view.meta.title || 'no-name'
-      })
-    )
+    state.visitedViews.push(toVisitedView(view))
   },
   ADD_CACHED_VIEW: (state, view) => {
     if (state.cachedViews.includes(view.name)) return
@@ -62,9 +78,9 @@ const mutations = {
   },
 
   UPDATE_VISITED_VIEW: (state, view) => {
-    for (let v of state.visitedViews) {
+    for (const v of state.visitedViews) {
       if (v.path === view.path) {
-        v = Object.assign(v, view)
+        Object.assign(v, toVisitedView(view))
         break
       }
     }

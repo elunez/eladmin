@@ -11,8 +11,18 @@
       icon="el-icon-edit"
       @click.stop="toEdit"
     >修改</el-button>
+    <el-button
+      v-if="permission.del && !popoverMounted"
+      v-permission="permission.del"
+      :disabled="disabledDle"
+      type="text"
+      size="mini"
+      icon="el-icon-delete"
+      class="ud-btn-delete"
+      @click.stop="toDelete"
+    >删除</el-button>
     <el-popover
-      v-if="permission.del"
+      v-else-if="permission.del"
       ref="popover"
       v-model="pop"
       v-permission="permission.del"
@@ -21,6 +31,7 @@
       popper-class="confirm-popover"
       @show="onPopoverShow"
       @hide="onPopoverHide"
+      @after-leave="onPopoverAfterLeave"
     >
       <div class="confirm-popover-body">
         <i class="el-icon-warning confirm-popover-icon" />
@@ -83,6 +94,7 @@ export default {
   data() {
     return {
       pop: false,
+      popoverMounted: false,
       clickBindTimer: null
     }
   },
@@ -108,6 +120,16 @@ export default {
       if (activePopoverInstance && activePopoverInstance !== this) {
         activePopoverInstance.pop = false
       }
+      if (!this.popoverMounted) {
+        this.popoverMounted = true
+        activePopoverInstance = this
+        this.$nextTick(() => {
+          if (activePopoverInstance === this) {
+            this.pop = true
+          }
+        })
+        return
+      }
       this.pop = !this.pop
       activePopoverInstance = this.pop ? this : null
     },
@@ -128,6 +150,11 @@ export default {
       this.clearClickListener()
       if (activePopoverInstance === this) {
         activePopoverInstance = null
+      }
+    },
+    onPopoverAfterLeave() {
+      if (!this.pop) {
+        this.popoverMounted = false
       }
     },
     clearClickListener() {

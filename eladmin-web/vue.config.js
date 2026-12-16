@@ -135,6 +135,15 @@ module.exports = {
                   minChunks: 3, //  minimum common number
                   priority: 5,
                   reuseExistingChunk: true
+                },
+                // 合并异步路由零散页面样式为单一 CSS，避免切换菜单反复拉取小 CSS 且不打乱首屏基础样式顺序
+                asyncStyles: {
+                  name: 'chunk-async-styles',
+                  test: module => module.type === 'css/mini-extract' || (module.constructor && module.constructor.name === 'CssModule'),
+                  chunks: 'async',
+                  minChunks: 1,
+                  priority: 30,
+                  enforce: true
                 }
               }
             })
