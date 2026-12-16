@@ -23,6 +23,7 @@ import vip.eladmin.system.auth.token.TokenProvider;
 import vip.eladmin.system.auth.service.OnlineUserService;
 import vip.eladmin.common.utils.AnonTagUtils;
 import vip.eladmin.common.enums.RequestMethodEnum;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -32,6 +33,7 @@ import org.springframework.security.config.annotation.method.configuration.Enabl
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.core.GrantedAuthorityDefaults;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.header.HeaderWriterFilter;
@@ -52,6 +54,7 @@ public class SpringSecurityConfig {
     private final JwtAccessDeniedHandler jwtAccessDeniedHandler;
     private final ApplicationContext applicationContext;
     private final OnlineUserService onlineUserService;
+    private final ObjectProvider<UserDetailsService> userDetailsServiceProvider;
 
     @Bean
     GrantedAuthorityDefaults grantedAuthorityDefaults() {
@@ -134,6 +137,6 @@ public class SpringSecurityConfig {
     }
 
     private TokenConfigurer securityConfigurerAdapter() {
-        return new TokenConfigurer(tokenProvider, onlineUserService);
+        return new TokenConfigurer(tokenProvider, onlineUserService, userDetailsServiceProvider);
     }
 }

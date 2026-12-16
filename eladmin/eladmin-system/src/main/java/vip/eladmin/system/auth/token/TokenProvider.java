@@ -125,6 +125,27 @@ public class TokenProvider implements InitializingBean {
     }
 
     /**
+     * 从 JWT Claims 载荷中解析签发时的用户 ID
+     */
+    public Long getUserId(Claims claims) {
+        if (claims == null) {
+            return null;
+        }
+        Object uidObj = claims.get(AUTHORITIES_UID_KEY);
+        if (uidObj instanceof Number) {
+            return ((Number) uidObj).longValue();
+        }
+        if (uidObj instanceof String && StringUtils.hasText((String) uidObj)) {
+            try {
+                return Long.valueOf(((String) uidObj).trim());
+            } catch (NumberFormatException ignored) {
+                return null;
+            }
+        }
+        return null;
+    }
+
+    /**
      * 检查在线会话剩余有效期，临近过期阈值时自动续期
      */
     public void checkRenewal(String loginKey) {
