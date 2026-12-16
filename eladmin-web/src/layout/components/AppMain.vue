@@ -63,6 +63,8 @@ export default {
   .app-main-content {
     overflow-y: auto;
     overflow-x: hidden;
+    // 预留纵向滚动条槽位，避免入场动画中途数据撑开页面时触发 -6px 宽度跳变与表格重排
+    scrollbar-gutter: stable;
   }
 }
 
