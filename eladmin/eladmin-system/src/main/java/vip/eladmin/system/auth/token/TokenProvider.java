@@ -50,7 +50,7 @@ public class TokenProvider implements InitializingBean {
     private final RedisUtils redisUtils;
     private final SecurityProperties properties;
     public static final String AUTHORITIES_UID_KEY = "userId";
-    private static final Pattern SESSION_ID = Pattern.compile("[0-9a-f]{64}:[0-9a-f]{32}");
+    private static final Pattern SESSION_ID = Pattern.compile("[0-9a-f]{16}:[0-9a-f]{32}");
 
     public TokenProvider(SecurityProperties properties, RedisUtils redisUtils) {
         this.properties = properties;
@@ -158,7 +158,7 @@ public class TokenProvider implements InitializingBean {
     }
 
     /**
-     * 从已验签 Token 中派生会话唯一标识（sha256(username):jti）
+     * 从已验签 Token 中派生会话唯一标识（sha256(username) 前 16 位:jti）
      */
     public String getSessionId(String token) {
         Claims claims = getClaims(token);
@@ -199,6 +199,6 @@ public class TokenProvider implements InitializingBean {
     }
 
     private String userSessionSegment(String username) {
-        return DigestUtil.sha256Hex(username) + ":";
+        return DigestUtil.sha256Hex(username).substring(0, 16) + ":";
     }
 }
