@@ -33,14 +33,18 @@ test -f "$INCOMING/$JAR_NAME" || { echo "找不到 $INCOMING/$JAR_NAME"; exit 1;
 test -f "$INCOMING/dist.tgz"  || { echo "找不到 $INCOMING/dist.tgz"; exit 1; }
 
 # 2. 备份上一版，只留一份
+#    web/ 被 pre-web 容器 bind mount：不能 mv / rm 目录本身，否则容器还挂在被删的旧 inode 上，
+#    nginx 看到空目录报 403。必须原地清空内容再解包（目录 inode 保持不变）。
 [ -f "jar/$TARGET_JAR" ] && cp -f "jar/$TARGET_JAR" "jar/$TARGET_JAR.prev"
-if [ -d web ] && [ -n "$(ls -A web 2>/dev/null)" ]; then
+mkdir -p web
+if [ -n "$(ls -A web 2>/dev/null)" ]; then
   rm -rf web.prev
-  mv web web.prev
+  cp -a web web.prev
+  find web -mindepth 1 -maxdepth 1 -exec rm -rf {} +
 fi
 
 # 3. 落位：jar 改名，dist 铺平到 web/（实测正式栈是 ./web 直接作为 nginx root，无 dist 子目录）
-mkdir -p jar web
+mkdir -p jar
 install -m 0644 "$INCOMING/$JAR_NAME" "jar/$TARGET_JAR"
 tar -xzf "$INCOMING/dist.tgz" -C web --strip-components=1
 test -f web/index.html || { echo "解包后 web/index.html 不存在，检查 dist 结构"; exit 1; }
@@ -93,7 +97,8 @@ if ! docker exec "$MYSQL_CONTAINER" mysql -uroot -p"$MYSQL_ROOT_PASSWORD" \
 fi
 
 # 5. 起预览三容器。compose 里没有 mysql/正式 redis，不会碰正式栈
-docker compose -f "$COMPOSE" up -d
+#    pre-web 强制重建：确保它的 bind mount 指向当前 web/ 目录（自愈历史部署可能挂到旧 inode 的情况）
+docker compose -f "$COMPOSE" up -d --force-recreate pre-web
 
 # 6. 起来了才算成功（P4）
 # 6a. nginx 静态页
