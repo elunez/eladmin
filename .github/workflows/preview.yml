@@ -69,8 +69,12 @@ jobs:
           if [ -f package-lock.json ]; then npm ci; else npm install; fi
 
       # 依据 package.json scripts: build:prod = vue-cli-service build
+      # 仓库 .env.production 默认 VUE_APP_BASE_API='https://eladmin.vip'（官方演示域名），
+      # 不覆盖的话登录请求会打到外网导致页面一直转圈。正式站 18088 的 dist 也是 '/'，这里保持一致。
       - name: Build web
         working-directory: eladmin-web
+        env:
+          VUE_APP_BASE_API: '/'
         run: npm run build:prod
 
       - name: Stage web dist
