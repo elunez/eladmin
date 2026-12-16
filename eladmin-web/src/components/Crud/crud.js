@@ -31,7 +31,7 @@ function CRUD(options) {
     defaultForm: () => ({}),
     // 排序规则，默认 id 降序，支持多字段排序 ['id,desc', 'createTime,asc']
     sort: ['id,desc'],
-    // 等待时间
+    // 等待时间（默认 0，数据到达立即结束 loading；页面可按需覆写）
     time: 0,
     // CRUD Method
     crudMethod: {
@@ -187,12 +187,17 @@ function CRUD(options) {
           crud.page.total = data.totalElements
           crud.data = data.content
           crud.resetDataStatus()
-          setTimeout(() => {
+          const finishRefresh = () => {
             if (requestToken === crud._refreshToken) {
               crud.loading = false
               callVmHook(crud, CRUD.HOOK.afterRefresh)
             }
-          }, crud.time)
+          }
+          if (crud.time > 0) {
+            setTimeout(finishRefresh, crud.time)
+          } else {
+            finishRefresh()
+          }
           resolve(data)
         }).catch(err => {
           if (requestToken === crud._refreshToken) {

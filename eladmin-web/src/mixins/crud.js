@@ -26,8 +26,8 @@ export default {
       params: {},
       // 待查询的对象
       query: {},
-      // 等待时间
-      time: 50,
+      // 等待时间（默认 0，数据到达立即结束 loading）
+      time: 0,
       // 是否为新增类型的表单
       isAdd: false,
       // 导出的 Loading
@@ -60,10 +60,13 @@ export default {
         initData(this.url, this.getQueryParams()).then(data => {
           this.total = data.totalElements
           this.data = data.content
-          // time 毫秒后显示表格
-          setTimeout(() => {
+          if (this.time > 0) {
+            setTimeout(() => {
+              this.loading = false
+            }, this.time)
+          } else {
             this.loading = false
-          }, this.time)
+          }
           resolve(data)
         }).catch(err => {
           this.loading = false

@@ -172,6 +172,8 @@ export default defineConfig(({ mode, command }) => {
       outDir: 'dist',
       assetsDir: 'static',
       sourcemap: false,
+      // 合并零散页面 CSS，避免首次切换菜单时额外发起按需 CSS 请求
+      cssCodeSplit: false,
       chunkSizeWarningLimit: 1500,
       rollupOptions: {
         output: {
