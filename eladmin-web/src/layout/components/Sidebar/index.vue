@@ -4,6 +4,7 @@
     <el-scrollbar wrap-class="scrollbar-wrapper">
       <el-menu
         :default-active="activeMenu"
+        :default-openeds="defaultOpeneds"
         :collapse="isCollapse"
         :background-color="menuBgColor"
         :text-color="menuTextColor"
@@ -20,8 +21,51 @@
 
 <script>
 import { useAppStore, usePermissionStore, useSettingsStore } from '@/store'
+import { resolveRoutePath } from '@/utils/path'
 import Logo from './Logo.vue'
 import SidebarItem from './SidebarItem.vue'
+
+/**
+ * 按与 SidebarItem 一致的路径规则，查找当前激活路由对应的全部祖先子菜单 index，
+ * 供 el-menu 初始化直接展开，避免 F5 刷新后触发折叠动画并被右侧重表格阻塞卡顿
+ *
+ * @param {Array} routes 侧边栏路由树
+ * @param {string} targetPath 当前激活菜单路径
+ * @param {string} basePath 当前层级基础路径
+ * @param {Array<string>} parents 已收集的祖先子菜单 index
+ * @returns {Array<string>|null} 命中的祖先子菜单 index 列表
+ */
+function findOpenedSubMenus(routes, targetPath, basePath = '', parents = []) {
+  if (!Array.isArray(routes) || !targetPath) return null
+  for (const item of routes) {
+    if (!item || item.hidden) continue
+    const nodeBasePath = basePath ? resolveRoutePath(basePath, item.path) : item.path
+    const children = Array.isArray(item.children) ? item.children : []
+    const showingChildren = children.filter(child => child && !child.hidden)
+    const singleChild = showingChildren.length === 1 ? showingChildren[0] : null
+    const isSingleLeaf = (
+      (showingChildren.length === 1 && (!singleChild.children || !singleChild.children.length)) ||
+      showingChildren.length === 0
+    ) && !item.alwaysShow
+
+    if (isSingleLeaf) {
+      const leafPath = singleChild
+        ? resolveRoutePath(nodeBasePath, singleChild.path)
+        : resolveRoutePath(nodeBasePath, '')
+      if (leafPath === targetPath) {
+        return parents
+      }
+      continue
+    }
+
+    const subMenuIndex = resolveRoutePath(nodeBasePath, item.path)
+    const matched = findOpenedSubMenus(children, targetPath, nodeBasePath, parents.concat(subMenuIndex))
+    if (matched) {
+      return matched
+    }
+  }
+  return null
+}
 
 const SIDEBAR_COLORS = {
   menuBg: '#243042',
@@ -49,6 +93,10 @@ export default {
         return meta.activeMenu
       }
       return path
+    },
+    defaultOpeneds() {
+      if (this.isCollapse) return []
+      return findOpenedSubMenus(this.sidebarRouters, this.activeMenu) || []
     },
     showLogo() {
       return this.settingsStore.sidebarLogo
