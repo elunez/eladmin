@@ -200,6 +200,7 @@ export default {
 .dict-code-link {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 13px;
+  line-height: 1;
   color: var(--theme-color, #1677ff);
   cursor: pointer;
   transition: opacity 0.15s ease;

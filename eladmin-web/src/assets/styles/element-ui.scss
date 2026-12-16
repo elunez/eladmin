@@ -90,6 +90,11 @@
     height: 40px;
     padding: 8px 0;
     border-bottom: 1px solid #ebeef5 !important;
+
+    .el-checkbox.el-checkbox--small {
+      height: 23px;
+      vertical-align: top;
+    }
   }
 
   td.el-table__cell,
@@ -97,6 +102,42 @@
     padding: 8px 0;
     border-bottom: 1px solid #f0f2f5;
     background-color: #ffffff;
+
+    > .cell {
+      min-height: 24px;
+      line-height: 24px;
+    }
+
+    // 表格内小尺寸控件统一收口到 24px 行框（普通列表行高统一为 41px），不影响表单 32px 控件高度
+    .el-switch--small {
+      height: 24px;
+      line-height: 24px;
+      vertical-align: top;
+    }
+
+    .el-tag--small,
+    .el-avatar,
+    .el-image.el-avatar {
+      vertical-align: top;
+    }
+
+    .el-table__expand-icon {
+      height: 24px;
+      line-height: 24px;
+      vertical-align: top;
+    }
+
+    .el-checkbox.el-checkbox--small {
+      height: 24px;
+      vertical-align: top;
+    }
+
+    .table-action-group,
+    .ud-operation,
+    [class*='-row-actions'] {
+      height: 24px;
+      vertical-align: top;
+    }
   }
 
   .el-table__body tr:hover > td.el-table__cell,
