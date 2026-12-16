@@ -68,6 +68,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import vip.eladmin.system.auth.token.JwtAccessDeniedHandler;
 import vip.eladmin.system.auth.token.JwtAuthenticationEntryPoint;
 import vip.eladmin.system.auth.token.TokenProvider;
+import vip.eladmin.system.model.resp.JwtUserDto;
+import vip.eladmin.system.model.resp.UserDto;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.Jwts;
 
 @ExtendWith(SpringExtension.class)
 @WebAppConfiguration
@@ -178,9 +182,13 @@ class SecurityResponseHeadersTest {
         @Bean
         TokenProvider tokenProvider() {
             TokenProvider provider = mock(TokenProvider.class);
+            Claims claims = Jwts.claims().setSubject("fixture");
+            claims.put(TokenProvider.AUTHORITIES_UID_KEY, 1L);
             when(provider.getToken(any(HttpServletRequest.class)))
                     .thenAnswer(call -> call.<HttpServletRequest>getArgument(0).getHeader(HttpHeaders.AUTHORIZATION));
             when(provider.loginKey(TEST_TOKEN)).thenReturn(TEST_SESSION);
+            when(provider.getClaims(TEST_TOKEN)).thenReturn(claims);
+            when(provider.getUserId(claims)).thenReturn(1L);
             when(provider.getAuthentication(TEST_TOKEN)).thenReturn(
                     new UsernamePasswordAuthenticationToken("fixture", null, AuthorityUtils.NO_AUTHORITIES));
             return provider;
@@ -200,7 +208,14 @@ class SecurityResponseHeadersTest {
 
         @Bean
         UserDetailsServiceImpl userDetailsService() {
-            return mock(UserDetailsServiceImpl.class);
+            UserDetailsServiceImpl service = mock(UserDetailsServiceImpl.class);
+            UserDto userDto = new UserDto();
+            userDto.setId(1L);
+            userDto.setUsername("fixture");
+            userDto.setEnabled(true);
+            when(service.loadUserByUsername("fixture"))
+                    .thenReturn(new JwtUserDto(userDto, Collections.emptyList()));
+            return service;
         }
 
         @Bean

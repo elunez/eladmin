@@ -17,8 +17,10 @@ package vip.eladmin.system.auth.token;
 
 import lombok.RequiredArgsConstructor;
 import vip.eladmin.system.auth.service.OnlineUserService;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.security.config.annotation.SecurityConfigurerAdapter;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.web.DefaultSecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
@@ -30,10 +32,11 @@ public class TokenConfigurer extends SecurityConfigurerAdapter<DefaultSecurityFi
 
     private final TokenProvider tokenProvider;
     private final OnlineUserService onlineUserService;
+    private final ObjectProvider<UserDetailsService> userDetailsServiceProvider;
 
     @Override
     public void configure(HttpSecurity http) {
-        TokenFilter customFilter = new TokenFilter(tokenProvider, onlineUserService);
+        TokenFilter customFilter = new TokenFilter(tokenProvider, onlineUserService, userDetailsServiceProvider);
         http.addFilterBefore(customFilter, UsernamePasswordAuthenticationFilter.class);
     }
 }

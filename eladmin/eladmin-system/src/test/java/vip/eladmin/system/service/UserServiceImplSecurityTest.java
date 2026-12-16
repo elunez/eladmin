@@ -38,6 +38,7 @@ import java.sql.Timestamp;
 import java.util.Collections;
 import java.util.Date;
 import java.util.Map;
+import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -203,5 +204,72 @@ class UserServiceImplSecurityTest {
         MockMultipartFile upload3 = new MockMultipartFile("avatar", "c.png", "image/png", new byte[]{3, 2, 1});
         userService.updateAvatar(upload3);
         assertFalse(Files.exists(managedOldAvatar), "受管旧头像文件应正常删除");
+    }
+
+    @Test
+    void updateKicksOutPreviousUsernameWhenUsernameChanged() throws Exception {
+        User operator = new User();
+        operator.setId(1L);
+        when(authorizationService.getCurrentOperator()).thenReturn(operator);
+
+        User existing = new User();
+        existing.setId(2L);
+        existing.setUsername("test");
+        existing.setEmail("test@example.com");
+        existing.setPhone("19999999999");
+        existing.setEnabled(true);
+        when(userRepository.findById(2L)).thenReturn(Optional.of(existing));
+        when(roleRepository.findByUserId(2L)).thenReturn(Collections.emptySet());
+        when(userRepository.findByUsername("test2")).thenReturn(null);
+        when(userRepository.findByEmail("test@example.com")).thenReturn(existing);
+        when(userRepository.findByPhone("19999999999")).thenReturn(existing);
+
+        User resources = new User();
+        resources.setId(2L);
+        resources.setUsername("test2");
+        resources.setNickName("测试");
+        resources.setEmail("test@example.com");
+        resources.setPhone("19999999999");
+        resources.setGender("男");
+        resources.setEnabled(true);
+
+        userService.update(resources);
+
+        verify(onlineUserService).kickOutForUsername("test");
+        verify(userCacheManager).cleanUserCache("test");
+        verify(userCacheManager).cleanUserCache("test2");
+    }
+
+    @Test
+    void updateDoesNotKickOutWhenEnabledAndUsernameUnchanged() throws Exception {
+        User operator = new User();
+        operator.setId(1L);
+        when(authorizationService.getCurrentOperator()).thenReturn(operator);
+
+        User existing = new User();
+        existing.setId(2L);
+        existing.setUsername("test");
+        existing.setEmail("test@example.com");
+        existing.setPhone("19999999999");
+        existing.setEnabled(true);
+        when(userRepository.findById(2L)).thenReturn(Optional.of(existing));
+        when(roleRepository.findByUserId(2L)).thenReturn(Collections.emptySet());
+        when(userRepository.findByUsername("test")).thenReturn(existing);
+        when(userRepository.findByEmail("test@example.com")).thenReturn(existing);
+        when(userRepository.findByPhone("19999999999")).thenReturn(existing);
+
+        User resources = new User();
+        resources.setId(2L);
+        resources.setUsername("test");
+        resources.setNickName("测试改昵称");
+        resources.setEmail("test@example.com");
+        resources.setPhone("19999999999");
+        resources.setGender("男");
+        resources.setEnabled(true);
+
+        userService.update(resources);
+
+        verify(onlineUserService, never()).kickOutForUsername(anyString());
+        verify(userCacheManager).cleanUserCache("test");
     }
 }
