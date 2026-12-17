@@ -163,6 +163,46 @@
   }
 }
 
+// 全局表格横向滚动条吸底优化（保留 Element Plus 原生 6px 细圆角与悬浮显隐样式，避免长列表需滚到底才能拖动）
+.el-table[data-hscroll="true"][data-hscroll-mode="sticky"] {
+  overflow: clip;
+
+  > .el-table__inner-wrapper > .el-table__body-wrapper {
+    overflow: clip;
+
+    > .el-scrollbar {
+      display: flow-root;
+      height: auto;
+      overflow: clip;
+
+      > .el-scrollbar__wrap {
+        height: auto;
+      }
+
+      > .el-scrollbar__bar.is-horizontal {
+        position: sticky;
+        bottom: 2px;
+        left: 0;
+        right: auto;
+        width: calc(100% - 4px);
+        margin: -8px 2px 2px;
+      }
+    }
+  }
+}
+
+// 嵌套在卡片/弹窗或自带固定高度的表格通过动态纵向偏移吸底
+.el-table[data-hscroll="true"][data-hscroll-mode="lift"] {
+  > .el-table__inner-wrapper > .el-table__body-wrapper > .el-scrollbar > .el-scrollbar__bar.is-horizontal {
+    transform: translate3d(0, calc(var(--el-table-hscroll-lift, 0px) * -1), 0);
+  }
+}
+
+// 顶部标签页内容区改用 overflow: clip，避免阻断内部表格横向滚动条原生吸底
+.el-tabs--top > .el-tabs__content {
+  overflow: clip;
+}
+
 .el-table--small {
   font-size: 13px;
 

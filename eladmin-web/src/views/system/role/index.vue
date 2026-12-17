@@ -209,23 +209,23 @@
       @selection-change="crud.selectionChangeHandler"
     >
       <el-table-column :selectable="checkboxT" type="selection" width="48" />
-      <el-table-column type="index" :index="crud.getRowIndex" label="序号" width="72" />
-      <el-table-column :show-overflow-tooltip="true" prop="name" width="140" label="名称" />
-      <el-table-column :show-overflow-tooltip="true" prop="code" width="140" label="角色编码" />
-      <el-table-column prop="dataScope" min-width="120" align="center" label="数据权限">
+      <el-table-column type="index" :index="crud.getRowIndex" label="序号" width="58" />
+      <el-table-column :show-overflow-tooltip="true" prop="name" min-width="120" label="名称" />
+      <el-table-column :show-overflow-tooltip="true" prop="code" min-width="110" label="角色编码" />
+      <el-table-column prop="dataScope" min-width="104" align="center" label="数据权限">
         <template #default="scope">
           <el-tag size="small" :type="getScopeTagType(scope.row.dataScope)">
             {{ getScopeLabel(scope.row.dataScope) }}
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column min-width="110" align="center" label="菜单权限">
+      <el-table-column min-width="88" align="center" label="菜单权限">
         <template #default="scope">
           <el-tag v-if="scope.row.code === 'super_admin'" size="small">全部</el-tag>
           <span v-else>{{ scope.row.menuCount != null ? scope.row.menuCount : (scope.row.menuIds ? scope.row.menuIds.length : 0) }} 项</span>
         </template>
       </el-table-column>
-      <el-table-column min-width="120" align="center" label="可分配角色">
+      <el-table-column min-width="96" align="center" label="可分配角色">
         <template #default="scope">
           <el-tag v-if="scope.row.code === 'super_admin'" size="small">全部</el-tag>
           <el-tooltip
@@ -238,7 +238,7 @@
           <span v-else>-</span>
         </template>
       </el-table-column>
-      <el-table-column min-width="105" align="center" label="关联用户">
+      <el-table-column min-width="88" align="center" label="关联用户">
         <template #default="scope">
           <span
             v-if="canViewRoleUsers"
@@ -253,11 +253,11 @@
           {{ scope.row.description == null || scope.row.description === '' ? '-' : scope.row.description }}
         </template>
       </el-table-column>
-      <el-table-column :show-overflow-tooltip="true" min-width="170" prop="createTime" label="创建日期" />
+      <el-table-column :show-overflow-tooltip="true" min-width="156" prop="createTime" label="创建日期" />
       <el-table-column
         v-if="canViewRoleUsers || (isAdmin && checkPer(['roles:edit','roles:del']))"
         label="操作"
-        :width="(isAdmin && checkPer(['roles:edit','roles:del'])) ? 220 : 112"
+        :width="(isAdmin && checkPer(['roles:edit','roles:del'])) ? 218 : 112"
         align="center"
         fixed="right"
       >

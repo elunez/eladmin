@@ -23,6 +23,7 @@ import store from './store'
 import router from './router/routers'
 
 import setupIcons from './assets/icons'
+import { setupTableScrollbar } from './utils/tableScrollbar'
 import './router/index' // permission control
 
 const app = createApp(App)
@@ -54,3 +55,4 @@ app.use(ElementPlus, {
 })
 
 app.mount('#app')
+setupTableScrollbar()
