@@ -29,7 +29,7 @@ ELADMIN 前后端源码见 [elunez/eladmin](https://github.com/elunez/eladmin)�
 
 在仓库根目录进入 `eladmin-web` 后运行以下命令。
 
-前端要求 Node.js 22 或以上版本和 npm 10 或以上版本。推荐使用 Node.js 22 LTS。如果使用 nvm，可以运行 `nvm use` 切换到 Node.js 22。
+前端要求 Node.js 20 或以上版本（推荐 22 LTS）和 npm 10 或以上版本。如果使用 nvm，可以运行 `nvm use` 切换到 Node.js 22。
 
 ```bash
 # 安装依赖
