@@ -1,6 +1,6 @@
 # ELADMIN Admin System · JPA Edition
 
-[English](README.en.md) | [简体中文](README.md)
+English | [简体中文](README.md)
 
 [![Apache 2.0](https://img.shields.io/badge/license-Apache%20License%202.0-blue.svg)](https://github.com/elunez/eladmin/blob/master/LICENSE)
 [![Gitee stars](https://gitee.com/elunez/eladmin/badge/star.svg?theme=white)](https://gitee.com/elunez/eladmin)
@@ -17,13 +17,13 @@ The demo account is `admin` with the password `123456`.
 
 > **Branches**: the default branch `master` is **JDK 8 + Vue 3 (Vite + Element Plus + Pinia)**. The older **JDK 8 + Vue 2** code is frozen on the [`jdk8-vue2` branch](https://github.com/elunez/eladmin/tree/jdk8-vue2). It gets no new features, and is kept only for reference and necessary security fixes.
 
-> **Note**: the in-app UI, the SQL seed data, the code comments and the linked sub-READMEs ([eladmin/](eladmin/README.md), [eladmin-web/](eladmin-web/README.md)) are in Chinese.
+> **Note**: the user interface, SQL seed data and code comments are in Chinese.
 
 ## Quick Start
 
 1. Prepare JDK 8, Maven, MySQL and Redis. Import [eladmin.sql](sql/eladmin.sql) to initialize the database. Import [quartz.sql](sql/quartz.sql) as well if you enable Quartz clustering.
 2. Open [eladmin/pom.xml](eladmin/pom.xml) in your IDE. The `dev` profile is active by default. Configure MySQL and Redis in [application-dev.yml](eladmin/eladmin-server/src/main/resources/config/application-dev.yml) and [application.yml](eladmin/eladmin-server/src/main/resources/config/application.yml), then run [EladminApplication](eladmin/eladmin-server/src/main/java/vip/eladmin/EladminApplication.java) in `eladmin-server`. The back end listens on port `8000` by default.
-3. From the repository root, go into `eladmin-web`, install the dependencies and start the front end. It is served at `http://localhost:8013` by default. For the required Node.js version and the production build command, see the [front-end README](eladmin-web/README.md) (Chinese).
+3. From the repository root, go into `eladmin-web`, install the dependencies and start the front end. It is served at `http://localhost:8013` by default. For the required Node.js version and the production build command, see the [front-end README](eladmin-web/README.en.md).
 
    ```bash
    cd eladmin-web
@@ -35,8 +35,8 @@ The demo account is `admin` with the password `123456`.
 
 | Path | Purpose |
 | --- | --- |
-| [eladmin/](eladmin/README.md) | Maven back-end project: common, system, code generator, scheduled tasks, tools and the application assembly module |
-| [eladmin-web/](eladmin-web/README.md) | Vue 3 front end (Vite + Element Plus + Pinia) |
+| [eladmin/](eladmin/README.en.md) | Maven back-end project: common, system, code generator, scheduled tasks, tools and the application assembly module |
+| [eladmin-web/](eladmin-web/README.en.md) | Vue 3 front end (Vite + Element Plus + Pinia) |
 | [sql/](sql/) | MySQL initialization script and Quartz clustering script |
 
 ## Features

@@ -1,5 +1,7 @@
 # ELADMIN-WEB
 
+[English](README.en.md) | 简体中文
+
 ELADMIN 前端源码，基于 **Vue 3 + Vite + Element Plus + Pinia** 构建。旧版 JDK 8 + Vue 2 代码已冻结归档至仓库的 `jdk8-vue2` 分支。
 
 #### 项目源码

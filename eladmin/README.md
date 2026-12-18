@@ -1,5 +1,7 @@
 # ELADMIN JPA 后端
 
+[English](README.en.md) | 简体中文
+
 本目录是基于 Spring Boot 2.7.18 和 Spring Data JPA 的 Maven 多模块项目。项目概览和前端运行方式见[仓库 README](../README.md)与[前端 README](../eladmin-web/README.md)。
 
 ## 本地开发
