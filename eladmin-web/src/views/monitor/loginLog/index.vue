@@ -67,7 +67,7 @@
       style="width: 100%;"
     >
       <el-table-column type="index" :index="crud.getRowIndex" label="序号" width="64" />
-      <el-table-column :show-overflow-tooltip="true" prop="username" min-width="130" label="用户名">
+      <el-table-column :show-overflow-tooltip="true" prop="username" min-width="115" label="用户名">
         <template #default="scope">
           <div class="login-user-cell">
             <span>{{ scope.row.username || '-' }}</span>
@@ -83,14 +83,14 @@
         </template>
       </el-table-column>
       <el-table-column :show-overflow-tooltip="true" prop="requestIp" width="128" label="登录IP" />
-      <el-table-column :show-overflow-tooltip="true" prop="address" min-width="115" label="登录地点">
+      <el-table-column :show-overflow-tooltip="true" prop="address" min-width="150" label="登录地点">
         <template #default="scope">
           {{ scope.row.address || '-' }}
         </template>
       </el-table-column>
-      <el-table-column :show-overflow-tooltip="true" prop="browser" min-width="135" label="浏览器" />
-      <el-table-column :show-overflow-tooltip="true" prop="os" min-width="120" label="操作系统" />
-      <el-table-column :show-overflow-tooltip="true" prop="msg" min-width="180" label="提示消息" />
+      <el-table-column :show-overflow-tooltip="true" prop="browser" min-width="140" label="浏览器" />
+      <el-table-column :show-overflow-tooltip="true" prop="os" min-width="145" label="操作系统" />
+      <el-table-column :show-overflow-tooltip="true" prop="msg" min-width="130" label="提示消息" />
       <el-table-column :show-overflow-tooltip="true" prop="createTime" width="166" label="登录时间" />
       <el-table-column
         v-if="checkPer(['loginLog:unlock'])"
