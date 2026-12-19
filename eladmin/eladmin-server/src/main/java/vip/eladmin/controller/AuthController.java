@@ -50,6 +50,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -73,6 +74,9 @@ import java.util.concurrent.TimeUnit;
 @RequiredArgsConstructor
 @Api(tags = "系统：系统授权接口")
 public class AuthController {
+    private static final String INVALID_CREDENTIALS_MESSAGE = "用户名或密码错误";
+    private static final String DUMMY_PASSWORD_HASH = new BCryptPasswordEncoder().encode(IdUtil.fastSimpleUUID());
+
     private final SecurityProperties properties;
     private final RedisUtils redisUtils;
     private final OnlineUserService onlineUserService;
@@ -90,9 +94,15 @@ public class AuthController {
     public ResponseEntity<Object> login(@Validated @RequestBody AuthUserDto authUser, HttpServletRequest request) throws Exception {
         String username = authUser.getUsername() == null ? null : authUser.getUsername().trim();
         String requestIp = StringUtils.getIp(request);
+        String sourceIp = StringUtils.getRemoteIp(request);
         String browser = StringUtils.getBrowser(request);
         String os = StringUtils.getOs(request);
+        // 单来源 IP 失败频控前置拦截（仅统计失败请求，不影响共享出口下的正常登录；超限直接返回 HTTP 429）
+        loginSecurityService.checkLoginFailRateLimit(sourceIp);
+        String auditFailureMessage = null;
         try {
+            // 先按「用户名 + 直连来源 IP」校验临时限制，存在与不存在用户名统一返回 HTTP 429
+            loginSecurityService.checkNotLocked(username, sourceIp);
             boolean captchaEnabled = configApi.getBoolean(SysConfigKeys.ACCOUNT_CAPTCHA_ENABLED, true);
             if (captchaEnabled) {
                 // 校验验证码键前缀，防止匿名请求删除任意 Redis 键
@@ -118,24 +128,29 @@ public class AuthController {
             if (authUser.getPassword().length() > 4096) {
                 throw new BadRequestException("密码长度超出限制");
             }
-            // 在 RSA 解密与完整权限加载前按用户名轻量拦截已锁定账号，不提前暴露不存在账号
-            loginSecurityService.checkNotLockedByUsername(username);
             String password;
             try {
                 password = RsaUtils.decryptByPrivateKey(RsaProperties.privateKey, authUser.getPassword());
             } catch (Exception e) {
                 throw new BadRequestException("密码解密失败，请刷新页面后重试");
             }
-            // 获取数据库确认的用户身份，同一账号按用户 ID 统一计数并二次兜底锁定状态
-            JwtUserDto jwtUser = userDetailsService.loadUserByUsername(username);
-            Long userId = jwtUser.getUser().getId();
-            username = jwtUser.getUsername();
-            loginSecurityService.checkNotLocked(userId, username);
-            // 验证用户密码
-            if (!passwordEncoder.matches(password, jwtUser.getPassword())) {
-                throw new BadRequestException(loginSecurityService.recordLoginFailure(userId));
+            // 加载待校验用户：不存在或密码错误统一返回相同提示并执行等量 BCrypt 校验，消除用户名与状态枚举
+            JwtUserDto jwtUser = userDetailsService.loadUserForLogin(username);
+            if (jwtUser == null) {
+                passwordEncoder.matches(password, DUMMY_PASSWORD_HASH);
+                String failureNote = loginSecurityService.recordLoginFailure(username, sourceIp);
+                auditFailureMessage = "用户不存在（" + failureNote + "）";
+                throw new BadRequestException(INVALID_CREDENTIALS_MESSAGE);
             }
-            loginSecurityService.clearLoginFailure(userId, username);
+            if (!passwordEncoder.matches(password, jwtUser.getPassword())) {
+                auditFailureMessage = loginSecurityService.recordLoginFailure(username, sourceIp);
+                throw new BadRequestException(INVALID_CREDENTIALS_MESSAGE);
+            }
+            if (!Boolean.TRUE.equals(jwtUser.getUser().getEnabled())) {
+                throw new BadRequestException("账号未激活！");
+            }
+            username = jwtUser.getUsername();
+            loginSecurityService.clearLoginFailure(username, sourceIp);
             Authentication authentication = new UsernamePasswordAuthenticationToken(jwtUser, null, jwtUser.getAuthorities());
             SecurityContextHolder.getContext().setAuthentication(authentication);
             // 生成令牌
@@ -154,10 +169,20 @@ public class AuthController {
             // 返回登录信息
             return ResponseEntity.ok(authInfo);
         } catch (Exception e) {
-            String message = StringUtils.isNotBlank(e.getMessage()) ? e.getMessage() : "登录失败";
+            if (!isTooManyRequests(e)) {
+                loginSecurityService.recordLoginSourceFailure(sourceIp);
+            }
+            String message = StringUtils.isNotBlank(auditFailureMessage)
+                    ? auditFailureMessage
+                    : (StringUtils.isNotBlank(e.getMessage()) ? e.getMessage() : "登录失败");
             publishLoginLog(username, false, message, requestIp, browser, os);
             throw e;
         }
+    }
+
+    private boolean isTooManyRequests(Exception e) {
+        return e instanceof BadRequestException
+                && Integer.valueOf(HttpStatus.TOO_MANY_REQUESTS.value()).equals(((BadRequestException) e).getStatus());
     }
 
     private void publishLoginLog(String username, boolean status, String msg,
@@ -210,7 +235,8 @@ public class AuthController {
 
     @ApiOperation("获取验证码")
     @AnonymousGetMapping(value = "/code")
-    public ResponseEntity<Object> getCode() {
+    public ResponseEntity<Object> getCode(HttpServletRequest request) {
+        loginSecurityService.checkCodeRateLimit(StringUtils.getRemoteIp(request));
         boolean captchaEnabled = configApi.getBoolean(SysConfigKeys.ACCOUNT_CAPTCHA_ENABLED, true);
         if (!captchaEnabled) {
             return ResponseEntity.ok(Collections.singletonMap("captchaEnabled", false));
@@ -240,16 +266,16 @@ public class AuthController {
     private LoginCodeEnum resolveCaptchaType() {
         String configured = configApi.getValue(SysConfigKeys.ACCOUNT_CAPTCHA_TYPE);
         if (configured == null) {
-            return captchaConfig.getCodeType() != null ? captchaConfig.getCodeType() : LoginCodeEnum.ARITHMETIC;
+            return captchaConfig.getCodeType() != null ? captchaConfig.getCodeType() : LoginCodeEnum.SPEC;
         }
         if (StringUtils.isBlank(configured)) {
-            return LoginCodeEnum.ARITHMETIC;
+            return LoginCodeEnum.SPEC;
         }
         try {
             return LoginCodeEnum.valueOf(configured.trim().replace('-', '_').toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
-            log.warn("无效的登录验证码类型配置 [{}]，已默认回退为算术验证码（arithmetic）", configured);
-            return LoginCodeEnum.ARITHMETIC;
+            log.warn("无效的登录验证码类型配置 [{}]，已默认回退为字符验证码（spec）", configured);
+            return LoginCodeEnum.SPEC;
         }
     }
 

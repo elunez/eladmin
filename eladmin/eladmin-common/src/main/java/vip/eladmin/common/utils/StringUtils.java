@@ -173,6 +173,21 @@ public class StringUtils extends org.apache.commons.lang3.StringUtils {
     }
 
     /**
+     * 获取直连来源 IP（仅基于 {@link HttpServletRequest#getRemoteAddr()}，不信任可伪造的转发请求头），
+     * 适用于接口限流、登录防护等安全边界场景；反向代理部署请通过 Spring Boot / Servlet 容器的转发头策略可信改写 remoteAddr。
+     */
+    public static String getRemoteIp(HttpServletRequest request) {
+        if (request == null) {
+            return UNKNOWN;
+        }
+        String ip = request.getRemoteAddr();
+        if (isBlank(ip)) {
+            return UNKNOWN;
+        }
+        return ip.trim();
+    }
+
+    /**
      * 根据ip获取详细地址
      */
     public static String getCityInfo(String ip) {

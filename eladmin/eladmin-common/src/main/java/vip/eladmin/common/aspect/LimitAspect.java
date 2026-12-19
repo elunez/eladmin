@@ -31,6 +31,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.data.redis.core.script.RedisScript;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import javax.servlet.http.HttpServletRequest;
 import java.lang.reflect.Method;
@@ -71,24 +72,31 @@ public class LimitAspect {
         Method signatureMethod = signature.getMethod();
         Limit limit = signatureMethod.getAnnotation(Limit.class);
         LimitType limitType = limit.limitType();
-        String key = limit.key();
-        if (StringUtils.isEmpty(key)) {
-            if (limitType == LimitType.IP) {
-                key = StringUtils.getIp(request);
-            } else {
-                key = signatureMethod.getName();
-            }
-        }
+        String key = resolveLimitKey(limit, limitType, signatureMethod, request);
+        String uri = request == null || request.getRequestURI() == null
+                ? "" : request.getRequestURI().replace("/", "_");
 
-        ImmutableList<Object> keys = ImmutableList.of(StringUtils.join(limit.prefix(), "_", key, "_", request.getRequestURI().replace("/", "_")));
+        ImmutableList<Object> keys = ImmutableList.of(StringUtils.join(limit.prefix(), "_", key, "_", uri));
 
         Long count = redisTemplate.execute(LIMIT_SCRIPT, keys, limit.count(), limit.period());
-        if (ObjUtil.isNotNull(count) && count.intValue() <= limit.count()) {
+        if (ObjUtil.isNotNull(count) && count <= limit.count()) {
             logger.info("第{}次访问key为 {}，描述为 [{}] 的接口", count, keys, limit.name());
             return joinPoint.proceed();
         } else {
-            throw new BadRequestException("访问次数受限制");
+            throw new BadRequestException(HttpStatus.TOO_MANY_REQUESTS, "请求过于频繁，请稍后再试");
         }
+    }
+
+    /**
+     * 解析限流键：IP 模式下无论是否显式配置 {@code key} 均绑定直连来源 IP，避免退化为全局限流
+     */
+    private String resolveLimitKey(Limit limit, LimitType limitType, Method signatureMethod, HttpServletRequest request) {
+        String customKey = limit.key();
+        if (limitType == LimitType.IP) {
+            String remoteIp = StringUtils.getRemoteIp(request);
+            return StringUtils.isEmpty(customKey) ? remoteIp : customKey + "_" + remoteIp;
+        }
+        return StringUtils.isEmpty(customKey) ? signatureMethod.getName() : customKey;
     }
 
     /**

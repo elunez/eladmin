@@ -35,5 +35,22 @@ public class LoginProperties {
      */
     private boolean singleLogin = false;
 
+    /**
+     * 登录与验证码按直连来源 IP 的频率限制配置（次数填 0 表示关闭）
+     */
+    private RateLimit rateLimit = new RateLimit();
+
     public static final String cacheKey = "user-login-cache:";
+
+    @Data
+    public static class RateLimit {
+        /** 获取验证码限流窗口（秒） */
+        private int codePeriod = 60;
+        /** 窗口内单来源 IP 允许获取验证码的最大次数（0 表示关闭） */
+        private int codeCount = 120;
+        /** 登录失败限流窗口（秒） */
+        private int loginFailPeriod = 60;
+        /** 窗口内单来源 IP 允许登录失败的最大次数（0 表示关闭；正常登录成功不计数） */
+        private int loginFailCount = 30;
+    }
 }

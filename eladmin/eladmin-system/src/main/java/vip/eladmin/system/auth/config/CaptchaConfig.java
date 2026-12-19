@@ -24,6 +24,7 @@ import vip.eladmin.common.utils.StringUtils;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
 import java.awt.*;
+import java.security.SecureRandom;
 
 /**
  * 登录验证码配置信息
@@ -85,13 +86,13 @@ public class CaptchaConfig {
     /**
      * 依据指定验证码类型生成验证码
      *
-     * @param targetType 目标验证码类型（为空时回退默认配置或算术验证码）
+     * @param targetType 目标验证码类型（为空时回退默认配置或字符验证码）
      * @return 验证码实例
      */
     public Captcha getCaptcha(LoginCodeEnum targetType) {
         LoginCodeEnum resolvedType = targetType != null
                 ? targetType
-                : (this.codeType != null ? this.codeType : LoginCodeEnum.ARITHMETIC);
+                : (this.codeType != null ? this.codeType : LoginCodeEnum.SPEC);
         int textLength = Math.max(length, MIN_TEXT_CAPTCHA_LENGTH);
         Captcha captcha;
         switch (resolvedType) {
@@ -127,22 +128,25 @@ public class CaptchaConfig {
     }
 
     static class FixedArithmeticCaptcha extends ArithmeticCaptcha {
+
+        private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+        private static final int MIN_OPERAND = 10;
+        private static final int OPERAND_BOUND = 90;
+
         public FixedArithmeticCaptcha(int width, int height) {
             super(width, height);
         }
 
         @Override
         protected char[] alphas() {
-            // 生成随机数字和运算符
-            int n1 = num(1, 10), n2 = num(1, 10);
-            int opt = num(3);
+            // 使用两位数加减运算扩大答案空间（-89 ~ 198，共 288 个不同结果）
+            int n1 = MIN_OPERAND + SECURE_RANDOM.nextInt(OPERAND_BOUND);
+            int n2 = MIN_OPERAND + SECURE_RANDOM.nextInt(OPERAND_BOUND);
+            boolean addition = SECURE_RANDOM.nextBoolean();
+            int res = addition ? (n1 + n2) : (n1 - n2);
+            char optChar = addition ? '+' : '-';
 
-            // 计算结果
-            int res = new int[]{n1 + n2, n1 - n2, n1 * n2}[opt];
-            // 转换为字符运算符
-            char optChar = "+-x".charAt(opt);
-
-            this.setArithmeticString(String.format("%s%c%s=?", n1, optChar, n2));
+            this.setArithmeticString(String.format("%d%c%d=?", n1, optChar, n2));
             this.chars = String.valueOf(res);
 
             return chars.toCharArray();

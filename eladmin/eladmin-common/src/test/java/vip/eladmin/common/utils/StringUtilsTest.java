@@ -91,6 +91,18 @@ public class StringUtilsTest {
     }
 
     @Test
+    public void testGetRemoteIpIgnoresSpoofedForwardedHeaders() {
+        assertEquals("unknown", StringUtils.getRemoteIp(null));
+
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.addHeader("x-forwarded-for", "1.2.3.4, 5.6.7.8");
+        request.addHeader("Proxy-Client-IP", "9.9.9.9");
+        request.addHeader("WL-Proxy-Client-IP", "8.8.8.8");
+        request.setRemoteAddr("10.0.0.8");
+        assertEquals("10.0.0.8", StringUtils.getRemoteIp(request));
+    }
+
+    @Test
     public void testGetOs() {
         assertEquals("unknown", StringUtils.getOs(null));
 

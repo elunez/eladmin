@@ -25,6 +25,7 @@ import vip.eladmin.system.service.UserService;
 import vip.eladmin.system.model.resp.UserDto;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.stereotype.Service;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -60,6 +61,33 @@ public class UserDetailsServiceImpl implements UserDetailsService {
                 userCacheManager.addUserCache(username, jwtUserDto);
             }
         }
+        return jwtUserDto;
+    }
+
+    /**
+     * 供登录接口加载认证用户信息：用户不存在返回 {@code null}；
+     * 禁用账号返回未写入缓存的占位 {@link JwtUserDto}，便于在密码校验通过后再提示禁用状态，防止匿名枚举。
+     *
+     * @param username 用户名
+     * @return 登录用户详情，不存在时返回 {@code null}
+     */
+    public JwtUserDto loadUserForLogin(String username) {
+        JwtUserDto jwtUserDto = userCacheManager.getUserCache(username);
+        if (jwtUserDto != null) {
+            return jwtUserDto;
+        }
+        UserDto user = userService.getLoginData(username);
+        if (user == null) {
+            return null;
+        }
+        if (!Boolean.TRUE.equals(user.getEnabled())) {
+            return new JwtUserDto(user, Collections.emptyList());
+        }
+        long revision = userCacheManager.authorizationRevision(user.getId());
+        List<AuthorityDto> authorities = roleService.buildPermissions(user);
+        jwtUserDto = new JwtUserDto(user, authorities);
+        jwtUserDto.setAuthorizationRevision(revision);
+        userCacheManager.addUserCache(username, jwtUserDto);
         return jwtUserDto;
     }
 }

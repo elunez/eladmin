@@ -72,4 +72,8 @@ public interface CacheKey {
     String LOGIN_LOCK = "login::lock:";
     String LOGIN_FAIL_COUNT_BY_ID = "login::id:fail:";
     String LOGIN_LOCK_BY_ID = "login::id:lock:";
+    String LOGIN_SOURCE_FAIL_COUNT = "login::src:fail:";
+    String LOGIN_SOURCE_LOCK = "login::src:lock:";
+    String AUTH_CODE_RATE_LIMIT = "login::rate:code:";
+    String AUTH_LOGIN_FAIL_RATE_LIMIT = "login::rate:login-fail:";
 }

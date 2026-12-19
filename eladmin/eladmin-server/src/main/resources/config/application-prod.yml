@@ -58,22 +58,32 @@ spring:
 login:
   #  是否限制单用户登录
   single-login: false
+  #  登录与验证码按来源 IP 限流配置（次数设为 0 表示关闭；登录限流仅统计失败请求，不影响正常集中登录）
+  rate-limit:
+    # 获取验证码限流窗口/秒
+    code-period: 60
+    # 单来源 IP 窗口内允许获取验证码的最大次数
+    code-count: 120
+    # 登录失败限流窗口/秒
+    login-fail-period: 60
+    # 单来源 IP 窗口内允许登录失败的最大次数
+    login-fail-count: 30
   # Redis用户登录缓存配置
   user-cache:
     # 存活时间/秒
     idle-time: 21600
   #  验证码
   code:
-    #  验证码类型配置 查看 LoginProperties 类
-    code-type: arithmetic
+    #  验证码类型配置 查看 LoginCodeEnum 类
+    code-type: spec
     #  登录图形验证码有效时间/分钟
     expiration: 2
-    #  验证码高度
-    width: 111
     #  验证码宽度
+    width: 111
+    #  验证码高度
     height: 36
     # 内容长度
-    length: 2
+    length: 4
     # 字体名称，为空则使用默认字体，如遇到线上乱码，设置其他字体即可
     font-name:
     # 字体大小
