@@ -103,6 +103,21 @@ public class StringUtilsTest {
     }
 
     @Test
+    public void testGetIPNormalizesIpv6Loopback() {
+        MockHttpServletRequest ipv4Loopback = new MockHttpServletRequest();
+        ipv4Loopback.setRemoteAddr("127.0.0.1");
+        String expectedLocalIp = getIp(ipv4Loopback);
+
+        MockHttpServletRequest ipv6FullLoopback = new MockHttpServletRequest();
+        ipv6FullLoopback.setRemoteAddr("0:0:0:0:0:0:0:1");
+        assertEquals(expectedLocalIp, getIp(ipv6FullLoopback));
+
+        MockHttpServletRequest ipv6ShortLoopback = new MockHttpServletRequest();
+        ipv6ShortLoopback.setRemoteAddr("::1");
+        assertEquals(expectedLocalIp, getIp(ipv6ShortLoopback));
+    }
+
+    @Test
     public void testGetOs() {
         assertEquals("unknown", StringUtils.getOs(null));
 

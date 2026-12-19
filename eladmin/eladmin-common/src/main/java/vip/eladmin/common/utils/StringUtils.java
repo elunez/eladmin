@@ -156,12 +156,15 @@ public class StringUtils extends org.apache.commons.lang3.StringUtils {
         if (ip == null || ip.isEmpty() || UNKNOWN.equalsIgnoreCase(ip)) {
             ip = request.getRemoteAddr();
         }
+        if (ip == null) {
+            return UNKNOWN;
+        }
         String comma = ",";
-        String localhost = "127.0.0.1";
         if (ip.contains(comma)) {
             ip = ip.split(",")[0];
         }
-        if (localhost.equals(ip)) {
+        ip = ip.trim();
+        if ("127.0.0.1".equals(ip) || "0:0:0:0:0:0:0:1".equals(ip) || "::1".equals(ip)) {
             // 获取本机真正的ip地址
             try {
                 ip = InetAddress.getLocalHost().getHostAddress();
