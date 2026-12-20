@@ -1,9 +1,9 @@
 .head-container {
-  padding-bottom: 12px;
+  padding-bottom: var(--app-head-padding-bottom);
   .filter-item {
     display: inline-block;
     vertical-align: middle;
-    margin: 0 8px 10px 0;
+    margin: 0 var(--app-filter-gap-x) var(--app-filter-gap-y) 0;
   }
   .el-input.filter-item,
   .el-date-editor.filter-item,
@@ -12,27 +12,27 @@
     vertical-align: middle;
   }
   .el-form-item-label {
-    margin: 0 6px 10px 0;
+    margin: 0 6px var(--app-filter-gap-y) 0;
     display: inline-block;
     text-align: right;
     vertical-align: middle;
-    font-size: 13.5px;
+    font-size: var(--app-form-label-font-size);
     font-weight: 500;
     color: #374151;
-    line-height: 32px;
+    line-height: var(--app-control-height);
     padding: 0 4px;
   }
   .el-button + .el-button {
     margin-left: 0 !important;
   }
   .el-select__caret {
-    line-height: 32px;
+    line-height: var(--app-control-height);
   }
   .date-item {
     display: inline-flex !important;
     vertical-align: middle;
-    margin: 0 8px 10px 0;
-    height: 32px !important;
+    margin: 0 var(--app-filter-gap-x) var(--app-filter-gap-y) 0;
+    height: var(--app-control-height) !important;
     width: 240px !important;
   }
 }

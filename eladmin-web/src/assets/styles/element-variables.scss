@@ -22,8 +22,164 @@
   --el-bg-color-overlay: #ffffff;
   --el-popover-bg-color: #ffffff;
 
-  --el-component-size-small: 32px;
-
   --el-border-radius-base: 6px;
   --el-border-radius-small: 4px;
+}
+
+/* 三档全局界面密度：标准（default，承接原 32px 精调样式）/ 紧凑（small，30px）/ 宽松（large，38px） */
+:root,
+html[data-size="default"] {
+  --el-component-size: 32px;
+  --el-component-size-small: 32px;
+  --el-component-size-large: 38px;
+
+  --app-control-height: 32px;
+  --app-control-line-height: 30px;
+  --app-control-font-size: 13px;
+  --app-button-padding-x: 14px;
+  --app-input-padding-x: 11px;
+  --app-select-padding-y: 4px;
+  --app-select-padding-x: 12px;
+  --app-select-line-height: 24px;
+  --app-select-tag-height: 22px;
+  --app-select-input-height: 22px;
+  --app-number-control-height: 15px;
+  --app-radio-button-padding-x: 15px;
+  --app-radio-button-font-size: 12.5px;
+
+  --app-form-label-font-size: 13.5px;
+  --app-form-item-margin-bottom: 18px;
+  --app-head-padding-bottom: 12px;
+  --app-filter-gap-x: 8px;
+  --app-filter-gap-y: 10px;
+  --app-container-padding: 16px 28px 20px 24px;
+
+  --app-table-font-size: 13px;
+  --app-table-header-height: 40px;
+  --app-table-cell-padding-y: 8px;
+  --app-table-cell-padding-x: 10px;
+  --app-table-cell-line-height: 24px;
+  --app-table-checkbox-header-height: 23px;
+  --app-tag-height: 24px;
+  --app-tag-padding-x: 8px;
+  --app-tag-font-size: 12px;
+
+  --app-tree-font-size: 13.5px;
+  --app-tree-node-height: 34px;
+
+  --app-pagination-height: 30px;
+  --app-pagination-inner-height: 28px;
+  --app-pagination-font-size: 13px;
+
+  --app-dropdown-item-line-height: 34px;
+  --app-dropdown-item-padding-x: 16px;
+  --app-dropdown-item-font-size: 13px;
+
+  --app-dialog-header-padding: 16px 24px;
+  --app-dialog-body-padding: 20px 24px;
+  --app-dialog-footer-padding: 12px 24px;
+}
+
+html[data-size="small"] {
+  --el-component-size: 30px;
+  --el-component-size-small: 30px;
+  --el-component-size-large: 30px;
+
+  --app-control-height: 30px;
+  --app-control-line-height: 28px;
+  --app-control-font-size: 12.5px;
+  --app-button-padding-x: 12px;
+  --app-input-padding-x: 10px;
+  --app-select-padding-y: 3px;
+  --app-select-padding-x: 10px;
+  --app-select-line-height: 22px;
+  --app-select-tag-height: 20px;
+  --app-select-input-height: 20px;
+  --app-number-control-height: 14px;
+  --app-radio-button-padding-x: 13px;
+  --app-radio-button-font-size: 12.5px;
+
+  --app-form-label-font-size: 13px;
+  --app-form-item-margin-bottom: 14px;
+  --app-head-padding-bottom: 9px;
+  --app-filter-gap-x: 7px;
+  --app-filter-gap-y: 8px;
+  --app-container-padding: 14px 24px 18px 20px;
+
+  --app-table-font-size: 13px;
+  --app-table-header-height: 36px;
+  --app-table-cell-padding-y: 6px;
+  --app-table-cell-padding-x: 8px;
+  --app-table-cell-line-height: 23px;
+  --app-table-checkbox-header-height: 22px;
+  --app-tag-height: 22px;
+  --app-tag-padding-x: 7px;
+  --app-tag-font-size: 12px;
+
+  --app-tree-font-size: 13px;
+  --app-tree-node-height: 30px;
+
+  --app-pagination-height: 28px;
+  --app-pagination-inner-height: 26px;
+  --app-pagination-font-size: 12.5px;
+
+  --app-dropdown-item-line-height: 30px;
+  --app-dropdown-item-padding-x: 14px;
+  --app-dropdown-item-font-size: 12.5px;
+
+  --app-dialog-header-padding: 14px 22px;
+  --app-dialog-body-padding: 16px 22px;
+  --app-dialog-footer-padding: 10px 22px;
+}
+
+html[data-size="large"] {
+  --el-component-size: 38px;
+  --el-component-size-small: 38px;
+  --el-component-size-large: 38px;
+
+  --app-control-height: 38px;
+  --app-control-line-height: 36px;
+  --app-control-font-size: 14px;
+  --app-button-padding-x: 16px;
+  --app-input-padding-x: 13px;
+  --app-select-padding-y: 6px;
+  --app-select-padding-x: 14px;
+  --app-select-line-height: 24px;
+  --app-select-tag-height: 24px;
+  --app-select-input-height: 24px;
+  --app-number-control-height: 18px;
+  --app-radio-button-padding-x: 18px;
+  --app-radio-button-font-size: 13.5px;
+
+  --app-form-label-font-size: 14px;
+  --app-form-item-margin-bottom: 20px;
+  --app-head-padding-bottom: 14px;
+  --app-filter-gap-x: 10px;
+  --app-filter-gap-y: 12px;
+  --app-container-padding: 20px 30px 24px 26px;
+
+  --app-table-font-size: 14px;
+  --app-table-header-height: 46px;
+  --app-table-cell-padding-y: 11px;
+  --app-table-cell-padding-x: 14px;
+  --app-table-cell-line-height: 26px;
+  --app-table-checkbox-header-height: 25px;
+  --app-tag-height: 26px;
+  --app-tag-padding-x: 10px;
+  --app-tag-font-size: 13px;
+
+  --app-tree-font-size: 14px;
+  --app-tree-node-height: 38px;
+
+  --app-pagination-height: 34px;
+  --app-pagination-inner-height: 32px;
+  --app-pagination-font-size: 14px;
+
+  --app-dropdown-item-line-height: 38px;
+  --app-dropdown-item-padding-x: 18px;
+  --app-dropdown-item-font-size: 14px;
+
+  --app-dialog-header-padding: 18px 26px;
+  --app-dialog-body-padding: 24px 26px;
+  --app-dialog-footer-padding: 14px 26px;
 }

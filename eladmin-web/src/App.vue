@@ -28,10 +28,18 @@ export default {
     elementSize() {
       const s = this.appStore.size
       if (s === 'large' || s === 'default' || s === 'small') return s
-      return s === 'medium' ? 'default' : 'small'
+      return 'default'
     }
   },
   watch: {
+    elementSize: {
+      handler(size) {
+        if (typeof document !== 'undefined') {
+          document.documentElement.dataset.size = size
+        }
+      },
+      immediate: true
+    },
     siteTitle(title) {
       const pageTitle = this.$route && this.$route.meta && this.$route.meta.title
       const suffix = title || 'ELADMIN'

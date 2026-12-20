@@ -11,7 +11,15 @@ function normalizeSize(rawSize) {
   if (rawSize === 'medium') {
     return 'default'
   }
-  return 'small'
+  return 'default'
+}
+
+export function applyDocumentSize(size) {
+  const normalized = normalizeSize(size)
+  if (typeof document !== 'undefined') {
+    document.documentElement.dataset.size = normalized
+  }
+  return normalized
 }
 
 export const useAppStore = defineStore('app', {
@@ -21,7 +29,7 @@ export const useAppStore = defineStore('app', {
       withoutAnimation: false
     },
     device: 'desktop',
-    size: normalizeSize(Cookies.get('size') || 'small')
+    size: normalizeSize(Cookies.get('size') || 'default')
   }),
   actions: {
     toggleSideBar() {
@@ -38,7 +46,7 @@ export const useAppStore = defineStore('app', {
       this.device = device
     },
     setSize(size) {
-      const normalized = normalizeSize(size)
+      const normalized = applyDocumentSize(size)
       this.size = normalized
       Cookies.set('size', normalized)
     }

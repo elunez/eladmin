@@ -145,7 +145,7 @@ aside {
 
 // main-container全局样式
 .app-container {
-  padding: 16px 28px 20px 24px;
+  padding: var(--app-container-padding);
   background-color: #ffffff;
 }
 

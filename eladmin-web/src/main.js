@@ -37,11 +37,11 @@ function normalizeElementSize(rawSize) {
   if (rawSize === 'large' || rawSize === 'default' || rawSize === 'small') {
     return rawSize
   }
-  if (rawSize === 'medium') {
-    return 'default'
-  }
-  return 'small'
+  return 'default'
 }
+
+const initialElementSize = normalizeElementSize(Cookies.get('size') || 'default')
+document.documentElement.dataset.size = initialElementSize
 
 app.use(store)
 app.use(router)
@@ -51,7 +51,7 @@ app.use(permission)
 app.use(dict)
 app.use(ElementPlus, {
   locale: zhCn,
-  size: normalizeElementSize(Cookies.get('size') || 'small')
+  size: initialElementSize
 })
 
 app.mount('#app')

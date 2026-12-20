@@ -73,7 +73,7 @@
 
 // 表格现代质感：浅灰表头、柔和横线、紧致舒适行高、等宽数字
 .el-table {
-  font-size: 13px;
+  font-size: var(--app-table-font-size);
   color: #374151;
   font-variant-numeric: tabular-nums;
 
@@ -86,56 +86,64 @@
     background-color: #f7f8fa !important;
     color: #334155;
     font-weight: 600;
-    font-size: 13px;
-    height: 40px;
-    padding: 8px 0;
+    font-size: var(--app-table-font-size);
+    height: var(--app-table-header-height);
+    padding: var(--app-table-cell-padding-y) 0;
     border-bottom: 1px solid #ebeef5 !important;
 
-    .el-checkbox.el-checkbox--small {
-      height: 23px;
+    .el-checkbox,
+    .el-checkbox.el-checkbox--small,
+    .el-checkbox.el-checkbox--large {
+      height: var(--app-table-checkbox-header-height);
       vertical-align: top;
     }
   }
 
   td.el-table__cell,
   td {
-    padding: 8px 0;
+    padding: var(--app-table-cell-padding-y) 0;
     border-bottom: 1px solid #f0f2f5;
     background-color: #ffffff;
 
     > .cell {
-      min-height: 24px;
-      line-height: 24px;
+      min-height: var(--app-table-cell-line-height);
+      line-height: var(--app-table-cell-line-height);
     }
 
-    // 表格内小尺寸控件统一收口到 24px 行框（普通列表行高统一为 41px），不影响表单 32px 控件高度
-    .el-switch--small {
-      height: 24px;
-      line-height: 24px;
+    // 表格内控件统一收口到单元格行框高度，不影响表单控件高度
+    .el-switch,
+    .el-switch--small,
+    .el-switch--large {
+      height: var(--app-table-cell-line-height);
+      line-height: var(--app-table-cell-line-height);
       vertical-align: top;
     }
 
+    .el-tag,
     .el-tag--small,
+    .el-tag--large,
     .el-avatar,
     .el-image.el-avatar {
       vertical-align: top;
     }
 
     .el-table__expand-icon {
-      height: 24px;
-      line-height: 24px;
+      height: var(--app-table-cell-line-height);
+      line-height: var(--app-table-cell-line-height);
       vertical-align: top;
     }
 
-    .el-checkbox.el-checkbox--small {
-      height: 24px;
+    .el-checkbox,
+    .el-checkbox.el-checkbox--small,
+    .el-checkbox.el-checkbox--large {
+      height: var(--app-table-cell-line-height);
       vertical-align: top;
     }
 
     .table-action-group,
     .ud-operation,
     [class*='-row-actions'] {
-      height: 24px;
+      height: var(--app-table-cell-line-height);
       vertical-align: top;
     }
   }
@@ -203,11 +211,13 @@
   overflow: clip;
 }
 
-.el-table--small {
-  font-size: 13px;
+.el-table--default,
+.el-table--small,
+.el-table--large {
+  font-size: var(--app-table-font-size);
 
   .cell {
-    padding: 0 10px;
+    padding: 0 var(--app-table-cell-padding-x);
   }
 }
 
@@ -223,7 +233,7 @@
     margin-left: 0 !important;
     border: 0;
     padding: 2px 1px;
-    font-size: 13px;
+    font-size: var(--app-table-font-size);
 
     .el-icon + span {
       margin-left: 3px;
@@ -241,20 +251,19 @@
   }
 }
 
-.el-button--small {
-  padding: 8px 14px;
-  font-size: 13px;
-  border-radius: 6px;
-
-  &:not(.is-link):not(.is-text) {
-    height: 32px;
-    line-height: 30px;
-    padding-top: 0;
-    padding-bottom: 0;
+.el-button,
+.el-button--small,
+.el-button--large {
+  &:where(:not(.is-link):not(.is-text)) {
+    height: var(--app-control-height);
+    line-height: var(--app-control-line-height);
+    padding: 0 var(--app-button-padding-x);
+    font-size: var(--app-control-font-size);
+    border-radius: 6px;
   }
 
   &.is-circle {
-    width: 32px;
+    width: var(--app-control-height);
     padding: 0;
   }
 }
@@ -471,22 +480,26 @@
   border-radius: 6px;
 }
 
-.el-input--small {
-  --el-input-height: 32px;
-  font-size: 13px;
+.el-input,
+.el-input--small,
+.el-input--large {
+  --el-input-height: var(--app-control-height);
+  font-size: var(--app-control-font-size);
 
   .el-input__wrapper {
-    padding: 1px 11px;
+    padding: 1px var(--app-input-padding-x);
   }
 }
 
-.el-select--small {
+.el-select,
+.el-select--small,
+.el-select--large {
   .el-select__wrapper {
-    min-height: 32px;
-    padding: 4px 12px;
+    min-height: var(--app-control-height);
+    padding: var(--app-select-padding-y) var(--app-select-padding-x);
     gap: 6px;
-    font-size: 13px;
-    line-height: 24px;
+    font-size: var(--app-control-font-size);
+    line-height: var(--app-select-line-height);
   }
 
   .el-select__selection {
@@ -497,38 +510,40 @@
     }
 
     .el-tag {
-      height: 22px;
+      height: var(--app-select-tag-height);
       padding: 0 7px;
       border-color: #e5e7eb;
     }
   }
 
   .el-select__input {
-    height: 22px;
+    height: var(--app-select-input-height);
   }
 }
 
-.el-input-number--small {
-  height: 32px;
-  line-height: 30px;
+.el-input-number,
+.el-input-number--small,
+.el-input-number--large {
+  height: var(--app-control-height);
+  line-height: var(--app-control-line-height);
 
   .el-input-number__increase,
   .el-input-number__decrease {
-    width: 32px;
-    font-size: 13px;
+    width: var(--app-control-height);
+    font-size: var(--app-control-font-size);
   }
 
   &.is-controls-right {
-    .el-input--small .el-input__wrapper {
+    .el-input .el-input__wrapper {
       padding-left: 15px;
-      padding-right: 42px;
+      padding-right: calc(var(--app-control-height) + 10px);
     }
 
     .el-input-number__increase,
     .el-input-number__decrease {
-      --el-input-number-controls-height: 15px;
-      height: 15px;
-      line-height: 15px;
+      --el-input-number-controls-height: var(--app-number-control-height);
+      height: var(--app-number-control-height);
+      line-height: var(--app-number-control-height);
     }
   }
 }
@@ -565,23 +580,27 @@
   }
 }
 
-.el-radio-button--small {
+.el-radio-button,
+.el-radio-button--small,
+.el-radio-button--large {
   .el-radio-button__inner {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    height: 32px;
-    padding: 0 15px;
-    font-size: 12.5px;
+    height: var(--app-control-height);
+    padding: 0 var(--app-radio-button-padding-x);
+    font-size: var(--app-radio-button-font-size);
     line-height: 1;
   }
 }
 
-.el-radio.el-radio--small {
-  height: 32px;
+.el-radio,
+.el-radio.el-radio--small,
+.el-radio.el-radio--large {
+  height: var(--app-control-height);
 
   .el-radio__label {
-    font-size: 13.5px;
+    font-size: var(--app-form-label-font-size);
   }
 
   .el-radio__inner {
@@ -590,11 +609,13 @@
   }
 }
 
-.el-checkbox.el-checkbox--small {
-  height: 32px;
+.el-checkbox,
+.el-checkbox.el-checkbox--small,
+.el-checkbox.el-checkbox--large {
+  height: var(--app-control-height);
 
   .el-checkbox__label {
-    font-size: 13.5px;
+    font-size: var(--app-form-label-font-size);
   }
 
   .el-checkbox__inner {
@@ -612,9 +633,11 @@
   }
 }
 
-.el-switch--small {
-  height: 32px;
-  font-size: 13px;
+.el-switch,
+.el-switch--small,
+.el-switch--large {
+  height: var(--app-control-height);
+  font-size: var(--app-control-font-size);
   line-height: 20px;
 
   .el-switch__core {
@@ -644,11 +667,13 @@
   }
 }
 
-.el-tag--small {
+.el-tag,
+.el-tag--small,
+.el-tag--large {
   --el-icon-size: 14px;
-  height: 24px;
-  padding: 0 8px;
-  font-size: 12px;
+  height: var(--app-tag-height);
+  padding: 0 var(--app-tag-padding-x);
+  font-size: var(--app-tag-font-size);
 
   &.is-closable {
     padding-right: 5px;
@@ -659,43 +684,55 @@
   }
 }
 
+.el-date-editor.el-input__wrapper,
 .el-date-editor--small.el-input__wrapper,
-.el-range-editor--small.el-input__wrapper {
-  height: 32px;
+.el-date-editor--large.el-input__wrapper,
+.el-range-editor.el-input__wrapper,
+.el-range-editor--small.el-input__wrapper,
+.el-range-editor--large.el-input__wrapper {
+  height: var(--app-control-height);
 }
 
-.el-range-editor--small {
+.el-range-editor,
+.el-range-editor--small,
+.el-range-editor--large {
   .el-range-input {
-    height: 30px;
-    line-height: 30px;
-    font-size: 13px;
+    height: var(--app-control-line-height);
+    line-height: var(--app-control-line-height);
+    font-size: var(--app-control-font-size);
   }
 
   .el-range-separator {
-    font-size: 13px;
-    line-height: 30px;
+    font-size: var(--app-control-font-size);
+    line-height: var(--app-control-line-height);
   }
 }
 
-.el-form--small {
-  .el-form-item__label {
-    height: 32px;
-    line-height: 32px;
-    font-size: 13.5px;
+.el-form,
+.el-form--small,
+.el-form--large {
+  .el-form-item {
+    margin-bottom: var(--app-form-item-margin-bottom);
+  }
+
+  &:where(:not(.el-form--label-top)) .el-form-item__label {
+    height: var(--app-control-height);
+    line-height: var(--app-control-height);
+    font-size: var(--app-form-label-font-size);
   }
 
   .el-form-item__content {
-    line-height: 32px;
+    line-height: var(--app-control-height);
   }
 }
 
 // 树组件现代行高与选中态
 .el-tree {
   color: #374151;
-  font-size: 13.5px;
+  font-size: var(--app-tree-font-size);
 
   .el-tree-node__content {
-    height: 34px;
+    height: var(--app-tree-node-height);
     border-radius: 6px;
     margin: 1px 0;
     padding-right: 8px;
@@ -763,7 +800,7 @@
   box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
 
   .el-dialog__header {
-    padding: 16px 24px;
+    padding: var(--app-dialog-header-padding);
     margin-right: 0;
     border-bottom: 1px solid #f0f2f5;
   }
@@ -783,11 +820,11 @@
   }
 
   .el-dialog__body {
-    padding: 20px 24px;
+    padding: var(--app-dialog-body-padding);
   }
 
   .el-dialog__footer {
-    padding: 12px 24px;
+    padding: var(--app-dialog-footer-padding);
     border-top: 1px solid #f0f2f5;
   }
 }
@@ -1111,7 +1148,7 @@
   }
 }
 
-// 分页器现代块状页码与 30px 控件对齐
+// 分页器现代块状页码与密度控件对齐
 .el-pagination {
   font-variant-numeric: tabular-nums;
   display: flex;
@@ -1121,28 +1158,28 @@
 
   .el-pagination__total,
   .el-pagination__jump {
-    height: 30px;
-    line-height: 30px;
-    font-size: 13px;
+    height: var(--app-pagination-height);
+    line-height: var(--app-pagination-height);
+    font-size: var(--app-pagination-font-size);
     color: #64748b;
   }
 
   .el-pagination__sizes .el-select__wrapper,
   .el-pagination__editor .el-input__wrapper {
-    min-height: 30px;
-    height: 30px;
-    font-size: 13px;
+    min-height: var(--app-pagination-height);
+    height: var(--app-pagination-height);
+    font-size: var(--app-pagination-font-size);
   }
 
   .el-pagination__sizes .el-input .el-input__inner,
   .el-pagination__editor.el-input .el-input__inner {
-    height: 28px;
-    line-height: 28px;
-    font-size: 13px;
+    height: var(--app-pagination-inner-height);
+    line-height: var(--app-pagination-inner-height);
+    font-size: var(--app-pagination-font-size);
   }
 
   .el-pagination__sizes .el-input__icon {
-    line-height: 30px;
+    line-height: var(--app-pagination-height);
   }
 
   &.is-background {
@@ -1153,9 +1190,10 @@
       background-color: #f4f6f8;
       color: #4b5563;
       font-weight: 500;
-      min-width: 30px;
-      height: 30px;
-      line-height: 30px;
+      min-width: var(--app-pagination-height);
+      height: var(--app-pagination-height);
+      line-height: var(--app-pagination-height);
+      font-size: var(--app-pagination-font-size);
       transition: all 0.2s ease;
 
       &:hover {
@@ -1193,9 +1231,9 @@
   }
 
   .el-dropdown-menu__item {
-    padding: 0 16px;
-    font-size: 13px;
-    line-height: 34px;
+    padding: 0 var(--app-dropdown-item-padding-x);
+    font-size: var(--app-dropdown-item-font-size);
+    line-height: var(--app-dropdown-item-line-height);
   }
 }
 

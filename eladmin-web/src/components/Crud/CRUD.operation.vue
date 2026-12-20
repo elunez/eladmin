@@ -300,8 +300,8 @@ export default {
     display: inline-flex;
   }
   .crud-opts .crud-opts-right .el-button {
-    width: 32px;
-    height: 32px;
+    width: var(--app-control-height, 32px);
+    height: var(--app-control-height, 32px);
     padding: 0;
     display: inline-flex;
     align-items: center;
