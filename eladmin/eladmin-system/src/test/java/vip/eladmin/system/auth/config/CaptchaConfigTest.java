@@ -17,9 +17,13 @@ class CaptchaConfigTest {
     @Test
     void defaultsToSpecCaptchaWithAtLeastFourCharacters() {
         CaptchaConfig config = new CaptchaConfig();
-        Captcha captcha = config.getCaptcha();
-        assertTrue(captcha instanceof SpecCaptcha);
-        assertEquals(4, captcha.text().length());
+        for (int i = 0; i < 50; i++) {
+            Captcha captcha = config.getCaptcha();
+            assertTrue(captcha instanceof SpecCaptcha);
+            String text = captcha.text();
+            assertEquals(4, text.length());
+            assertTrue(text.matches("[A-Za-z]{4}"), "spec 验证码应仅包含英文字母，实际：" + text);
+        }
     }
 
     @Test

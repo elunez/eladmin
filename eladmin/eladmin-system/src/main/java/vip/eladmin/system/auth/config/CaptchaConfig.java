@@ -117,6 +117,7 @@ public class CaptchaConfig {
             case SPEC:
                 captcha = new SpecCaptcha(width, height);
                 captcha.setLen(textLength);
+                captcha.setCharType(Captcha.TYPE_ONLY_CHAR);
                 break;
             default:
                 throw new BadRequestException("验证码配置信息错误！正确配置查看 LoginCodeEnum ");
