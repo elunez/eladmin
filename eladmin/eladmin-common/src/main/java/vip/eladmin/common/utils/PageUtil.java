@@ -29,16 +29,13 @@ public class PageUtil extends cn.hutool.core.util.PageUtil {
     /**
      * List 分页
      */
-    public static <T> List<T> paging(int page, int size , List<T> list) {
-        int fromIndex = page * size;
-        int toIndex = page * size + size;
-        if(fromIndex > list.size()){
+    public static <T> List<T> paging(int page, int size, List<T> list) {
+        long fromIndex = Math.max(0L, page) * size;
+        if (size <= 0 || fromIndex >= list.size()) {
             return Collections.emptyList();
-        } else if(toIndex >= list.size()) {
-            return list.subList(fromIndex,list.size());
-        } else {
-            return list.subList(fromIndex,toIndex);
         }
+        int toIndex = (int) Math.min(fromIndex + size, list.size());
+        return list.subList((int) fromIndex, toIndex);
     }
 
     /**
