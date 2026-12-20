@@ -19,9 +19,7 @@
           <screenfull id="screenfull" class="right-menu-item hover-effect" />
         </el-tooltip>
 
-        <el-tooltip content="组件尺寸" effect="dark" placement="bottom">
-          <size-select id="size-select" class="right-menu-item hover-effect" />
-        </el-tooltip>
+        <size-select id="size-select" class="right-menu-item hover-effect" />
       </template>
 
       <el-dropdown class="avatar-container hover-effect" trigger="click">
@@ -162,6 +160,11 @@ export default {
     align-items: center;
     gap: 4px;
     height: 100%;
+    user-select: none;
+
+    :deep(input) {
+      user-select: text;
+    }
 
     &:focus {
       outline: none;
