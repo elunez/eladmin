@@ -11,7 +11,8 @@ ELADMIN 是一个前后端分离的后台管理系统，使用 Spring Boot 2.7.1
 
 - 本版源码 [GitHub](https://github.com/elunez/eladmin) · [Gitee](https://gitee.com/elunez/eladmin)
 - MyBatis-Plus 版源码 [GitHub](https://github.com/elunez/eladmin-mp) · [Gitee](https://gitee.com/elunez/eladmin-mp)
-- [开发文档](https://eladmin.vip) · [在线演示（MyBatis-Plus 版）](https://eladmin.vip/demo/)
+- 移动端源码 [GitHub](https://github.com/elunez/eladmin-app)
+- [开发文档](https://eladmin.vip) · [桌面端演示](https://eladmin.vip/demo/) · [移动端演示](https://eladmin.vip/app-demo)
 
 在线演示账号为 `admin`，密码为 `123456`。
 
@@ -43,6 +44,12 @@ ELADMIN 是一个前后端分离的后台管理系统，使用 Spring Boot 2.7.1
 - **认证与监控**支持 JWT 会话、在线用户管理、单账号登录限制和接口限流，并提供操作日志、异常日志、Druid SQL 监控和服务器监控。
 - **开发与任务调度**提供前后端 CRUD 代码生成、通用表格和字典组件、Quartz 定时任务。
 - **工具**包括本地存储、S3 兼容对象存储、邮件和支付宝支付。
+
+## 移动端
+
+配套移动端控制台 [eladmin-app](https://github.com/elunez/eladmin-app) 维护在独立仓库，基于 **uni-app（Vue 3 + TypeScript + Vite + Pinia）** 构建，一套代码覆盖 **H5、iOS & Android App 与微信小程序**。内置工作台与自定义应用中心、服务与 Redis 监控、在线用户强退、日志审计、定时任务管控、用户管理及 WebSocket 实时消息推送；在环境变量中设置 `VITE_APP_BACKEND_MODE=jpa` 即可自动适配本版后端（0-based 分页）。
+
+- [移动端源码](https://github.com/elunez/eladmin-app) · [移动端文档](https://eladmin.vip/pages/050101/) · [移动端演示](https://eladmin.vip/app-demo)
 
 ## 生产环境 JWT 密钥
 

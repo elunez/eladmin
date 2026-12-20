@@ -11,7 +11,8 @@ ELADMIN is an admin system with a separated front end and back end. It uses Spri
 
 - This edition: [GitHub](https://github.com/elunez/eladmin) · [Gitee](https://gitee.com/elunez/eladmin)
 - MyBatis-Plus edition: [GitHub](https://github.com/elunez/eladmin-mp) · [Gitee](https://gitee.com/elunez/eladmin-mp)
-- [Documentation](https://eladmin.vip) (Chinese) · [Online demo](https://eladmin.vip/demo/) (MyBatis-Plus edition)
+- Mobile edition: [GitHub](https://github.com/elunez/eladmin-app)
+- [Documentation](https://eladmin.vip/en/) · [Desktop demo](https://eladmin.vip/demo/) · [Mobile demo](https://eladmin.vip/app-demo)
 
 The demo account is `admin` with the password `123456`.
 
@@ -45,6 +46,12 @@ The demo account is `admin` with the password `123456`.
 - **Authentication and monitoring** include JWT sessions, online-user management, a single-login-per-account limit and API rate limiting. Operation logs, exception logs, Druid SQL monitoring and server monitoring are provided.
 - **Development and scheduling** include front-end and back-end CRUD code generation, generic table and dictionary components, and Quartz scheduled tasks.
 - **Tools** include local storage, S3-compatible object storage, email and Alipay payment.
+
+## Mobile Console
+
+The companion mobile console [eladmin-app](https://github.com/elunez/eladmin-app) lives in its own repository and is built with **uni-app (Vue 3 + TypeScript + Vite + Pinia)**, targeting **H5, iOS & Android App, and WeChat Mini Program** from a single codebase. It covers a customizable workbench, server and Redis monitoring, online-session kick-out, log auditing, scheduled job control, user management, and real-time WebSocket notifications; set `VITE_APP_BACKEND_MODE=jpa` in the environment file to connect with this edition (0-based pagination).
+
+- [Repository](https://github.com/elunez/eladmin-app) · [Mobile Docs](https://eladmin.vip/en/pages/050101/) · [Mobile Demo](https://eladmin.vip/app-demo)
 
 ## JWT Secret in Production
 
