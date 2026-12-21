@@ -31,7 +31,7 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 import vip.eladmin.common.api.UserApi;
 import vip.eladmin.common.exception.BadRequestException;
 import vip.eladmin.common.model.LoginUser;
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 
 /**
  * 获取当前登录的用户

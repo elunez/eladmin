@@ -7,7 +7,7 @@ English | [简体中文](README.md)
 [![GitHub stars](https://img.shields.io/github/stars/elunez/eladmin.svg?style=social&label=Stars)](https://github.com/elunez/eladmin)
 [![GitHub forks](https://img.shields.io/github/forks/elunez/eladmin.svg?style=social&label=Fork)](https://github.com/elunez/eladmin)
 
-ELADMIN is an admin system with a separated front end and back end. It uses Spring Boot 2.7.18, Spring Data JPA, Spring Security, JWT, Redis and Vue 3 (Vite + Element Plus + Pinia). The front-end source, back-end source and database initialization scripts all live in this repository.
+ELADMIN is an admin system with a separated front end and back end. It uses Spring Boot 4.1.4, Spring Data JPA, Spring Security, JWT, Redis and Vue 3 (Vite + Element Plus + Pinia). The front-end source, back-end source and database initialization scripts all live in this repository.
 
 - This edition: [GitHub](https://github.com/elunez/eladmin) · [Gitee](https://gitee.com/elunez/eladmin)
 - MyBatis-Plus edition: [GitHub](https://github.com/elunez/eladmin-mp) · [Gitee](https://gitee.com/elunez/eladmin-mp)
@@ -22,7 +22,7 @@ The demo account is `admin` with the password `123456`.
 
 ## Quick Start
 
-1. Prepare JDK 8, Maven, MySQL and Redis. Import [eladmin.sql](sql/eladmin.sql) to initialize the database. Import [quartz.sql](sql/quartz.sql) as well if you enable Quartz clustering.
+1. Prepare JDK 17+ (JDK 17 / 21 LTS recommended), Maven, MySQL and Redis. Import [eladmin.sql](sql/eladmin.sql) to initialize the database. Import [quartz.sql](sql/quartz.sql) as well if you enable Quartz clustering.
 2. Open [eladmin/pom.xml](eladmin/pom.xml) in your IDE. The `dev` profile is active by default. Configure MySQL and Redis in [application-dev.yml](eladmin/eladmin-server/src/main/resources/config/application-dev.yml) and [application.yml](eladmin/eladmin-server/src/main/resources/config/application.yml), then run [EladminApplication](eladmin/eladmin-server/src/main/java/vip/eladmin/EladminApplication.java) in `eladmin-server`. The back end listens on port `8000` by default.
 3. From the repository root, go into `eladmin-web`, install the dependencies and start the front end. It is served at `http://localhost:8013` by default. For the required Node.js version and the production build command, see the [front-end README](eladmin-web/README.en.md).
 

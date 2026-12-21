@@ -15,9 +15,6 @@
  */
 package vip.eladmin.common.aspect;
 
-import com.alibaba.fastjson2.JSON;
-import com.alibaba.fastjson2.JSONArray;
-import com.alibaba.fastjson2.JSONObject;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
@@ -27,15 +24,19 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.multipart.MultipartFile;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 import vip.eladmin.common.annotation.Log;
 import vip.eladmin.common.model.LogRecordEvent;
+import vip.eladmin.common.utils.JsonUtils;
 import vip.eladmin.common.utils.RequestHolder;
 import vip.eladmin.common.utils.SecurityUtils;
 import vip.eladmin.common.utils.StringUtils;
 import vip.eladmin.common.utils.ThrowableUtil;
 
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
 import java.util.ArrayList;
@@ -105,18 +106,21 @@ public class LogAspect {
         Log aopLog = method.getAnnotation(Log.class);
 
         String methodName = joinPoint.getTarget().getClass().getName() + "." + signature.getName() + "()";
-        JSONObject params = getParameter(method, joinPoint.getArgs());
+        ObjectNode params = getParameter(method, joinPoint.getArgs());
 
         String username = getUsername();
         if (StringUtils.isBlank(username)) {
-            username = params.getString("username");
+            JsonNode usernameNode = params.get("username");
+            if (usernameNode != null && usernameNode.isString()) {
+                username = usernameNode.asString();
+            }
         }
 
         LogRecordEvent event = LogRecordEvent.builder()
                 .logType(logType)
                 .time(costTime)
                 .method(methodName)
-                .params(JSON.toJSONString(params))
+                .params(JsonUtils.toJson(params))
                 .description(aopLog != null ? aopLog.value() : "")
                 .username(username)
                 .requestIp(StringUtils.getIp(request))
@@ -129,8 +133,8 @@ public class LogAspect {
     /**
      * 根据方法和传入的参数获取请求参数
      */
-    private static JSONObject getParameter(Method method, Object[] args) {
-        JSONObject params = new JSONObject();
+    private static ObjectNode getParameter(Method method, Object[] args) {
+        ObjectNode params = JsonUtils.createObjectNode();
         Parameter[] parameters = method.getParameters();
         for (int i = 0; i < parameters.length; i++) {
             if (args[i] instanceof MultipartFile) {
@@ -144,17 +148,17 @@ public class LogAspect {
             }
             RequestBody requestBody = parameters[i].getAnnotation(RequestBody.class);
             if (requestBody != null) {
-                Object json = JSON.toJSON(args[i]);
-                if (json instanceof JSONArray) {
-                    params.put("reqBodyList", json);
-                } else if (json instanceof JSONObject) {
-                    params.putAll((JSONObject) json);
-                } else if (json != null) {
-                    params.put(parameters[i].getName(), json);
+                JsonNode json = JsonUtils.valueToTree(args[i]);
+                if (json instanceof ArrayNode) {
+                    params.set("reqBodyList", json);
+                } else if (json instanceof ObjectNode) {
+                    params.setAll((ObjectNode) json);
+                } else if (json != null && !json.isNull()) {
+                    params.set(parameters[i].getName(), json);
                 }
             } else {
                 String key = parameters[i].getName();
-                params.put(key, JSON.toJSON(args[i]));
+                params.set(key, JsonUtils.valueToTree(args[i]));
             }
         }
         // 递归脱敏所有敏感字段
@@ -165,19 +169,17 @@ public class LogAspect {
     /**
      * 递归脱敏 JSON 对象和数组中的敏感凭据字段
      */
-    private static void maskSensitiveFields(Object node) {
-        if (node instanceof JSONObject) {
-            JSONObject obj = (JSONObject) node;
-            for (String key : new ArrayList<>(obj.keySet())) {
+    private static void maskSensitiveFields(JsonNode node) {
+        if (node instanceof ObjectNode obj) {
+            for (String key : new ArrayList<>(obj.propertyNames())) {
                 if (key != null && SENSITIVE_KEYS.contains(key.toLowerCase(Locale.ROOT))) {
                     obj.put(key, "******");
                 } else {
                     maskSensitiveFields(obj.get(key));
                 }
             }
-        } else if (node instanceof JSONArray) {
-            JSONArray array = (JSONArray) node;
-            for (Object item : array) {
+        } else if (node instanceof ArrayNode array) {
+            for (JsonNode item : array) {
                 maskSensitiveFields(item);
             }
         }

@@ -28,7 +28,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.core.authority.AuthorityUtils;
@@ -44,9 +44,9 @@ import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.web.filter.CorsFilter;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
-import javax.servlet.Filter;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.Filter;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -84,16 +84,16 @@ class SecurityResponseHeadersTest {
     @Autowired
     private WebApplicationContext context;
 
-    @MockBean(name = "el")
+    @MockitoBean(name = "el")
     private AuthorityConfig authority;
 
-    @MockBean
+    @MockitoBean
     private UserService userService;
 
-    @MockBean
+    @MockitoBean
     private AuthorizationService authorizationService;
 
-    @MockBean
+    @MockitoBean
     private VerifyService verifyService;
 
     @TempDir
@@ -143,7 +143,7 @@ class SecurityResponseHeadersTest {
                         .characterEncoding("UTF-8")
                         .requestAttr("download", download))
                 .andExpect(status().isOk())
-                .andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=download.txt"))
+                .andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename*=UTF-8''download.txt"))
                 .andExpect(content().bytes(data)));
     }
 
@@ -182,8 +182,10 @@ class SecurityResponseHeadersTest {
         @Bean
         TokenProvider tokenProvider() {
             TokenProvider provider = mock(TokenProvider.class);
-            Claims claims = Jwts.claims().setSubject("fixture");
-            claims.put(TokenProvider.AUTHORITIES_UID_KEY, 1L);
+            Claims claims = Jwts.claims()
+                    .subject("fixture")
+                    .add(TokenProvider.AUTHORITIES_UID_KEY, 1L)
+                    .build();
             when(provider.getToken(any(HttpServletRequest.class)))
                     .thenAnswer(call -> call.<HttpServletRequest>getArgument(0).getHeader(HttpHeaders.AUTHORIZATION));
             when(provider.loginKey(TEST_TOKEN)).thenReturn(TEST_SESSION);

@@ -3,7 +3,7 @@
     <parent>
         <artifactId>eladmin</artifactId>
         <groupId>vip.eladmin</groupId>
-        <version>3.2</version>
+        <version>4.0-SNAPSHOT</version>
     </parent>
     <modelVersion>4.0.0</modelVersion>
 
@@ -11,7 +11,7 @@
     <name>核心模块</name>
 
     <properties>
-        <jjwt.version>0.11.5</jjwt.version>
+        <jjwt.version>0.13.0</jjwt.version>
     </properties>
 
     <dependencies>
@@ -21,7 +21,7 @@
             <artifactId>eladmin-common</artifactId>
         </dependency>
 
-        <!-- jwt -->
+        <!-- jwt（使用自定义 Jackson 3 序列化器，不再引入 jjwt-jackson / Jackson 2） -->
         <dependency>
             <groupId>io.jsonwebtoken</groupId>
             <artifactId>jjwt-api</artifactId>
@@ -31,11 +31,7 @@
             <groupId>io.jsonwebtoken</groupId>
             <artifactId>jjwt-impl</artifactId>
             <version>${jjwt.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>io.jsonwebtoken</groupId>
-            <artifactId>jjwt-jackson</artifactId>
-            <version>${jjwt.version}</version>
+            <scope>runtime</scope>
         </dependency>
     </dependencies>
 </project>

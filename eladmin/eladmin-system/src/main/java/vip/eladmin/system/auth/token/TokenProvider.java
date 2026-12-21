@@ -18,8 +18,13 @@ package vip.eladmin.system.auth.token;
 import cn.hutool.crypto.digest.DigestUtil;
 import cn.hutool.core.util.IdUtil;
 import io.jsonwebtoken.*;
+import io.jsonwebtoken.io.AbstractDeserializer;
+import io.jsonwebtoken.io.AbstractSerializer;
+import io.jsonwebtoken.io.Deserializer;
+import io.jsonwebtoken.io.Serializer;
 import io.jsonwebtoken.security.Keys;
 import lombok.extern.slf4j.Slf4j;
+import tools.jackson.databind.json.JsonMapper;
 import vip.eladmin.common.exception.BadRequestException;
 import vip.eladmin.system.auth.config.SecurityProperties;
 import vip.eladmin.system.model.resp.JwtUserDto;
@@ -30,8 +35,10 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
-import javax.servlet.http.HttpServletRequest;
-import java.security.Key;
+import jakarta.servlet.http.HttpServletRequest;
+import javax.crypto.SecretKey;
+import java.io.OutputStream;
+import java.io.Reader;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
@@ -45,7 +52,22 @@ import java.util.regex.Pattern;
 @Component
 public class TokenProvider implements InitializingBean {
 
-    private Key signingKey;
+    private static final JsonMapper JWT_JSON_MAPPER = JsonMapper.builder().build();
+    private static final Serializer<Map<String, ?>> JSON_SERIALIZER = new AbstractSerializer<>() {
+        @Override
+        protected void doSerialize(Map<String, ?> map, OutputStream out) {
+            JWT_JSON_MAPPER.writeValue(out, map);
+        }
+    };
+    private static final Deserializer<Map<String, ?>> JSON_DESERIALIZER = new AbstractDeserializer<>() {
+        @Override
+        @SuppressWarnings("unchecked")
+        protected Map<String, ?> doDeserialize(Reader reader) {
+            return JWT_JSON_MAPPER.readValue(reader, Map.class);
+        }
+    };
+
+    private SecretKey signingKey;
     private JwtParser jwtParser;
     private final RedisUtils redisUtils;
     private final SecurityProperties properties;
@@ -74,8 +96,9 @@ public class TokenProvider implements InitializingBean {
         }
         this.signingKey = Keys.hmacShaKeyFor(keyBytes);
         // 初始化 JwtParser
-        jwtParser = Jwts.parserBuilder()
-                .setSigningKey(signingKey) // 使用预生成的签名密钥
+        jwtParser = Jwts.parser()
+                .json(JSON_DESERIALIZER)
+                .verifyWith(signingKey)
                 .build();
     }
 
@@ -93,13 +116,14 @@ public class TokenProvider implements InitializingBean {
         claims.put(AUTHORITIES_UID_KEY, user.getUser().getId());
         // 直接调用 Jwts.builder() 创建新实例
         return Jwts.builder()
+                .json(JSON_SERIALIZER)
                 // 设置自定义 Claims
-                .setClaims(claims)
-                .setId(IdUtil.simpleUUID())
+                .claims(claims)
+                .id(IdUtil.simpleUUID())
                 // 设置主题
-                .setSubject(user.getUsername())
+                .subject(user.getUsername())
                 // 使用预生成的签名密钥和算法签名
-                .signWith(signingKey, SignatureAlgorithm.HS512)
+                .signWith(signingKey, Jwts.SIG.HS512)
                 .compact();
     }
 
@@ -120,8 +144,8 @@ public class TokenProvider implements InitializingBean {
      */
     public Claims getClaims(String token) {
         return jwtParser
-                .parseClaimsJws(token)
-                .getBody();
+                .parseSignedClaims(token)
+                .getPayload();
     }
 
     /**

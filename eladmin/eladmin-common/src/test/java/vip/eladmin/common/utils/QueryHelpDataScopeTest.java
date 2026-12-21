@@ -21,7 +21,7 @@ import vip.eladmin.common.model.ActionDataScope;
 import vip.eladmin.common.model.DataScopeContextHolder;
 import vip.eladmin.common.api.DataScopeProvider;
 import org.junit.jupiter.api.Test;
-import javax.persistence.criteria.*;
+import jakarta.persistence.criteria.*;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashSet;

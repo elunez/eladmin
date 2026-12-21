@@ -15,14 +15,14 @@
  */
 package vip.eladmin.common.websocket;
 
-import com.alibaba.fastjson2.JSON;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import vip.eladmin.common.api.WebSocketAuthApi;
+import vip.eladmin.common.utils.JsonUtils;
 import vip.eladmin.common.utils.SpringBeanHolder;
-import javax.websocket.*;
-import javax.websocket.server.PathParam;
-import javax.websocket.server.ServerEndpoint;
+import jakarta.websocket.*;
+import jakarta.websocket.server.PathParam;
+import jakarta.websocket.server.ServerEndpoint;
 import java.io.IOException;
 import java.util.Collection;
 import java.util.HashSet;
@@ -103,7 +103,7 @@ public class WebSocketServer {
 	public void onMessage(String message, Session session) {
 		if (message != null && "ping".equalsIgnoreCase(message.trim())) {
 			try {
-				sendMessage(JSON.toJSONString(new SocketMsg("pong", MsgType.CONNECT)));
+				sendMessage(JsonUtils.toJson(new SocketMsg("pong", MsgType.CONNECT)));
 			} catch (IOException ignored) {
 			}
 			return;
@@ -201,7 +201,7 @@ public class WebSocketServer {
 	 * @param sid       目标通道标识，为 null 时推送给所有已鉴权会话
 	 */
 	public static void sendInfo(SocketMsg socketMsg, String sid) throws IOException {
-		String message = JSON.toJSONString(socketMsg);
+		String message = JsonUtils.toJson(socketMsg);
 		log.info("推送消息到 {}，推送内容: {}", sid, message);
 		for (WebSocketServer item : webSocketSet) {
 			try {
@@ -222,7 +222,7 @@ public class WebSocketServer {
 		if (socketMsg == null || webSocketSet.isEmpty()) {
 			return;
 		}
-		String message = JSON.toJSONString(socketMsg);
+		String message = JsonUtils.toJson(socketMsg);
 		for (WebSocketServer item : webSocketSet) {
 			try {
 				item.sendMessage(message);
@@ -250,7 +250,7 @@ public class WebSocketServer {
 		if (targetSet.isEmpty()) {
 			return;
 		}
-		String message = JSON.toJSONString(socketMsg);
+		String message = JsonUtils.toJson(socketMsg);
 		for (WebSocketServer item : webSocketSet) {
 			if (item.userId != null && targetSet.contains(item.userId)) {
 				try {

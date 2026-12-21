@@ -2,11 +2,11 @@
 
 [English](README.en.md) | 简体中文
 
-本目录是基于 Spring Boot 2.7.18 和 Spring Data JPA 的 Maven 多模块项目。项目概览和前端运行方式见[仓库 README](../README.md)与[前端 README](../eladmin-web/README.md)。
+本目录是基于 Spring Boot 4.1.4 和 Spring Data JPA 的 Maven 多模块项目。项目概览和前端运行方式见[仓库 README](../README.md)与[前端 README](../eladmin-web/README.md)。
 
 ## 本地开发
 
-1. 准备 JDK 8、Maven、MySQL 和 Redis，在 IDE 中打开本目录的 [pom.xml](pom.xml)。
+1. 准备 JDK 17+（推荐 JDK 17 / 21 LTS）、Maven、MySQL 和 Redis，在 IDE 中打开本目录的 [pom.xml](pom.xml)。
 2. 初始化 MySQL 数据库，使用 [eladmin.sql](../sql/eladmin.sql)。启用 Quartz 集群时，再导入 [quartz.sql](../sql/quartz.sql)。
 3. 默认启用 `dev` 环境。按本地环境配置 MySQL 和 Redis，分别见 [application-dev.yml](eladmin-server/src/main/resources/config/application-dev.yml) 和 [application.yml](eladmin-server/src/main/resources/config/application.yml)。
 4. 运行 `eladmin-server` 模块的 [EladminApplication](eladmin-server/src/main/java/vip/eladmin/EladminApplication.java)。

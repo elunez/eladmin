@@ -489,6 +489,12 @@ public class SysNoticeServiceImpl implements SysNoticeService {
         if (val instanceof Timestamp) {
             return (Timestamp) val;
         }
+        if (val instanceof java.time.LocalDateTime) {
+            return Timestamp.valueOf((java.time.LocalDateTime) val);
+        }
+        if (val instanceof java.time.Instant) {
+            return Timestamp.from((java.time.Instant) val);
+        }
         if (val instanceof Date) {
             return new Timestamp(((Date) val).getTime());
         }

@@ -15,7 +15,7 @@
 */
 package vip.eladmin.tools.model.query;
 
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import vip.eladmin.common.annotation.Query;
 import java.sql.Timestamp;
@@ -29,11 +29,11 @@ import java.util.List;
 public class S3StorageQueryCriteria {
 
     @Query(blurry = "name,bucket,suffix,type,createBy")
-    @ApiModelProperty(value = "模糊查询")
+    @Schema(description = "模糊查询")
     private String blurry;
 
     @Query(type = Query.Type.BETWEEN)
-    @ApiModelProperty(value = "创建时间")
+    @Schema(description = "创建时间")
     private List<Timestamp> createTime;
 
 }

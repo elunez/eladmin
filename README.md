@@ -7,7 +7,7 @@
 [![GitHub stars](https://img.shields.io/github/stars/elunez/eladmin.svg?style=social&label=Stars)](https://github.com/elunez/eladmin)
 [![GitHub forks](https://img.shields.io/github/forks/elunez/eladmin.svg?style=social&label=Fork)](https://github.com/elunez/eladmin)
 
-ELADMIN 是一个前后端分离的后台管理系统，使用 Spring Boot 2.7.18、Spring Data JPA、Spring Security、JWT、Redis 和 Vue 3（Vite + Element Plus + Pinia）。前后端源码和数据库初始化脚本位于同一仓库。
+ELADMIN 是一个前后端分离的后台管理系统，使用 Spring Boot 4.1.4、Spring Data JPA、Spring Security、JWT、Redis 和 Vue 3（Vite + Element Plus + Pinia）。前后端源码和数据库初始化脚本位于同一仓库。
 
 - 本版源码 [GitHub](https://github.com/elunez/eladmin) · [Gitee](https://gitee.com/elunez/eladmin)
 - MyBatis-Plus 版源码 [GitHub](https://github.com/elunez/eladmin-mp) · [Gitee](https://gitee.com/elunez/eladmin-mp)
@@ -20,7 +20,7 @@ ELADMIN 是一个前后端分离的后台管理系统，使用 Spring Boot 2.7.1
 
 ## 快速开始
 
-1. 准备 JDK 8、Maven、MySQL 和 Redis。导入 [eladmin.sql](sql/eladmin.sql) 初始化数据库，启用 Quartz 集群时再导入 [quartz.sql](sql/quartz.sql)。
+1. 准备 JDK 17+（推荐 JDK 17 / 21 LTS）、Maven、MySQL 和 Redis。导入 [eladmin.sql](sql/eladmin.sql) 初始化数据库，启用 Quartz 集群时再导入 [quartz.sql](sql/quartz.sql)。
 2. 在 IDE 中打开 [eladmin/pom.xml](eladmin/pom.xml)。默认启用 `dev` 环境，在 [application-dev.yml](eladmin/eladmin-server/src/main/resources/config/application-dev.yml) 和 [application.yml](eladmin/eladmin-server/src/main/resources/config/application.yml) 中配置 MySQL 和 Redis，再运行 `eladmin-server` 的 [EladminApplication](eladmin/eladmin-server/src/main/java/vip/eladmin/EladminApplication.java)。后端默认端口为 `8000`。
 3. 从仓库根目录进入 `eladmin-web`，安装依赖并启动前端。默认访问 `http://localhost:8013`。Node.js 版本和生产构建命令见[前端说明](eladmin-web/README.md)。
 

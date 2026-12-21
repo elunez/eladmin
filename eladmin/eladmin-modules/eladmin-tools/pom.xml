@@ -3,7 +3,7 @@
     <parent>
         <artifactId>eladmin-modules</artifactId>
         <groupId>vip.eladmin</groupId>
-        <version>3.2</version>
+        <version>4.0-SNAPSHOT</version>
     </parent>
     <modelVersion>4.0.0</modelVersion>
 
@@ -20,10 +20,10 @@
             <artifactId>eladmin-common</artifactId>
         </dependency>
 
-        <!--邮件依赖（由 Spring Boot 2.7 BOM 托管版本，保留 javax.mail.* 兼容 JDK 8）-->
+        <!-- 邮件依赖（Spring Boot 官方 Jakarta Mail Starter） -->
         <dependency>
-            <groupId>com.sun.mail</groupId>
-            <artifactId>jakarta.mail</artifactId>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
         </dependency>
 
         <!--支付宝依赖-->

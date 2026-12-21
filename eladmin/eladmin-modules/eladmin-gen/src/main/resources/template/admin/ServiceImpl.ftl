@@ -50,7 +50,7 @@ import vip.eladmin.common.utils.PageUtil;
 import vip.eladmin.common.utils.QueryHelp;
 import java.util.List;
 import java.io.IOException;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletResponse;
 import vip.eladmin.common.model.PageResult;
 
 /**

@@ -63,8 +63,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
-import javax.servlet.http.HttpServletResponse;
-import javax.validation.constraints.NotBlank;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.constraints.NotBlank;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -165,13 +165,14 @@ public class UserServiceImpl implements UserService {
     @Override
     public UserDto findById(long id) {
         String key = CacheKey.USER_ID + id;
-        User user = redisUtils.get(key, User.class);
-        if (user == null) {
-            user = userRepository.findById(id).orElseGet(User::new);
+        UserDto userDto = redisUtils.get(key, UserDto.class);
+        if (userDto == null) {
+            User user = userRepository.findById(id).orElseGet(User::new);
             ValidationUtil.isNull(user.getId(), "用户", "id", id);
-            redisUtils.set(key, user, 1, TimeUnit.DAYS);
+            userDto = userMapper.toDto(user);
+            redisUtils.set(key, userDto, 1, TimeUnit.DAYS);
         }
-        return userMapper.toDto(user);
+        return userDto;
     }
 
     /**

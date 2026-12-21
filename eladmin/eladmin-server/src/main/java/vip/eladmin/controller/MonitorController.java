@@ -15,8 +15,8 @@
  */
 package vip.eladmin.controller;
 
-import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiOperation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -36,14 +36,14 @@ import vip.eladmin.service.MonitorService;
  */
 @RestController
 @RequiredArgsConstructor
-@Api(tags = "系统-服务监控管理")
+@Tag(name = "系统-服务监控管理")
 @RequestMapping("/api/monitor")
 public class MonitorController {
 
     private final MonitorService serverService;
 
     @GetMapping
-    @ApiOperation("查询服务监控")
+    @Operation(summary = "查询服务监控")
     @PreAuthorize("@el.check('monitor:list')")
     @Limit(key = "monitor", period = 60, count = 60, name = "查询服务监控", prefix = "limit", limitType = LimitType.IP)
     public ResponseEntity<ServerMonitorVo> queryMonitor() {
@@ -51,7 +51,7 @@ public class MonitorController {
     }
 
     @GetMapping("/redis")
-    @ApiOperation("查询缓存监控")
+    @Operation(summary = "查询缓存监控")
     @PreAuthorize("@el.check('cache:list')")
     @Limit(key = "monitor_redis", period = 60, count = 60, name = "查询缓存监控", prefix = "limit", limitType = LimitType.IP)
     public ResponseEntity<RedisMonitorVo> queryRedisMonitor() {

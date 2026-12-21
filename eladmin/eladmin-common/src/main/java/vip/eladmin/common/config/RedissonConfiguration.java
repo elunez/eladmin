@@ -24,7 +24,7 @@ import org.redisson.config.SentinelServersConfig;
 import org.redisson.config.SingleServerConfig;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.boot.autoconfigure.data.redis.RedisProperties;
+import org.springframework.boot.data.redis.autoconfigure.DataRedisProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import vip.eladmin.common.utils.StringUtils;
@@ -32,7 +32,7 @@ import java.time.Duration;
 import java.util.List;
 
 /**
- * Redisson 独立客户端配置，复用 Spring Boot {@link RedisProperties} 装配分布式锁能力。
+ * Redisson 独立客户端配置，复用 Spring Boot {@link DataRedisProperties} 装配分布式锁能力。
  * <p>
  * 仅装配 {@link RedissonClient} 而不接管 Spring Data Redis 的 Lettuce {@code RedisConnectionFactory}；
  * 支持单机、哨兵（Sentinel）与集群（Cluster）模式及 TLS（{@code rediss://}），可通过 {@code redisson.enabled=false} 关闭。
@@ -57,13 +57,14 @@ public class RedissonConfiguration {
      */
     @Bean(destroyMethod = "shutdown")
     @ConditionalOnMissingBean(RedissonClient.class)
-    public RedissonClient redissonClient(RedisProperties redisProperties) {
+    public RedissonClient redissonClient(DataRedisProperties redisProperties) {
         Config config = new Config();
-        String protocol = redisProperties.isSsl() ? "rediss://" : "redis://";
+        boolean sslEnabled = redisProperties.getSsl() != null && redisProperties.getSsl().isEnabled();
+        String protocol = sslEnabled ? "rediss://" : "redis://";
         int timeout = toMillis(redisProperties.getTimeout(), DEFAULT_TIMEOUT_MS);
         int connectTimeout = toMillis(redisProperties.getConnectTimeout(), DEFAULT_CONNECT_TIMEOUT_MS);
 
-        RedisProperties.Pool pool = redisProperties.getLettuce() != null
+        DataRedisProperties.Pool pool = redisProperties.getLettuce() != null
                 ? redisProperties.getLettuce().getPool()
                 : null;
         int poolSize = (pool != null && pool.getMaxActive() > 0) ? pool.getMaxActive() : DEFAULT_POOL_SIZE;
@@ -72,7 +73,7 @@ public class RedissonConfiguration {
                 : Math.min(DEFAULT_MIN_IDLE, poolSize);
 
         if (redisProperties.getSentinel() != null && hasNodes(redisProperties.getSentinel().getNodes())) {
-            RedisProperties.Sentinel sentinel = redisProperties.getSentinel();
+            DataRedisProperties.Sentinel sentinel = redisProperties.getSentinel();
             SentinelServersConfig sentinelConfig = config.useSentinelServers()
                     .setMasterName(sentinel.getMaster())
                     .addSentinelAddress(formatAddresses(protocol, sentinel.getNodes()))
@@ -104,7 +105,7 @@ public class RedissonConfiguration {
         return Redisson.create(config);
     }
 
-    private static void applyCommonConfig(BaseConfig<?> baseConfig, RedisProperties props,
+    private static void applyCommonConfig(BaseConfig<?> baseConfig, DataRedisProperties props,
                                           int timeout, int connectTimeout) {
         baseConfig.setTimeout(timeout);
         baseConfig.setConnectTimeout(connectTimeout);

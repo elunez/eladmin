@@ -18,7 +18,7 @@ package vip.eladmin.system.service;
 import vip.eladmin.system.model.entity.Dept;
 import vip.eladmin.system.model.resp.DeptDto;
 import vip.eladmin.system.model.query.DeptQueryCriteria;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.List;
 import java.util.Set;

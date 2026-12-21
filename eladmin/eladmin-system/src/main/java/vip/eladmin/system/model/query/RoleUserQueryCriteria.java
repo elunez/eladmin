@@ -15,7 +15,7 @@
  */
 package vip.eladmin.system.model.query;
 
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 /**
@@ -27,9 +27,9 @@ import lombok.Data;
 @Data
 public class RoleUserQueryCriteria {
 
-    @ApiModelProperty(value = "模糊搜索（用户名/昵称/电话/邮箱）")
+    @Schema(description = "模糊搜索（用户名/昵称/电话/邮箱）")
     private String blurry;
 
-    @ApiModelProperty(value = "账号启用状态")
+    @Schema(description = "账号启用状态")
     private Boolean enabled;
 }

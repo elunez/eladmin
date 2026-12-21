@@ -1,30 +1,28 @@
 package vip.eladmin.system.auth.service;
 
-import com.alibaba.fastjson2.JSON;
-import com.alibaba.fastjson2.JSONFactory;
-import com.alibaba.fastjson2.JSONWriter;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.redis.serializer.RedisSerializer;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import vip.eladmin.common.config.RedisConfiguration;
 import vip.eladmin.common.constant.CacheKey;
 import vip.eladmin.common.utils.RedisUtils;
 import vip.eladmin.system.auth.config.LoginProperties;
-import vip.eladmin.system.model.resp.AuthorityDto;
-import vip.eladmin.system.model.resp.JwtUserDto;
-import vip.eladmin.system.model.resp.UserDto;
+import vip.eladmin.system.model.resp.*;
 
-import java.util.Collections;
+import java.sql.Timestamp;
+import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.when;
 
 /**
- * {@link UserCacheManager} 与 FastJson2 序列化往返及事务同步单元测试
+ * {@link UserCacheManager} 与 Jackson 3 Redis 序列化往返及事务同步单元测试
  */
 @ExtendWith(MockitoExtension.class)
 class UserCacheManagerTest {
@@ -33,25 +31,53 @@ class UserCacheManagerTest {
     private RedisUtils redisUtils;
 
     @Test
-    void fastJson2RoundTripPreservesJwtUserDtoAuthorizationRevision() {
-        JSONFactory.getDefaultObjectReaderProvider().addAutoTypeAccept("vip.eladmin");
+    void jackson3RedisRoundTripPreservesJwtUserDtoAndOnlineSession() {
+        RedisSerializer<Object> serializer = RedisConfiguration.createJsonRedisSerializer();
+        Timestamp now = Timestamp.valueOf("2026-12-21 09:30:00");
+        Date loginDate = new Date(now.getTime());
+
+        DeptSmallDto dept = new DeptSmallDto();
+        dept.setId(2L);
+        dept.setName("研发部");
+
+        RoleSmallDto role = new RoleSmallDto();
+        role.setId(1L);
+        role.setName("超级管理员");
+        role.setCode("super_admin");
+
         UserDto user = new UserDto();
         user.setId(7L);
         user.setUsername("alice");
+        user.setPassword("$2a$10$encoded");
         user.setEnabled(true);
+        user.setDept(dept);
+        user.setRoles(new LinkedHashSet<>(Collections.singleton(role)));
+        user.setCreateTime(now);
+        user.setPwdResetTime(loginDate);
 
-        JwtUserDto original = new JwtUserDto(user, Collections.singletonList(new AuthorityDto("user:list")));
+        JwtUserDto original = new JwtUserDto(user, new ArrayList<>(Collections.singletonList(new AuthorityDto("user:list"))));
         original.setAuthorizationRevision(3L);
 
-        String json = JSON.toJSONString(original, JSONWriter.Feature.WriteClassName);
-        Object parsedObj = JSON.parseObject(json, Object.class);
-        assertTrue(parsedObj instanceof JwtUserDto);
+        byte[] serialized = serializer.serialize(original);
+        Object parsedObj = serializer.deserialize(serialized);
+        assertInstanceOf(JwtUserDto.class, parsedObj);
 
         JwtUserDto parsed = (JwtUserDto) parsedObj;
         assertNotNull(parsed.getUser());
         assertEquals("alice", parsed.getUsername());
+        assertEquals("$2a$10$encoded", parsed.getPassword());
+        assertEquals(now, parsed.getUser().getCreateTime());
+        assertEquals(loginDate, parsed.getUser().getPwdResetTime());
+        assertEquals("研发部", parsed.getUser().getDept().getName());
         assertEquals(Collections.singleton("user:list"), parsed.getPermissions());
         assertEquals(3L, parsed.getAuthorizationRevision());
+
+        OnlineUserDto onlineUser = new OnlineUserDto("sid-1", "alice", "爱丽丝", "研发部", "Chrome", "127.0.0.1", "内网IP", loginDate);
+        OnlineSession session = new OnlineSession(onlineUser, "token-hash");
+        OnlineSession parsedSession = (OnlineSession) serializer.deserialize(serializer.serialize(session));
+        assertNotNull(parsedSession);
+        assertEquals("token-hash", parsedSession.getTokenHash());
+        assertEquals(loginDate, parsedSession.getUser().getLoginTime());
     }
 
     @Test

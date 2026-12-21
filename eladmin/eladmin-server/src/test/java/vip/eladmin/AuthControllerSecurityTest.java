@@ -1,7 +1,5 @@
 package vip.eladmin;
 
-import com.alibaba.fastjson2.JSON;
-import com.alibaba.fastjson2.JSONObject;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,10 +21,12 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
+import tools.jackson.databind.JsonNode;
 import vip.eladmin.common.api.ConfigApi;
 import vip.eladmin.common.config.properties.RsaProperties;
 import vip.eladmin.common.constant.SysConfigKeys;
 import vip.eladmin.common.exception.GlobalExceptionHandler;
+import vip.eladmin.common.utils.JsonUtils;
 import vip.eladmin.common.utils.RedisUtils;
 import vip.eladmin.common.utils.RsaUtils;
 import vip.eladmin.controller.AuthController;
@@ -310,8 +310,8 @@ class AuthControllerSecurityTest {
                         .content(loginBody(username, encryptedWrongPassword, code, uuid)))
                 .andExpect(status().isBadRequest())
                 .andReturn();
-        JSONObject body = JSON.parseObject(result.getResponse().getContentAsString());
-        return body.getIntValue("status") + ":" + body.getString("message");
+        JsonNode body = JsonUtils.readTree(result.getResponse().getContentAsString());
+        return body.get("status").asInt() + ":" + body.get("message").asString();
     }
 
     private String submitLoginExpecting429(String username, String loginIp) throws Exception {
@@ -324,8 +324,8 @@ class AuthControllerSecurityTest {
                         .content(loginBody(username, encryptedWrongPassword, "abcd", "captcha_code:any")))
                 .andExpect(status().isTooManyRequests())
                 .andReturn();
-        JSONObject body = JSON.parseObject(result.getResponse().getContentAsString());
-        return body.getIntValue("status") + ":" + body.getString("message");
+        JsonNode body = JsonUtils.readTree(result.getResponse().getContentAsString());
+        return body.get("status").asInt() + ":" + body.get("message").asString();
     }
 
     private String fetchValidCaptchaUuid(String remoteAddr) throws Exception {
@@ -343,8 +343,8 @@ class AuthControllerSecurityTest {
                         }))
                 .andExpect(status().isOk())
                 .andReturn();
-        JSONObject json = JSON.parseObject(result.getResponse().getContentAsString());
-        return json.getString("uuid");
+        JsonNode json = JsonUtils.readTree(result.getResponse().getContentAsString());
+        return json.get("uuid").asString();
     }
 
     private String loginBody(String username, String password, String code, String uuid) {
@@ -353,7 +353,7 @@ class AuthControllerSecurityTest {
         body.put("password", password);
         body.put("code", code);
         body.put("uuid", uuid);
-        return JSON.toJSONString(body);
+        return JsonUtils.toJson(body);
     }
 
     static class InMemoryRedisState {

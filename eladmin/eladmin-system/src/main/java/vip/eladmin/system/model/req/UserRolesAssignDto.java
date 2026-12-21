@@ -15,9 +15,9 @@
  */
 package vip.eladmin.system.model.req;
 
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
-import javax.validation.constraints.NotNull;
+import jakarta.validation.constraints.NotNull;
 import java.io.Serializable;
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -29,6 +29,6 @@ import java.util.Set;
 public class UserRolesAssignDto implements Serializable {
 
     @NotNull(message = "角色ID集合不能为空，清空角色请传空数组 []")
-    @ApiModelProperty(value = "目标角色 ID 集合（传空集合表示清空角色）", required = true)
+    @Schema(description = "目标角色 ID 集合（传空集合表示清空角色）", requiredMode = Schema.RequiredMode.REQUIRED)
     private Set<Long> roleIds = new LinkedHashSet<>();
 }

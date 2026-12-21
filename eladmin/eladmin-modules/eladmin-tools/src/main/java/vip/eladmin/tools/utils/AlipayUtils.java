@@ -20,7 +20,7 @@ import com.alipay.api.internal.util.AlipaySignature;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import vip.eladmin.tools.model.entity.AlipayConfig;
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;

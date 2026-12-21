@@ -15,13 +15,13 @@
  */
 package vip.eladmin.tools.model.req;
 
-import com.alibaba.fastjson2.annotation.JSONField;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Getter;
 import lombok.Setter;
 import org.springframework.util.StringUtils;
 import vip.eladmin.tools.model.entity.AlipayConfig;
 import vip.eladmin.tools.service.impl.AliPayServiceImpl;
-import javax.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotBlank;
 
 /**
  * 支付宝配置脱敏表单 DTO（防止向前端或审计日志泄露应用私钥）
@@ -33,7 +33,7 @@ public class AlipayConfigForm {
     @NotBlank(message = "应用 APPID 不能为空")
     private String appId;
 
-    @JSONField(serialize = false)
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String privateKey;
 
     private Boolean privateKeyConfigured;

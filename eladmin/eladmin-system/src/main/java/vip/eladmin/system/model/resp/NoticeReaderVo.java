@@ -1,7 +1,7 @@
 package vip.eladmin.system.model.resp;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -15,22 +15,22 @@ public class NoticeReaderVo implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
-    @ApiModelProperty(value = "用户 ID")
+    @Schema(description = "用户 ID")
     private Long userId;
 
-    @ApiModelProperty(value = "发布轮次")
+    @Schema(description = "发布轮次")
     private int publishVersion;
 
-    @ApiModelProperty(value = "用户名")
+    @Schema(description = "用户名")
     private String username;
 
-    @ApiModelProperty(value = "用户昵称")
+    @Schema(description = "用户昵称")
     private String nickName;
 
-    @ApiModelProperty(value = "所属部门")
+    @Schema(description = "所属部门")
     private String deptName;
 
-    @ApiModelProperty(value = "阅读时间")
+    @Schema(description = "阅读时间")
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss")
     private Timestamp readTime;
 }

@@ -15,7 +15,7 @@
  */
 package vip.eladmin.system.model.query;
 
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import vip.eladmin.common.annotation.DataScope;
 import vip.eladmin.common.annotation.Query;
@@ -43,25 +43,25 @@ import java.util.Set;
 public class UserQueryCriteria implements Serializable {
 
     @Query
-    @ApiModelProperty(value = "ID")
+    @Schema(description = "ID")
     private Long id;
 
-    @ApiModelProperty(value = "部门ID集合")
+    @Schema(description = "部门ID集合")
     @Query(propName = "id", type = Query.Type.IN, joinName = "dept")
     private Set<Long> deptIds = new HashSet<>();
 
-    @ApiModelProperty(value = "模糊查询")
+    @Schema(description = "模糊查询")
     @Query(blurry = "email,username,nickName")
     private String blurry;
 
     @Query
-    @ApiModelProperty(value = "是否启用")
+    @Schema(description = "是否启用")
     private Boolean enabled;
 
-    @ApiModelProperty(value = "部门ID")
+    @Schema(description = "部门ID")
     private Long deptId;
 
-    @ApiModelProperty(value = "创建时间")
+    @Schema(description = "创建时间")
     @Query(type = Query.Type.BETWEEN)
     private List<Timestamp> createTime;
 }

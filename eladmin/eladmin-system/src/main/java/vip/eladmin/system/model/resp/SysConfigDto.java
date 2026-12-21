@@ -15,7 +15,7 @@
  */
 package vip.eladmin.system.model.resp;
 
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -33,24 +33,24 @@ import java.io.Serializable;
 @NoArgsConstructor
 public class SysConfigDto extends BaseDTO implements Serializable {
 
-    @ApiModelProperty(value = "参数 ID")
+    @Schema(description = "参数 ID")
     private Long id;
 
-    @ApiModelProperty(value = "参数名称")
+    @Schema(description = "参数名称")
     private String name;
 
-    @ApiModelProperty(value = "参数键名")
+    @Schema(description = "参数键名")
     private String configKey;
 
-    @ApiModelProperty(value = "参数键值")
+    @Schema(description = "参数键值")
     private String configValue;
 
-    @ApiModelProperty(value = "是否系统内置")
+    @Schema(description = "是否系统内置")
     private Boolean builtIn;
 
-    @ApiModelProperty(value = "排序")
+    @Schema(description = "排序")
     private Integer configSort;
 
-    @ApiModelProperty(value = "备注")
+    @Schema(description = "备注")
     private String remark;
 }

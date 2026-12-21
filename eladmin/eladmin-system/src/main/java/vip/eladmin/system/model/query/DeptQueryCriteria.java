@@ -15,7 +15,7 @@
  */
 package vip.eladmin.system.model.query;
 
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import vip.eladmin.common.annotation.Query;
 import java.sql.Timestamp;
@@ -30,30 +30,30 @@ import java.util.List;
 @Data
 public class DeptQueryCriteria {
 
-    @ApiModelProperty(value = "部门ID集合（数据权限裁剪使用）", hidden = true)
+    @Schema(description = "部门ID集合（数据权限裁剪使用）", hidden = true)
     @Query(propName = "id", type = Query.Type.IN)
     private List<Long> ids;
 
-    @ApiModelProperty(value = "查询权限场景（dept:list / user:list / user:add / user:edit）")
+    @Schema(description = "查询权限场景（dept:list / user:list / user:add / user:edit）")
     private String permission;
 
-    @ApiModelProperty(value = "名称")
+    @Schema(description = "名称")
     @Query(type = Query.Type.INNER_LIKE)
     private String name;
 
     @Query
-    @ApiModelProperty(value = "是否启用")
+    @Schema(description = "是否启用")
     private Boolean enabled;
 
     @Query
-    @ApiModelProperty(value = "上级部门")
+    @Schema(description = "上级部门")
     private Long pid;
 
-    @ApiModelProperty(value = "PID空查询", hidden = true)
+    @Schema(description = "PID空查询", hidden = true)
     @Query(type = Query.Type.IS_NULL, propName = "pid")
     private Boolean pidIsNull;
 
-    @ApiModelProperty(value = "创建时间")
+    @Schema(description = "创建时间")
     @Query(type = Query.Type.BETWEEN)
     private List<Timestamp> createTime;
 }

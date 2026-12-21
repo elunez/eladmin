@@ -15,7 +15,7 @@
  */
 package vip.eladmin.system.model.query;
 
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import vip.eladmin.common.annotation.Query;
 
@@ -26,15 +26,15 @@ import vip.eladmin.common.annotation.Query;
 @Data
 public class DictDetailQueryCriteria {
 
-    @ApiModelProperty(value = "字典标签")
+    @Schema(description = "字典标签")
     @Query(type = Query.Type.INNER_LIKE)
     private String label;
 
-    @ApiModelProperty(value = "字典名称")
+    @Schema(description = "字典名称")
     @Query(propName = "name",joinName = "dict")
     private String dictName;
 
-    @ApiModelProperty(value = "状态")
+    @Schema(description = "状态")
     @Query
     private Boolean enabled;
 }

@@ -15,7 +15,7 @@
  */
 package vip.eladmin.system.model.resp;
 
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import java.io.Serializable;
 
@@ -28,15 +28,15 @@ import java.io.Serializable;
 @Data
 public class RoleSmallDto implements Serializable {
 
-    @ApiModelProperty(value = "ID")
+    @Schema(description = "ID")
     private Long id;
 
-    @ApiModelProperty(value = "名称")
+    @Schema(description = "名称")
     private String name;
 
-    @ApiModelProperty(value = "角色编码")
+    @Schema(description = "角色编码")
     private String code;
 
-    @ApiModelProperty(value = "数据范围：ALL/DEPT_AND_CHILD/DEPT/CUSTOM/SELF")
+    @Schema(description = "数据范围：ALL/DEPT_AND_CHILD/DEPT/CUSTOM/SELF")
     private String dataScope;
 }

@@ -39,7 +39,7 @@ import vip.eladmin.system.repository.RoleRepository;
 import vip.eladmin.system.repository.UserRepository;
 import vip.eladmin.system.service.impl.DeptServiceImpl;
 
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;

@@ -17,8 +17,8 @@ package vip.eladmin.controller;
 
 import cn.hutool.core.util.IdUtil;
 import com.wf.captcha.base.Captcha;
-import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiOperation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -54,7 +54,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 import java.sql.Timestamp;
 import java.util.Collections;
 import java.util.HashMap;
@@ -72,7 +72,7 @@ import java.util.concurrent.TimeUnit;
 @RestController
 @RequestMapping("/auth")
 @RequiredArgsConstructor
-@Api(tags = "系统：系统授权接口")
+@Tag(name = "系统：系统授权接口")
 public class AuthController {
     private static final String INVALID_CREDENTIALS_MESSAGE = "用户名或密码错误";
     private static final String DUMMY_PASSWORD_HASH = new BCryptPasswordEncoder().encode(IdUtil.fastSimpleUUID());
@@ -89,7 +89,7 @@ public class AuthController {
     private final LoginSecurityService loginSecurityService;
     private final ApplicationEventPublisher eventPublisher;
 
-    @ApiOperation("登录授权")
+    @Operation(summary = "登录授权")
     @AnonymousPostMapping(value = "/login")
     public ResponseEntity<Object> login(@Validated @RequestBody AuthUserDto authUser, HttpServletRequest request) throws Exception {
         String username = authUser.getUsername() == null ? null : authUser.getUsername().trim();
@@ -202,7 +202,7 @@ public class AuthController {
         }
     }
 
-    @ApiOperation("获取用户信息")
+    @Operation(summary = "获取用户信息")
     @GetMapping(value = "/info")
     public ResponseEntity<Map<String, Object>> getUserInfo() {
         JwtUserDto jwtUser = (JwtUserDto) SecurityUtils.getCurrentUser();
@@ -233,7 +233,7 @@ public class AuthController {
         return info;
     }
 
-    @ApiOperation("获取验证码")
+    @Operation(summary = "获取验证码")
     @AnonymousGetMapping(value = "/code")
     public ResponseEntity<Object> getCode(HttpServletRequest request) {
         loginSecurityService.checkCodeRateLimit(StringUtils.getRemoteIp(request));
@@ -279,7 +279,7 @@ public class AuthController {
         }
     }
 
-    @ApiOperation("退出登录")
+    @Operation(summary = "退出登录")
     @AnonymousDeleteMapping(value = "/logout")
     public ResponseEntity<Object> logout(HttpServletRequest request) {
         onlineUserService.logout(tokenProvider.getToken(request));

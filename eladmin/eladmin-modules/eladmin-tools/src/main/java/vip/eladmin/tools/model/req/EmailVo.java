@@ -15,13 +15,13 @@
  */
 package vip.eladmin.tools.model.req;
 
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import javax.validation.constraints.Email;
-import javax.validation.constraints.NotBlank;
-import javax.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import java.util.List;
 
 /**
@@ -35,14 +35,14 @@ import java.util.List;
 public class EmailVo {
 
     @NotEmpty(message = "收件人不能为空")
-    @ApiModelProperty(value = "收件人")
+    @Schema(description = "收件人")
     private List<@NotBlank(message = "收件人邮箱不能为空") @Email(message = "收件人邮箱格式不正确") String> tos;
 
     @NotBlank(message = "邮件主题不能为空")
-    @ApiModelProperty(value = "主题")
+    @Schema(description = "主题")
     private String subject;
 
     @NotBlank(message = "邮件内容不能为空")
-    @ApiModelProperty(value = "内容")
+    @Schema(description = "内容")
     private String content;
 }

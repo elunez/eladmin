@@ -15,7 +15,7 @@
  */
 package vip.eladmin.system.model.query;
 
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import vip.eladmin.common.annotation.Query;
 import java.sql.Timestamp;
@@ -29,19 +29,19 @@ import java.util.List;
 @Data
 public class SysLogQueryCriteria {
 
-    @ApiModelProperty(value = "模糊查询")
+    @Schema(description = "模糊查询")
     @Query(blurry = "username,description,address,requestIp,method,params")
     private String blurry;
 
     @Query
-    @ApiModelProperty(value = "用户名")
+    @Schema(description = "用户名")
     private String username;
 
     @Query
-    @ApiModelProperty(value = "日志类型")
+    @Schema(description = "日志类型")
     private String logType;
 
-    @ApiModelProperty(value = "创建时间")
+    @Schema(description = "创建时间")
     @Query(type = Query.Type.BETWEEN)
     private List<Timestamp> createTime;
 }

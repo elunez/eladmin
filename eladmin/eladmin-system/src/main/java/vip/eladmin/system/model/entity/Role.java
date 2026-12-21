@@ -15,18 +15,18 @@
  */
 package vip.eladmin.system.model.entity;
 
-import com.alibaba.fastjson2.annotation.JSONField;
-import io.swagger.annotations.ApiModelProperty;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.Setter;
 import vip.eladmin.common.base.BaseEntity;
 import vip.eladmin.common.constant.ElConstant;
 import vip.eladmin.common.enums.DataScopeEnum;
-import javax.persistence.*;
-import javax.validation.constraints.NotBlank;
-import javax.validation.constraints.NotNull;
-import javax.validation.constraints.Pattern;
-import javax.validation.groups.Default;
+import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.groups.Default;
 import java.io.Serializable;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -47,66 +47,66 @@ public class Role extends BaseEntity implements Serializable {
     @Column(name = "role_id")
     @NotNull(groups = {Update.class})
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @ApiModelProperty(value = "ID", hidden = true)
+    @Schema(description = "ID", hidden = true)
     private Long id;
 
-    @JSONField(serialize = false)
+    @JsonIgnore
     @ManyToMany(mappedBy = "roles")
-    @ApiModelProperty(value = "用户", hidden = true)
+    @Schema(description = "用户", hidden = true)
     private Set<User> users;
 
     @ManyToMany
     @JoinTable(name = "sys_roles_menus",
             joinColumns = {@JoinColumn(name = "role_id", referencedColumnName = "role_id")},
             inverseJoinColumns = {@JoinColumn(name = "menu_id", referencedColumnName = "menu_id")})
-    @ApiModelProperty(value = "菜单")
+    @Schema(description = "菜单")
     private Set<Menu> menus;
 
     @Transient
-    @ApiModelProperty(value = "菜单ID集合（用于一站式编辑提交与回显）")
+    @Schema(description = "菜单ID集合（用于一站式编辑提交与回显）")
     private Set<Long> menuIds;
 
-    @JSONField(serialize = false)
+    @JsonIgnore
     @ManyToMany
     @JoinTable(name = "sys_roles_depts",
             joinColumns = {@JoinColumn(name = "role_id", referencedColumnName = "role_id")},
             inverseJoinColumns = {@JoinColumn(name = "dept_id", referencedColumnName = "dept_id")})
-    @ApiModelProperty(value = "自定义数据权限部门关联（JPA 持久化使用）", hidden = true)
+    @Schema(description = "自定义数据权限部门关联（JPA 持久化使用）", hidden = true)
     private Set<Dept> depts;
 
     @Transient
-    @ApiModelProperty(value = "自定义数据权限部门ID集合（CUSTOM 时生效）")
+    @Schema(description = "自定义数据权限部门ID集合（CUSTOM 时生效）")
     private Set<Long> deptIds;
 
-    @JSONField(serialize = false, deserialize = false)
+    @JsonIgnore
     @Column(name = "assignable_role_ids", length = 1000)
-    @ApiModelProperty(value = "可分配目标角色ID持久化字段（逗号分隔）", hidden = true)
+    @Schema(description = "可分配目标角色ID持久化字段（逗号分隔）", hidden = true)
     private String assignableRoleIdsRaw;
 
     @Transient
-    @ApiModelProperty(value = "可分配目标角色ID白名单")
+    @Schema(description = "可分配目标角色ID白名单")
     private Set<Long> assignableRoleIds;
 
     @Transient
-    @ApiModelProperty(value = "可分配目标角色名称摘要（列表展示用）", hidden = true)
+    @Schema(description = "可分配目标角色名称摘要（列表展示用）", hidden = true)
     private List<String> assignableRoleNames;
 
     @NotBlank
-    @ApiModelProperty(value = "名称")
+    @Schema(description = "名称")
     private String name;
 
     @NotBlank(groups = {Default.class, Update.class}, message = "角色编码不能为空")
     @Pattern(regexp = "[A-Za-z][A-Za-z0-9_-]{0,63}", groups = {Default.class, Update.class},
             message = "角色编码须以字母开头，最多 64 位，可包含字母、数字、下划线和连字符")
     @Column(name = "code", nullable = false, unique = true, length = 64)
-    @ApiModelProperty(value = "角色编码")
+    @Schema(description = "角色编码")
     private String code;
 
     @Column(name = "data_scope", nullable = false, length = 32)
-    @ApiModelProperty(value = "数据范围：ALL/DEPT_AND_CHILD/DEPT/CUSTOM/SELF")
+    @Schema(description = "数据范围：ALL/DEPT_AND_CHILD/DEPT/CUSTOM/SELF")
     private String dataScope = DataScopeEnum.DEPT.getCode();
 
-    @ApiModelProperty(value = "描述")
+    @Schema(description = "描述")
     private String description;
 
     /**

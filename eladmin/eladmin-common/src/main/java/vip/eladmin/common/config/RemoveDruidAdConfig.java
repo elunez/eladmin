@@ -1,6 +1,6 @@
 package vip.eladmin.common.config;
 
-import com.alibaba.druid.spring.boot.autoconfigure.properties.DruidStatProperties;
+import com.alibaba.druid.spring.boot4.autoconfigure.properties.DruidStatProperties;
 import com.alibaba.druid.util.Utils;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
@@ -11,9 +11,9 @@ import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
 import org.springframework.util.Assert;
 import org.springframework.util.StringUtils;
-import javax.servlet.*;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.*;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 
 /**
@@ -31,7 +31,7 @@ public class RemoveDruidAdConfig {
     /**
      * 方法名: removeDruidAdFilterRegistrationBean
      * 方法描述 除去页面底部的广告
-     * @param properties com.alibaba.druid.spring.boot.autoconfigure.properties.DruidStatProperties
+     * @param properties com.alibaba.druid.spring.boot4.autoconfigure.properties.DruidStatProperties
      * @param environment 当前 Spring 环境
      * @return org.springframework.boot.web.servlet.FilterRegistrationBean
      */

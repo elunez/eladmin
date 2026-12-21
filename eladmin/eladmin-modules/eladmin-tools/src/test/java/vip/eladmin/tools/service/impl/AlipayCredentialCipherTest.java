@@ -15,10 +15,10 @@
  */
 package vip.eladmin.tools.service.impl;
 
-import com.alibaba.fastjson2.JSON;
-import com.alibaba.fastjson2.JSONObject;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.JsonNode;
 import vip.eladmin.common.exception.BadRequestException;
+import vip.eladmin.common.utils.JsonUtils;
 import vip.eladmin.tools.model.entity.AlipayConfig;
 import vip.eladmin.tools.model.req.AlipayConfigForm;
 import java.util.Arrays;
@@ -64,11 +64,11 @@ class AlipayCredentialCipherTest {
 
     @Test
     void alipayConfigFormNeverSerializesPrivateKey() {
-        AlipayConfigForm req = JSON.parseObject("{\"appId\":\"2021000000000001\",\"privateKey\":\"secret-pkcs8\"}", AlipayConfigForm.class);
+        AlipayConfigForm req = JsonUtils.fromJson("{\"appId\":\"2021000000000001\",\"privateKey\":\"secret-pkcs8\"}", AlipayConfigForm.class);
         assertEquals("secret-pkcs8", req.getPrivateKey());
-        JSONObject audit = (JSONObject) JSON.toJSON(req);
-        assertEquals("2021000000000001", audit.getString("appId"));
-        assertFalse(audit.containsKey("privateKey"));
+        JsonNode audit = JsonUtils.valueToTree(req);
+        assertEquals("2021000000000001", audit.get("appId").asString());
+        assertFalse(audit.has("privateKey"));
 
         AlipayConfig saved = new AlipayConfig();
         saved.setAppId("2021000000000001");
@@ -76,7 +76,7 @@ class AlipayCredentialCipherTest {
         AlipayConfigForm view = AlipayConfigForm.from(saved);
         assertNull(view.getPrivateKey());
         assertEquals(Boolean.TRUE, view.getPrivateKeyConfigured());
-        assertFalse(JSON.parseObject(JSON.toJSONString(view)).containsKey("privateKey"));
+        assertFalse(JsonUtils.readTree(JsonUtils.toJson(view)).has("privateKey"));
 
         AlipayConfigForm emptyView = AlipayConfigForm.from(new AlipayConfig());
         assertEquals(Boolean.FALSE, emptyView.getPrivateKeyConfigured());

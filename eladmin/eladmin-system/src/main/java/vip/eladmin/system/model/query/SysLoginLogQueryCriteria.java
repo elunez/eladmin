@@ -1,6 +1,6 @@
 package vip.eladmin.system.model.query;
 
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import vip.eladmin.common.annotation.Query;
 
@@ -13,19 +13,19 @@ import java.util.List;
 @Data
 public class SysLoginLogQueryCriteria {
 
-    @ApiModelProperty(value = "模糊查询（用户名/IP/地点/浏览器/系统/消息）")
+    @Schema(description = "模糊查询（用户名/IP/地点/浏览器/系统/消息）")
     @Query(blurry = "username,requestIp,address,browser,os,msg")
     private String blurry;
 
     @Query
-    @ApiModelProperty(value = "用户名精确过滤")
+    @Schema(description = "用户名精确过滤")
     private String username;
 
     @Query
-    @ApiModelProperty(value = "登录状态")
+    @Schema(description = "登录状态")
     private Boolean status;
 
-    @ApiModelProperty(value = "登录时间范围")
+    @Schema(description = "登录时间范围")
     @Query(type = Query.Type.BETWEEN)
     private List<Timestamp> createTime;
 }

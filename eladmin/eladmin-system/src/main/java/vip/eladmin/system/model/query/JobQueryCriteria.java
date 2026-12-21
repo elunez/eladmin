@@ -15,7 +15,7 @@
  */
 package vip.eladmin.system.model.query;
 
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import vip.eladmin.common.annotation.Query;
@@ -30,15 +30,15 @@ import java.util.List;
 @NoArgsConstructor
 public class JobQueryCriteria {
 
-    @ApiModelProperty(value = "岗位名称")
+    @Schema(description = "岗位名称")
     @Query(type = Query.Type.INNER_LIKE)
     private String name;
 
     @Query
-    @ApiModelProperty(value = "岗位状态")
+    @Schema(description = "岗位状态")
     private Boolean enabled;
 
-    @ApiModelProperty(value = "创建时间")
+    @Schema(description = "创建时间")
     @Query(type = Query.Type.BETWEEN)
     private List<Timestamp> createTime;
 }

@@ -15,9 +15,9 @@
  */
 package vip.eladmin.tools.model.req;
 
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
-import javax.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotBlank;
 
 /**
  * 支付宝网页支付测试下单参数
@@ -29,17 +29,17 @@ import javax.validation.constraints.NotBlank;
 public class TradeVo {
 
     @NotBlank(message = "商品描述不能为空")
-    @ApiModelProperty(value = "商品描述")
+    @Schema(description = "商品描述")
     private String body;
 
     @NotBlank(message = "商品名称不能为空")
-    @ApiModelProperty(value = "商品名称")
+    @Schema(description = "商品名称")
     private String subject;
 
-    @ApiModelProperty(value = "商户订单号", hidden = true)
+    @Schema(description = "商户订单号", hidden = true)
     private String outTradeNo;
 
     @NotBlank(message = "商品价格不能为空")
-    @ApiModelProperty(value = "价格")
+    @Schema(description = "价格")
     private String totalAmount;
 }

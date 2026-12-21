@@ -15,69 +15,88 @@
  */
 package vip.eladmin.common.config;
 
-import com.alibaba.fastjson2.JSON;
-import com.alibaba.fastjson2.JSONFactory;
-import com.alibaba.fastjson2.JSONWriter;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.cache.Cache;
-import org.springframework.cache.annotation.CachingConfigurerSupport;
+import org.springframework.cache.annotation.CachingConfigurer;
 import org.springframework.cache.annotation.EnableCaching;
 import org.springframework.cache.interceptor.CacheErrorHandler;
 import org.springframework.cache.interceptor.KeyGenerator;
 import org.springframework.cache.interceptor.SimpleCacheErrorHandler;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Role;
 import org.springframework.data.redis.cache.RedisCacheConfiguration;
 import org.springframework.data.redis.cache.RedisCacheManager;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.serializer.GenericJacksonJsonRedisSerializer;
 import org.springframework.data.redis.serializer.RedisSerializationContext;
 import org.springframework.data.redis.serializer.RedisSerializer;
-import org.springframework.data.redis.serializer.SerializationException;
 import org.springframework.data.redis.serializer.StringRedisSerializer;
-import java.nio.charset.StandardCharsets;
+import tools.jackson.databind.jsontype.BasicPolymorphicTypeValidator;
+import tools.jackson.databind.jsontype.PolymorphicTypeValidator;
+import vip.eladmin.common.utils.JsonUtils;
 import java.time.Duration;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 
 /**
+ * Redis 缓存与模板配置（基于 Jackson 3 多态白名单序列化）
+ *
  * @author Zheng Jie
  * @date 2025-01-13
  */
 @Slf4j
 @Configuration
 @EnableCaching
-public class RedisConfiguration extends CachingConfigurerSupport {
-
-    // 自动识别json对象白名单配置（仅允许解析的包名，范围越小越安全）
-    private static final String[] WHITELIST_STR = {"vip.eladmin" };
+@Role(BeanDefinition.ROLE_INFRASTRUCTURE)
+public class RedisConfiguration implements CachingConfigurer {
 
     /**
-     *  设置 redis 数据默认过期时间，默认2小时
-     *  设置@cacheable 序列化方式
+     * 构造受限白名单的 Jackson 3 Redis 序列化器，仅允许项目包及标准集合/时间类型多态反序列化
+     */
+    public static RedisSerializer<Object> createJsonRedisSerializer() {
+        PolymorphicTypeValidator ptv = BasicPolymorphicTypeValidator.builder()
+                .allowIfBaseType("vip.eladmin.")
+                .allowIfSubType("vip.eladmin.")
+                .allowIfBaseType("java.util.")
+                .allowIfSubType("java.util.")
+                .allowIfBaseType("java.time.")
+                .allowIfSubType("java.time.")
+                .allowIfBaseType("java.sql.")
+                .allowIfSubType("java.sql.")
+                .allowIfBaseType("java.math.")
+                .allowIfSubType("java.math.")
+                .allowIfBaseType("org.springframework.security.core.authority.")
+                .allowIfSubType("org.springframework.security.core.authority.")
+                .allowIfSubType(Collection.class)
+                .allowIfSubType(Map.class)
+                .build();
+        return GenericJacksonJsonRedisSerializer.builder()
+                .enableDefaultTyping(ptv)
+                .customize(JsonUtils::applyDefaults)
+                .build();
+    }
+
+    /**
+     * 设置 redis 数据默认过期时间（2 小时）与 @Cacheable 序列化方式
      */
     @Bean
-    public RedisCacheConfiguration redisCacheConfiguration(){
-        FastJsonRedisSerializer<Object> fastJsonRedisSerializer = new FastJsonRedisSerializer<>(Object.class);
-        RedisCacheConfiguration configuration = RedisCacheConfiguration.defaultCacheConfig();
-        configuration = configuration.serializeValuesWith(RedisSerializationContext.
-                SerializationPair.fromSerializer(fastJsonRedisSerializer)).entryTtl(Duration.ofHours(2));
-        return configuration;
+    public RedisCacheConfiguration redisCacheConfiguration() {
+        RedisSerializer<Object> jsonRedisSerializer = createJsonRedisSerializer();
+        return RedisCacheConfiguration.defaultCacheConfig()
+                .serializeValuesWith(RedisSerializationContext.SerializationPair.fromSerializer(jsonRedisSerializer))
+                .entryTtl(Duration.ofHours(2));
     }
 
     @Bean(name = "redisTemplate")
     public RedisTemplate<Object, Object> redisTemplate(RedisConnectionFactory redisConnectionFactory) {
         RedisTemplate<Object, Object> template = new RedisTemplate<>();
-        // 指定 key 和 value 的序列化方案
-        FastJsonRedisSerializer<Object> fastJsonRedisSerializer = new FastJsonRedisSerializer<>(Object.class);
-        // value值的序列化采用fastJsonRedisSerializer
-        template.setValueSerializer(fastJsonRedisSerializer);
-        template.setHashValueSerializer(fastJsonRedisSerializer);
-        // 设置fastJson的序列化白名单
-        for (String pack : WHITELIST_STR) {
-            JSONFactory.getDefaultObjectReaderProvider().addAutoTypeAccept(pack);
-        }
-        // key的序列化采用StringRedisSerializer
+        RedisSerializer<Object> jsonRedisSerializer = createJsonRedisSerializer();
+        template.setValueSerializer(jsonRedisSerializer);
+        template.setHashValueSerializer(jsonRedisSerializer);
         template.setKeySerializer(new StringRedisSerializer());
         template.setHashKeySerializer(new StringRedisSerializer());
         template.setConnectionFactory(redisConnectionFactory);
@@ -86,6 +105,7 @@ public class RedisConfiguration extends CachingConfigurerSupport {
 
     /**
      * 缓存管理器
+     *
      * @param redisConnectionFactory /
      * @return 缓存管理器
      */
@@ -101,86 +121,56 @@ public class RedisConfiguration extends CachingConfigurerSupport {
      * 自定义缓存key生成策略
      */
     @Bean
+    @Override
+    @Role(BeanDefinition.ROLE_INFRASTRUCTURE)
     public KeyGenerator keyGenerator() {
         return (target, method, params) -> {
-            Map<String,Object> container = new HashMap<>(8);
-            Class<?> targetClassClass = target.getClass();
+            Map<String, Object> container = new HashMap<>(8);
+            Class<?> targetClass = target.getClass();
             // 类地址
-            container.put("class",targetClassClass.toGenericString());
+            container.put("class", targetClass.toGenericString());
             // 方法名称
-            container.put("methodName",method.getName());
+            container.put("methodName", method.getName());
             // 包名称
-            container.put("package",targetClassClass.getPackage());
+            container.put("package", targetClass.getPackageName());
             // 参数列表
             for (int i = 0; i < params.length; i++) {
-                container.put(String.valueOf(i),params[i]);
+                container.put(String.valueOf(i), params[i]);
             }
             // 转为 JSON 字符串并使用 SHA-256 摘要，避免 32 位哈希碰撞与平台默认编码差异
-            String jsonString = JSON.toJSONString(container);
+            String jsonString = JsonUtils.toJson(container);
             return cn.hutool.crypto.digest.DigestUtil.sha256Hex(jsonString);
         };
     }
 
     @Bean
-    @SuppressWarnings({"unchecked","all"})
+    @Override
+    @Role(BeanDefinition.ROLE_INFRASTRUCTURE)
     public CacheErrorHandler errorHandler() {
         return new SimpleCacheErrorHandler() {
             @Override
             public void handleCacheGetError(RuntimeException exception, Cache cache, Object key) {
                 // 处理缓存读取错误
-                log.error("Cache Get Error: {}",exception.getMessage());
+                log.error("Cache Get Error: {}", exception.getMessage());
             }
+
             @Override
             public void handleCachePutError(RuntimeException exception, Cache cache, Object key, Object value) {
                 // 处理缓存写入错误
-                log.error("Cache Put Error: {}",exception.getMessage());
+                log.error("Cache Put Error: {}", exception.getMessage());
             }
+
             @Override
             public void handleCacheEvictError(RuntimeException exception, Cache cache, Object key) {
                 // 处理缓存删除错误
-                log.error("Cache Evict Error: {}",exception.getMessage());
+                log.error("Cache Evict Error: {}", exception.getMessage());
             }
+
             @Override
             public void handleCacheClearError(RuntimeException exception, Cache cache) {
                 // 处理缓存清除错误
-                log.error("Cache Clear Error: {}",exception.getMessage());
+                log.error("Cache Clear Error: {}", exception.getMessage());
             }
         };
-    }
-
-    /**
-     * Value 序列化
-     *
-     * @param <T>
-     * @author /
-     */
-    static class FastJsonRedisSerializer<T> implements RedisSerializer<T> {
-
-        private final Class<T> clazz;
-
-        FastJsonRedisSerializer(Class<T> clazz) {
-            super();
-            this.clazz = clazz;
-        }
-
-        @Override
-        public byte[] serialize(T t) throws SerializationException
-        {
-            if (t == null) {
-                return new byte[0];
-            }
-            return JSON.toJSONString(t, JSONWriter.Feature.WriteClassName).getBytes(StandardCharsets.UTF_8);
-        }
-
-        @Override
-        public T deserialize(byte[] bytes) throws SerializationException
-        {
-            if (bytes == null || bytes.length == 0) {
-                return null;
-            }
-            String str = new String(bytes, StandardCharsets.UTF_8);
-            return JSON.parseObject(str, clazz);
-        }
-
     }
 }

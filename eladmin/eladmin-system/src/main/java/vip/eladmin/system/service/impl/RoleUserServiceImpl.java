@@ -42,7 +42,7 @@ import vip.eladmin.system.repository.UserRepository;
 import vip.eladmin.system.service.AuthorizationService;
 import vip.eladmin.system.service.DataScopePermissions;
 import vip.eladmin.system.service.RoleUserService;
-import javax.persistence.criteria.*;
+import jakarta.persistence.criteria.*;
 import java.util.*;
 import java.util.stream.Collectors;
 

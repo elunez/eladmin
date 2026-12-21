@@ -15,8 +15,8 @@
  */
 package vip.eladmin.gen.controller;
 
-import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiOperation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -33,8 +33,8 @@ import vip.eladmin.gen.model.entity.ColumnInfo;
 import vip.eladmin.gen.model.entity.GenConfig;
 import vip.eladmin.gen.service.GenConfigService;
 import vip.eladmin.gen.service.GeneratorService;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -46,7 +46,7 @@ import java.util.List;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/generator")
-@Api(tags = "系统：代码生成管理")
+@Tag(name = "系统：代码生成管理")
 @PreAuthorize("@el.check('generator:manage')")
 public class GeneratorController {
 
@@ -58,7 +58,7 @@ public class GeneratorController {
     @Value("${generator.enabled}")
     private Boolean generatorEnabled;
 
-    @ApiOperation("查询代码生成器元信息")
+    @Operation(summary = "查询代码生成器元信息")
     @GetMapping("/meta")
     public ResponseEntity<GeneratorMetaDto> queryMeta() {
         return new ResponseEntity<>(
@@ -66,7 +66,7 @@ public class GeneratorController {
                 HttpStatus.OK);
     }
 
-    @ApiOperation("查询数据库数据")
+    @Operation(summary = "查询数据库数据")
     @GetMapping(value = "/tables")
     public ResponseEntity<PageResult<TableInfo>> queryTables(@RequestParam(defaultValue = "") String name,
                                                              @RequestParam(defaultValue = "0") Integer page,
@@ -75,7 +75,7 @@ public class GeneratorController {
         return new ResponseEntity<>(generatorService.getTables(name, startEnd), HttpStatus.OK);
     }
 
-    @ApiOperation("查询字段数据")
+    @Operation(summary = "查询字段数据")
     @GetMapping(value = "/columns")
     public ResponseEntity<PageResult<ColumnInfo>> queryColumns(@RequestParam String tableName) {
         genConfigService.find(tableName);
@@ -83,14 +83,14 @@ public class GeneratorController {
         return new ResponseEntity<>(PageUtil.toPage(columnInfos, columnInfos.size()), HttpStatus.OK);
     }
 
-    @ApiOperation("保存字段数据")
+    @Operation(summary = "保存字段数据")
     @PutMapping
     public ResponseEntity<HttpStatus> saveColumn(@RequestBody List<ColumnInfo> columnInfos) {
         generatorService.save(columnInfos);
         return new ResponseEntity<>(HttpStatus.OK);
     }
 
-    @ApiOperation("同步字段数据")
+    @Operation(summary = "同步字段数据")
     @PostMapping(value = "/sync")
     public ResponseEntity<HttpStatus> syncColumn(@RequestBody List<String> tables) {
         if (tables == null || tables.isEmpty() || tables.size() > MAX_BATCH_TABLES) {
@@ -103,19 +103,19 @@ public class GeneratorController {
         return new ResponseEntity<>(HttpStatus.OK);
     }
 
-    @ApiOperation("预览生成代码")
+    @Operation(summary = "预览生成代码")
     @GetMapping("/preview")
     public ResponseEntity<List<PreviewFileDto>> preview(@RequestParam String tableName) {
         return new ResponseEntity<>(generatorService.preview(genConfigService.find(tableName)), HttpStatus.OK);
     }
 
-    @ApiOperation("打包下载生成代码")
+    @Operation(summary = "打包下载生成代码")
     @GetMapping("/download")
     public void download(@RequestParam String tableName, HttpServletRequest request, HttpServletResponse response) {
         generatorService.download(genConfigService.find(tableName), request, response);
     }
 
-    @ApiOperation("批量下载生成代码")
+    @Operation(summary = "批量下载生成代码")
     @PostMapping("/download/batch")
     public void downloadBatch(@RequestBody List<String> tableNames, HttpServletRequest request, HttpServletResponse response) {
         if (tableNames == null || tableNames.isEmpty() || tableNames.size() > MAX_BATCH_TABLES) {
@@ -128,7 +128,7 @@ public class GeneratorController {
         generatorService.downloadBatch(configs, request, response);
     }
 
-    @ApiOperation("生成代码到本地项目")
+    @Operation(summary = "生成代码到本地项目")
     @PostMapping("/generate")
     public ResponseEntity<HttpStatus> generate(@RequestParam String tableName) {
         if (!Boolean.TRUE.equals(generatorEnabled)) {

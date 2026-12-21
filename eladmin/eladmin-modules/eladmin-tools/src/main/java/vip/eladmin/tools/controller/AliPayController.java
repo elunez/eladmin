@@ -15,8 +15,9 @@
  */
 package vip.eladmin.tools.controller;
 
-import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiOperation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Hidden;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -25,7 +26,6 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.util.StringUtils;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
-import springfox.documentation.annotations.ApiIgnore;
 import vip.eladmin.common.annotation.Log;
 import vip.eladmin.common.annotation.rest.AnonymousGetMapping;
 import vip.eladmin.common.annotation.rest.AnonymousPostMapping;
@@ -35,8 +35,8 @@ import vip.eladmin.tools.model.req.AlipayConfigForm;
 import vip.eladmin.tools.model.req.TradeVo;
 import vip.eladmin.tools.service.AliPayService;
 import vip.eladmin.tools.utils.AlipayUtils;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * 支付宝支付与配置管理控制器
@@ -48,21 +48,21 @@ import javax.servlet.http.HttpServletResponse;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/aliPay")
-@Api(tags = "工具：支付宝管理")
+@Tag(name = "工具：支付宝管理")
 public class AliPayController {
 
     private final AlipayUtils alipayUtils;
     private final AliPayService alipayService;
 
     @GetMapping
-    @ApiOperation("查询支付宝配置")
+    @Operation(summary = "查询支付宝配置")
     @PreAuthorize("@el.check('alipay:manage')")
     public ResponseEntity<AlipayConfigForm> queryAliConfig() {
         return ResponseEntity.ok(AlipayConfigForm.from(alipayService.find()));
     }
 
     @Log("配置支付宝")
-    @ApiOperation("配置支付宝")
+    @Operation(summary = "配置支付宝")
     @PutMapping
     @PreAuthorize("@el.check('alipay:manage')")
     public ResponseEntity<Object> updateAliPayConfig(@Validated @RequestBody AlipayConfigForm form) {
@@ -82,7 +82,7 @@ public class AliPayController {
     }
 
     @Log("支付宝PC网页支付")
-    @ApiOperation("PC网页支付")
+    @Operation(summary = "PC网页支付")
     @PostMapping(value = "/toPayAsPC")
     @PreAuthorize("@el.check('alipay:manage')")
     public ResponseEntity<String> toPayAsPc(@Validated @RequestBody TradeVo trade) throws Exception {
@@ -93,7 +93,7 @@ public class AliPayController {
     }
 
     @Log("支付宝手机网页支付")
-    @ApiOperation("手机网页支付")
+    @Operation(summary = "手机网页支付")
     @PostMapping(value = "/toPayAsWeb")
     @PreAuthorize("@el.check('alipay:manage')")
     public ResponseEntity<String> toPayAsWeb(@Validated @RequestBody TradeVo trade) throws Exception {
@@ -103,9 +103,9 @@ public class AliPayController {
         return ResponseEntity.ok(payUrl);
     }
 
-    @ApiIgnore
+    @Hidden
     @AnonymousGetMapping("/return")
-    @ApiOperation("支付之后跳转的链接")
+    @Operation(summary = "支付之后跳转的链接")
     public ResponseEntity<String> returnPage(HttpServletRequest request, HttpServletResponse response) {
         AlipayConfig alipay = alipayService.find();
         if (alipay == null || alipay.getId() == null || !StringUtils.hasText(alipay.getPublicKey())) {
@@ -123,9 +123,9 @@ public class AliPayController {
         return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
     }
 
-    @ApiIgnore
+    @Hidden
     @AnonymousPostMapping("/notify")
-    @ApiOperation("支付异步通知(要公网访问)，接收异步通知，检查通知内容app_id、out_trade_no、total_amount是否与请求中的一致，根据trade_status进行后续业务处理")
+    @Operation(summary = "支付异步通知(要公网访问)，接收异步通知，检查通知内容app_id、out_trade_no、total_amount是否与请求中的一致，根据trade_status进行后续业务处理")
     public ResponseEntity<String> notify(HttpServletRequest request) {
         AlipayConfig alipay = alipayService.find();
         if (alipay == null || alipay.getId() == null || !StringUtils.hasText(alipay.getPublicKey())) {

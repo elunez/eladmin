@@ -15,8 +15,8 @@
  */
 package vip.eladmin.system.controller;
 
-import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiOperation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.ObjectProvider;
 import vip.eladmin.common.annotation.Limit;
@@ -40,14 +40,14 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/code")
-@Api(tags = "系统：验证码管理")
+@Tag(name = "系统：验证码管理")
 public class VerifyController {
 
     private final VerifyService verificationCodeService;
     private final ObjectProvider<MailApi> mailApiProvider;
 
     @PostMapping(value = "/resetEmail")
-    @ApiOperation("重置邮箱，发送验证码")
+    @Operation(summary = "重置邮箱，发送验证码")
     @Limit(key = "email_reset_code", period = 60, count = 3, name = "发送重置邮箱验证码", prefix = "limit")
     public ResponseEntity<Object> resetEmail(@RequestParam String email){
         if (!ValidationUtil.isEmail(email)) {
@@ -59,7 +59,7 @@ public class VerifyController {
     }
 
     @PostMapping(value = "/email/resetPass")
-    @ApiOperation("重置密码，发送验证码")
+    @Operation(summary = "重置密码，发送验证码")
     @Limit(key = "email_pwd_code", period = 60, count = 3, name = "发送重置密码验证码", prefix = "limit")
     public ResponseEntity<Object> resetPass(@RequestParam String email){
         if (!ValidationUtil.isEmail(email)) {
@@ -79,7 +79,7 @@ public class VerifyController {
     }
 
     @GetMapping(value = "/validated")
-    @ApiOperation("验证码验证")
+    @Operation(summary = "验证码验证")
     public ResponseEntity<Object> validated(@RequestParam String email, @RequestParam String code, @RequestParam Integer codeBi){
         CodeBiEnum biEnum = CodeBiEnum.find(codeBi);
         if (biEnum == null) {

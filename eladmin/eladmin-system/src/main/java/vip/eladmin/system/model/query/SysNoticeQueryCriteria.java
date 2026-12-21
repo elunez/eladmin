@@ -1,6 +1,6 @@
 package vip.eladmin.system.model.query;
 
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import vip.eladmin.common.annotation.Query;
 
@@ -13,23 +13,23 @@ import java.util.List;
 @Data
 public class SysNoticeQueryCriteria {
 
-    @ApiModelProperty(value = "模糊查询（标题/内容）")
+    @Schema(description = "模糊查询（标题/内容）")
     @Query(blurry = "title,content")
     private String blurry;
 
     @Query
-    @ApiModelProperty(value = "类型：NOTICE / ANNOUNCEMENT")
+    @Schema(description = "类型：NOTICE / ANNOUNCEMENT")
     private String type;
 
     @Query
-    @ApiModelProperty(value = "级别：NORMAL / IMPORTANT / URGENT")
+    @Schema(description = "级别：NORMAL / IMPORTANT / URGENT")
     private String level;
 
     @Query
-    @ApiModelProperty(value = "状态：DRAFT / PUBLISHED / REVOKED")
+    @Schema(description = "状态：DRAFT / PUBLISHED / REVOKED")
     private String status;
 
-    @ApiModelProperty(value = "创建时间范围")
+    @Schema(description = "创建时间范围")
     @Query(type = Query.Type.BETWEEN)
     private List<Timestamp> createTime;
 }

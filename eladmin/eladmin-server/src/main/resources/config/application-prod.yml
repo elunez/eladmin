@@ -2,7 +2,7 @@
 spring:
   datasource:
     druid:
-      db-type: com.alibaba.druid.pool.DruidDataSource
+      db-type: mysql
       driverClassName: com.mysql.cj.jdbc.Driver
       url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:eladmin}?serverTimezone=Asia/Shanghai&characterEncoding=utf8&useSSL=false
       username: ${DB_USER:root}
@@ -46,6 +46,7 @@ spring:
       filter:
         stat:
           enabled: true
+          db-type: mysql
           # 记录慢SQL
           log-slow-sql: true
           slow-sql-millis: 2000
@@ -111,14 +112,7 @@ jwt:
 generator:
   enabled: false
 
-#如果生产环境要开启swagger，需要配置请求地址
-#springfox:
-#  documentation:
-#    swagger:
-#      v2:
-#        host: # 接口域名或外网ip
-
-#是否开启 swagger-ui
+#是否开启 swagger-ui / OpenAPI 文档
 swagger:
   enabled: false
 

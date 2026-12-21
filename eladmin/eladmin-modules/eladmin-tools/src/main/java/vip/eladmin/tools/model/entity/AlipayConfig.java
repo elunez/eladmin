@@ -15,10 +15,10 @@
  */
 package vip.eladmin.tools.model.entity;
 
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
-import javax.persistence.*;
-import javax.validation.constraints.NotBlank;
+import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
 import java.io.Serializable;
 
 /**
@@ -34,43 +34,43 @@ public class AlipayConfig implements Serializable {
 
     @Id
     @Column(name = "config_id")
-    @ApiModelProperty(value = "ID", hidden = true)
+    @Schema(description = "ID", hidden = true)
     private Long id;
 
     @NotBlank
-    @ApiModelProperty(value = "应用ID")
+    @Schema(description = "应用ID")
     private String appId;
 
     // 密文私钥仅在持久化实体与服务端内部流转，接口脱敏由 AlipayConfigForm 保证
-    @ApiModelProperty(value = "应用私钥")
+    @Schema(description = "应用私钥")
     private String privateKey;
 
     @NotBlank
-    @ApiModelProperty(value = "支付宝公钥")
+    @Schema(description = "支付宝公钥")
     private String publicKey;
 
-    @ApiModelProperty(value = "签名方式")
+    @Schema(description = "签名方式")
     private String signType = "RSA2";
 
     @Column(name = "gateway_url")
-    @ApiModelProperty(value = "支付宝网关地址")
+    @Schema(description = "支付宝网关地址")
     private String gatewayUrl = "https://openapi-sandbox.dl.alipaydev.com/gateway.do";
 
-    @ApiModelProperty(value = "编码", hidden = true)
+    @Schema(description = "编码", hidden = true)
     private String charset = "UTF-8";
 
     @NotBlank
-    @ApiModelProperty(value = "异步通知地址")
+    @Schema(description = "异步通知地址")
     private String notifyUrl;
 
     @NotBlank
-    @ApiModelProperty(value = "同步回调地址")
+    @Schema(description = "同步回调地址")
     private String returnUrl;
 
-    @ApiModelProperty(value = "类型")
+    @Schema(description = "类型")
     private String format = "JSON";
 
-    @ApiModelProperty(value = "系统商编号（ISV服务商返佣PID，选填）")
+    @Schema(description = "系统商编号（ISV服务商返佣PID，选填）")
     private String sysServiceProviderId;
 
 }

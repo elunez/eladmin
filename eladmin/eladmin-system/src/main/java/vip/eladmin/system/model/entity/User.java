@@ -15,16 +15,15 @@
  */
 package vip.eladmin.system.model.entity;
 
-import com.alibaba.fastjson2.annotation.JSONField;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.Setter;
 import org.hibernate.annotations.BatchSize;
 import vip.eladmin.common.base.BaseEntity;
-import javax.persistence.*;
-import javax.validation.constraints.Email;
-import javax.validation.constraints.NotBlank;
-import javax.validation.constraints.NotNull;
+import jakarta.persistence.*;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import java.io.Serializable;
 import java.util.Date;
 import java.util.Objects;
@@ -44,12 +43,12 @@ public class User extends BaseEntity implements Serializable {
     @Column(name = "user_id")
     @NotNull(groups = Update.class)
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @ApiModelProperty(value = "ID", hidden = true)
+    @Schema(description = "ID", hidden = true)
     private Long id;
 
     @BatchSize(size = 50)
     @ManyToMany(fetch = FetchType.EAGER)
-    @ApiModelProperty(value = "用户角色")
+    @Schema(description = "用户角色")
     @JoinTable(name = "sys_users_roles",
             joinColumns = {@JoinColumn(name = "user_id",referencedColumnName = "user_id")},
             inverseJoinColumns = {@JoinColumn(name = "role_id",referencedColumnName = "role_id")})
@@ -57,7 +56,7 @@ public class User extends BaseEntity implements Serializable {
 
     @BatchSize(size = 50)
     @ManyToMany(fetch = FetchType.EAGER)
-    @ApiModelProperty(value = "用户岗位")
+    @Schema(description = "用户岗位")
     @JoinTable(name = "sys_users_jobs",
             joinColumns = {@JoinColumn(name = "user_id",referencedColumnName = "user_id")},
             inverseJoinColumns = {@JoinColumn(name = "job_id",referencedColumnName = "job_id")})
@@ -65,45 +64,45 @@ public class User extends BaseEntity implements Serializable {
 
     @OneToOne
     @JoinColumn(name = "dept_id")
-    @ApiModelProperty(value = "用户部门")
+    @Schema(description = "用户部门")
     private Dept dept;
 
     @NotBlank
     @Column(unique = true)
-    @ApiModelProperty(value = "用户名称")
+    @Schema(description = "用户名称")
     private String username;
 
     @NotBlank
-    @ApiModelProperty(value = "用户昵称")
+    @Schema(description = "用户昵称")
     private String nickName;
 
     @Email
     @NotBlank
-    @ApiModelProperty(value = "邮箱")
+    @Schema(description = "邮箱")
     private String email;
 
     @NotBlank
-    @ApiModelProperty(value = "电话号码")
+    @Schema(description = "电话号码")
     private String phone;
 
-    @ApiModelProperty(value = "用户性别")
+    @Schema(description = "用户性别")
     private String gender;
 
-    @ApiModelProperty(value = "头像真实名称",hidden = true)
+    @Schema(description = "头像真实名称",hidden = true)
     private String avatarName;
 
-    @ApiModelProperty(value = "头像存储的路径", hidden = true)
+    @Schema(description = "头像存储的路径", hidden = true)
     private String avatarPath;
 
-    @ApiModelProperty(value = "密码")
+    @Schema(description = "密码")
     private String password;
 
     @NotNull
-    @ApiModelProperty(value = "是否启用")
+    @Schema(description = "是否启用")
     private Boolean enabled;
 
     @Column(name = "pwd_reset_time")
-    @ApiModelProperty(value = "最后修改密码的时间", hidden = true)
+    @Schema(description = "最后修改密码的时间", hidden = true)
     private Date pwdResetTime;
 
     @Override

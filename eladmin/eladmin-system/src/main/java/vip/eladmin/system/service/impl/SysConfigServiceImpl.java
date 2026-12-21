@@ -40,7 +40,7 @@ import vip.eladmin.system.model.resp.SysConfigDto;
 import vip.eladmin.system.model.resp.SysConfigExportVo;
 import vip.eladmin.system.repository.SysConfigRepository;
 import vip.eladmin.system.service.SysConfigService;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.sql.SQLException;
 import java.util.ArrayList;

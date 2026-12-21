@@ -28,9 +28,13 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
-import org.springframework.security.config.annotation.ObjectPostProcessor;
-import org.springframework.security.config.annotation.method.configuration.EnableGlobalMethodSecurity;
+import org.springframework.security.config.Customizer;
+import org.springframework.security.config.ObjectPostProcessor;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.annotation.web.configurers.AuthorizeHttpRequestsConfigurer;
+import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer;
 import org.springframework.security.config.core.GrantedAuthorityDefaults;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -45,7 +49,7 @@ import java.util.*;
  */
 @Configuration
 @RequiredArgsConstructor
-@EnableGlobalMethodSecurity(prePostEnabled = true, securedEnabled = true)
+@EnableMethodSecurity(securedEnabled = true)
 public class SpringSecurityConfig {
 
     private final TokenProvider tokenProvider;
@@ -73,15 +77,15 @@ public class SpringSecurityConfig {
         Map<String, Set<String>> anonymousUrls = AnonTagUtils.getAnonymousUrl(applicationContext);
         return httpSecurity
                 // 禁用 CSRF
-                .csrf().disable()
+                .csrf(AbstractHttpConfigurer::disable)
                 .addFilter(corsFilter)
                 // 授权异常
-                .exceptionHandling()
-                .authenticationEntryPoint(authenticationErrorHandler)
-                .accessDeniedHandler(jwtAccessDeniedHandler)
-                .and()
+                .exceptionHandling(exception -> exception
+                        .authenticationEntryPoint(authenticationErrorHandler)
+                        .accessDeniedHandler(jwtAccessDeniedHandler)
+                )
                 .headers(headers -> {
-                    headers.frameOptions().disable();
+                    headers.frameOptions(HeadersConfigurer.FrameOptionsConfig::disable);
                     // CVE-2026-22732：在应用提交响应前写入默认安全头。
                     headers.addObjectPostProcessor(new ObjectPostProcessor<HeaderWriterFilter>() {
                         @Override
@@ -92,48 +96,57 @@ public class SpringSecurityConfig {
                     });
                 })
                 // 不创建会话
-                .sessionManagement()
-                .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
-                .and()
-                .authorizeRequests()
-                // 静态资源等等
-                .antMatchers(
-                        HttpMethod.GET,
-                        "/*.html",
-                        "/**/*.html",
-                        "/**/*.css",
-                        "/**/*.js",
-                        "/webSocket/**"
-                ).permitAll()
-                // swagger 文档
-                .antMatchers("/swagger-ui.html").permitAll()
-                .antMatchers("/swagger-resources/**").permitAll()
-                .antMatchers("/webjars/**").permitAll()
-                .antMatchers("/*/api-docs").permitAll()
-                // 文件
-                .antMatchers("/avatar/**").permitAll()
-                .antMatchers("/file/**").permitAll()
-                // 阿里巴巴 druid
-                .antMatchers("/druid/**").permitAll()
-                // 放行OPTIONS请求
-                .antMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                // 自定义匿名访问所有url放行：允许匿名和带Token访问，细腻化到每个 Request 类型
-                // GET
-                .antMatchers(HttpMethod.GET, anonymousUrls.get(RequestMethodEnum.GET.getType()).toArray(new String[0])).permitAll()
-                // POST
-                .antMatchers(HttpMethod.POST, anonymousUrls.get(RequestMethodEnum.POST.getType()).toArray(new String[0])).permitAll()
-                // PUT
-                .antMatchers(HttpMethod.PUT, anonymousUrls.get(RequestMethodEnum.PUT.getType()).toArray(new String[0])).permitAll()
-                // PATCH
-                .antMatchers(HttpMethod.PATCH, anonymousUrls.get(RequestMethodEnum.PATCH.getType()).toArray(new String[0])).permitAll()
-                // DELETE
-                .antMatchers(HttpMethod.DELETE, anonymousUrls.get(RequestMethodEnum.DELETE.getType()).toArray(new String[0])).permitAll()
-                // 所有类型的接口都放行
-                .antMatchers(anonymousUrls.get(RequestMethodEnum.ALL.getType()).toArray(new String[0])).permitAll()
-                // 所有请求都需要认证
-                .anyRequest().authenticated()
-                .and().apply(securityConfigurerAdapter())
-                .and().build();
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -> {
+                    // 静态资源等等
+                    auth.requestMatchers(
+                                    HttpMethod.GET,
+                                    "/*.html",
+                                    "/**/*.html",
+                                    "/**/*.css",
+                                    "/**/*.js",
+                                    "/webSocket/**"
+                            ).permitAll()
+                            // OpenAPI 3 / Knife4j 接口文档
+                            .requestMatchers(
+                                    "/doc.html",
+                                    "/swagger-ui.html",
+                                    "/swagger-ui/**",
+                                    "/swagger-resources/**",
+                                    "/webjars/**",
+                                    "/v3/api-docs/**"
+                            ).permitAll()
+                            // 文件
+                            .requestMatchers("/avatar/**", "/file/**").permitAll()
+                            // 阿里巴巴 druid
+                            .requestMatchers("/druid/**").permitAll()
+                            // 放行OPTIONS请求
+                            .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll();
+                    // 自定义匿名访问所有url放行：允许匿名和带Token访问，细腻化到每个 Request 类型
+                    permitAnonymous(auth, HttpMethod.GET, anonymousUrls.get(RequestMethodEnum.GET.getType()));
+                    permitAnonymous(auth, HttpMethod.POST, anonymousUrls.get(RequestMethodEnum.POST.getType()));
+                    permitAnonymous(auth, HttpMethod.PUT, anonymousUrls.get(RequestMethodEnum.PUT.getType()));
+                    permitAnonymous(auth, HttpMethod.PATCH, anonymousUrls.get(RequestMethodEnum.PATCH.getType()));
+                    permitAnonymous(auth, HttpMethod.DELETE, anonymousUrls.get(RequestMethodEnum.DELETE.getType()));
+                    permitAnonymous(auth, null, anonymousUrls.get(RequestMethodEnum.ALL.getType()));
+                    // 所有请求都需要认证
+                    auth.anyRequest().authenticated();
+                })
+                .with(securityConfigurerAdapter(), Customizer.withDefaults())
+                .build();
+    }
+
+    private void permitAnonymous(AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry auth,
+                                 HttpMethod method, Set<String> urls) {
+        if (urls == null || urls.isEmpty()) {
+            return;
+        }
+        String[] patterns = urls.toArray(new String[0]);
+        if (method == null) {
+            auth.requestMatchers(patterns).permitAll();
+        } else {
+            auth.requestMatchers(method, patterns).permitAll();
+        }
     }
 
     private TokenConfigurer securityConfigurerAdapter() {

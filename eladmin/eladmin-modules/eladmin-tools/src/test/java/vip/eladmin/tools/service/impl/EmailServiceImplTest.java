@@ -1,11 +1,11 @@
 package vip.eladmin.tools.service.impl;
 
-import cn.hutool.extra.mail.MailAccount;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.mail.javamail.JavaMailSenderImpl;
 import vip.eladmin.common.exception.BadRequestException;
 import vip.eladmin.tools.model.entity.EmailConfig;
 import vip.eladmin.tools.model.req.EmailVo;
@@ -41,48 +41,43 @@ class EmailServiceImplTest {
     }
 
     @Test
-    void buildMailAccountUsesFullEmailByDefaultAndPrefersAuthUserWhenProvided() {
+    void buildMailSenderUsesFullEmailByDefaultAndPrefersAuthUserWhenProvided() {
         EmailConfig config = baseConfig("465", "SSL");
         config.setUser("ELADMIN<\r\n>系统");
-        MailAccount defaultAuth = emailService.buildMailAccount(config, "secret");
-        assertEquals("sender@example.com", defaultAuth.getUser());
-        assertEquals("ELADMIN系统<sender@example.com>", defaultAuth.getFrom());
-        assertEquals("secret", defaultAuth.getPass());
+        JavaMailSenderImpl defaultAuth = emailService.buildMailSender(config, "secret");
+        assertEquals("sender@example.com", defaultAuth.getUsername());
+        assertEquals("secret", defaultAuth.getPassword());
+        assertEquals("ELADMIN系统", EmailServiceImpl.sanitizeDisplayName(config.getUser()));
 
         config.setAuthUser("AKIA_SMTP_USER");
-        MailAccount customAuth = emailService.buildMailAccount(config, "secret");
-        assertEquals("AKIA_SMTP_USER", customAuth.getUser());
+        JavaMailSenderImpl customAuth = emailService.buildMailSender(config, "secret");
+        assertEquals("AKIA_SMTP_USER", customAuth.getUsername());
     }
 
     @Test
-    void buildMailAccountConfiguresSslStarttlsAndNoneMutuallyExclusively() {
-        MailAccount ssl = emailService.buildMailAccount(baseConfig("465", "SSL"), "secret");
-        assertTrue(ssl.isSslEnable());
-        assertFalse(ssl.isStarttlsEnable());
-        Properties sslProps = ssl.getSmtpProps();
+    void buildMailSenderConfiguresSslStarttlsAndNoneMutuallyExclusively() {
+        JavaMailSenderImpl ssl = emailService.buildMailSender(baseConfig("465", "SSL"), "secret");
+        Properties sslProps = ssl.getJavaMailProperties();
         assertEquals("true", sslProps.getProperty("mail.smtp.ssl.enable"));
+        assertEquals("false", sslProps.getProperty("mail.smtp.starttls.enable"));
         assertEquals("TLSv1.2 TLSv1.3", sslProps.getProperty("mail.smtp.ssl.protocols"));
         assertEquals("true", sslProps.getProperty("mail.smtp.ssl.checkserveridentity"));
-        assertNull(sslProps.getProperty("mail.smtp.starttls.enable"));
         assertEquals("10000", sslProps.getProperty("mail.smtp.connectiontimeout"));
         assertEquals("15000", sslProps.getProperty("mail.smtp.timeout"));
         assertEquals("15000", sslProps.getProperty("mail.smtp.writetimeout"));
 
-        MailAccount starttls = emailService.buildMailAccount(baseConfig("587", "STARTTLS"), "secret");
-        assertFalse(starttls.isSslEnable());
-        assertTrue(starttls.isStarttlsEnable());
-        Properties tlsProps = starttls.getSmtpProps();
+        JavaMailSenderImpl starttls = emailService.buildMailSender(baseConfig("587", "STARTTLS"), "secret");
+        Properties tlsProps = starttls.getJavaMailProperties();
+        assertEquals("false", tlsProps.getProperty("mail.smtp.ssl.enable"));
         assertEquals("true", tlsProps.getProperty("mail.smtp.starttls.enable"));
         assertEquals("true", tlsProps.getProperty("mail.smtp.starttls.required"));
+        assertEquals("TLSv1.2 TLSv1.3", tlsProps.getProperty("mail.smtp.ssl.protocols"));
         assertEquals("true", tlsProps.getProperty("mail.smtp.ssl.checkserveridentity"));
-        assertNull(tlsProps.getProperty("mail.smtp.ssl.enable"));
 
-        MailAccount none = emailService.buildMailAccount(baseConfig("25", "NONE"), "secret");
-        assertFalse(none.isSslEnable());
-        assertFalse(none.isStarttlsEnable());
-        Properties noneProps = none.getSmtpProps();
-        assertNull(noneProps.getProperty("mail.smtp.ssl.enable"));
-        assertNull(noneProps.getProperty("mail.smtp.starttls.enable"));
+        JavaMailSenderImpl none = emailService.buildMailSender(baseConfig("25", "NONE"), "secret");
+        Properties noneProps = none.getJavaMailProperties();
+        assertEquals("false", noneProps.getProperty("mail.smtp.ssl.enable"));
+        assertEquals("false", noneProps.getProperty("mail.smtp.starttls.enable"));
     }
 
     @Test

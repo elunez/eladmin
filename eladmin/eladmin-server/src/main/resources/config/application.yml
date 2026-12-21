@@ -16,41 +16,57 @@ spring:
   profiles:
     # 激活的环境，如果需要 quartz 分布式支持，需要修改 active: dev,quartz
     active: dev
-  data:
-    redis:
-      repositories:
-        enabled: false
-#  pid:
-#    file: /自行指定位置/eladmin.pid
-
-  #配置 Jpa
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+    default-property-inclusion: non_null
+    datatype:
+      enum:
+        write-enums-using-to-string: true
+  # 配置 JPA（显式声明 Hibernate 7 标准 MySQLDialect，兼容 MySQL 与 MariaDB）
   jpa:
     hibernate:
       ddl-auto: none
     open-in-view: true
     properties:
       hibernate:
-        dialect: org.hibernate.dialect.MySQL5InnoDBDialect
+        dialect: org.hibernate.dialect.MySQLDialect
+        boot:
+          allow_jdbc_metadata_access: false
+  data:
+    redis:
+      repositories:
+        enabled: false
+      # 数据库索引
+      database: ${REDIS_DB:0}
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PWD:}
+      # 连接超时时间
+      timeout: 5000ms
+      # 连接池配置
+      lettuce:
+        pool:
+          # 连接池最大连接数
+          max-active: 30
+          # 连接池最大阻塞等待时间（毫秒），负值表示没有限制
+          max-wait: -1ms
+          # 连接池中的最大空闲连接数
+          max-idle: 20
+          # 连接池中的最小空闲连接数
+          min-idle: 1
+#  pid:
+#    file: /自行指定位置/eladmin.pid
 
-  redis:
-    #数据库索引
-    database: ${REDIS_DB:0}
-    host: ${REDIS_HOST:127.0.0.1}
-    port: ${REDIS_PORT:6379}
-    password: ${REDIS_PWD:}
-    #连接超时时间
-    timeout: 5000
-    # 连接池配置
-    lettuce:
-      pool:
-        # 连接池最大连接数
-        max-active: 30
-        # 连接池最大阻塞等待时间（毫秒），负值表示没有限制
-        max-wait: -1
-        # 连接池中的最大空闲连接数
-        max-idle: 20
-        # 连接池中的最小空闲连接数
-        min-idle: 1
+# OpenAPI 3 / Knife4j 文档开关统一联动 swagger.enabled
+springdoc:
+  api-docs:
+    enabled: ${swagger.enabled:false}
+  swagger-ui:
+    enabled: ${swagger.enabled:false}
+
+knife4j:
+  enable: ${swagger.enabled:false}
 
 task:
   pool:

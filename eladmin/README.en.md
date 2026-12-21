@@ -2,11 +2,11 @@
 
 English | [简体中文](README.md)
 
-This multi-module Maven project uses Spring Boot 2.7.18 and Spring Data JPA. See the [project overview](../README.en.md) and [front-end setup instructions](../eladmin-web/README.en.md).
+This multi-module Maven project uses Spring Boot 4.1.4 and Spring Data JPA. See the [project overview](../README.en.md) and [front-end setup instructions](../eladmin-web/README.en.md).
 
 ## Local Development
 
-1. Install JDK 8, Maven, MySQL and Redis. Open [pom.xml](pom.xml) in your IDE.
+1. Install JDK 17+ (JDK 17 / 21 LTS recommended), Maven, MySQL and Redis. Open [pom.xml](pom.xml) in your IDE.
 2. Initialize MySQL with [eladmin.sql](../sql/eladmin.sql). If you enable Quartz clustering, also import [quartz.sql](../sql/quartz.sql).
 3. The `dev` profile is active by default. Configure MySQL and Redis in [application-dev.yml](eladmin-server/src/main/resources/config/application-dev.yml) and [application.yml](eladmin-server/src/main/resources/config/application.yml).
 4. Run [EladminApplication](eladmin-server/src/main/java/vip/eladmin/EladminApplication.java) in the `eladmin-server` module.

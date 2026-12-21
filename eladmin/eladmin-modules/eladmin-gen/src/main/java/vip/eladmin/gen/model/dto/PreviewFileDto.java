@@ -1,6 +1,6 @@
 package vip.eladmin.gen.model.dto;
 
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -13,15 +13,15 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class PreviewFileDto {
 
-    @ApiModelProperty(value = "模板名称")
+    @Schema(description = "模板名称")
     private String name;
 
-    @ApiModelProperty(value = "相对生成路径")
+    @Schema(description = "相对生成路径")
     private String path;
 
-    @ApiModelProperty(value = "代码语言标识")
+    @Schema(description = "代码语言标识")
     private String language;
 
-    @ApiModelProperty(value = "渲染后的代码内容")
+    @Schema(description = "渲染后的代码内容")
     private String content;
 }

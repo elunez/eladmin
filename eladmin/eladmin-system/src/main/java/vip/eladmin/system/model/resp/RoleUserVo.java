@@ -15,7 +15,7 @@
  */
 package vip.eladmin.system.model.resp;
 
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import java.io.Serializable;
 import java.sql.Timestamp;
@@ -29,39 +29,39 @@ import java.sql.Timestamp;
 @Data
 public class RoleUserVo implements Serializable {
 
-    @ApiModelProperty(value = "用户 ID")
+    @Schema(description = "用户 ID")
     private Long id;
 
-    @ApiModelProperty(value = "用户名")
+    @Schema(description = "用户名")
     private String username;
 
-    @ApiModelProperty(value = "昵称")
+    @Schema(description = "昵称")
     private String nickName;
 
-    @ApiModelProperty(value = "手机号")
+    @Schema(description = "手机号")
     private String phone;
 
-    @ApiModelProperty(value = "部门 ID")
+    @Schema(description = "部门 ID")
     private Long deptId;
 
-    @ApiModelProperty(value = "部门名称")
+    @Schema(description = "部门名称")
     private String deptName;
 
-    @ApiModelProperty(value = "启用状态")
+    @Schema(description = "启用状态")
     private Boolean enabled;
 
-    @ApiModelProperty(value = "创建日期")
+    @Schema(description = "创建日期")
     private Timestamp createTime;
 
-    @ApiModelProperty(value = "是否允许从当前角色取消授权")
+    @Schema(description = "是否允许从当前角色取消授权")
     private Boolean canCancel;
 
-    @ApiModelProperty(value = "禁止取消授权原因")
+    @Schema(description = "禁止取消授权原因")
     private String cancelDisabledReason;
 
-    @ApiModelProperty(value = "是否允许向当前角色分配")
+    @Schema(description = "是否允许向当前角色分配")
     private Boolean canAssign;
 
-    @ApiModelProperty(value = "禁止分配原因")
+    @Schema(description = "禁止分配原因")
     private String assignDisabledReason;
 }
