@@ -19,8 +19,8 @@ This repository has **Private Vulnerability Reporting** enabled on GitHub. Pleas
 
 ### What to Include / 报告建议包含
 
-1. Affected repository, branch, and version (e.g. `eladmin` `master` / `v3.2`).
-   受影响的仓库、分支与版本（例如 `eladmin` `master` / `v3.2`）。
+1. Affected repository, branch, and version (e.g. `eladmin` `master` / `v3.2.1`).
+   受影响的仓库、分支与版本（例如 `eladmin` `master` / `v3.2.1`）。
 2. Detailed reproduction steps or a minimal proof of concept (PoC).
    清晰的复现步骤或最小 PoC。
 3. Impact assessment and any suggested remediation if available.
