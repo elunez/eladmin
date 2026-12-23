@@ -398,6 +398,12 @@ public class UserServiceImpl implements UserService {
     @Transactional(rollbackFor = Exception.class)
     public void updatePass(String username, String pass) {
         userRepository.updatePass(username, pass, new Date());
+        // 推进授权版本，使任何以别名用户名为键的存量登录缓存一并失效，
+        // 否则旧密码仍可通过重音别名（如 ádmín）登录。
+        User user = userRepository.findByUsername(username);
+        if (user != null) {
+            userCacheManager.advanceAuthorizationRevision(user.getId());
+        }
         flushCache(username);
     }
 
@@ -432,6 +438,8 @@ public class UserServiceImpl implements UserService {
             result.add(new PasswordResetResult(user.getUsername(), password));
         }
         users.forEach(user -> {
+            // 同 updatePass：推进授权版本失效别名登录缓存中的旧密码哈希
+            userCacheManager.advanceAuthorizationRevision(user.getId());
             delCaches(user.getId(), user.getUsername());
             onlineUserService.kickOutForUsername(user.getUsername());
         });
