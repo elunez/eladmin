@@ -21,6 +21,10 @@ import java.util.Collections;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -73,6 +77,25 @@ class UserCacheManagerTest {
 
         when(redisUtils.get(CacheKey.ROLE_AUTH_REVISION + 6L, Long.class)).thenReturn(null);
         assertEquals(0L, manager.authorizationRevision(6L));
+    }
+
+    @Test
+    void addUserCacheUsesCanonicalUsernameInsteadOfLoginAlias() {
+        UserCacheManager manager = new UserCacheManager();
+        ReflectionTestUtils.setField(manager, "redisUtils", redisUtils);
+        ReflectionTestUtils.setField(manager, "idleTime", 3600L);
+
+        UserDto user = new UserDto();
+        user.setId(1L);
+        user.setUsername("admin");
+        JwtUserDto dto = new JwtUserDto(user, Collections.emptyList());
+
+        // 重音别名登录（utf8mb4_general_ci 下 ádmín 解析为 admin）不得以别名建键，
+        // 否则改密/重置只清规范键时别名缓存中的旧密码哈希仍可登录。
+        manager.addUserCache("\u00e1dm\u00edn", dto);
+
+        verify(redisUtils).set(eq(LoginProperties.cacheKey + "admin"), eq(dto), anyLong());
+        verify(redisUtils, never()).set(eq(LoginProperties.cacheKey + "\u00e1dm\u00edn"), eq(dto), anyLong());
     }
 
     @Test
