@@ -64,6 +64,12 @@ public class UserCacheManager {
      * @param userName 用户名
      */
     public void addUserCache(String userName, JwtUserDto user) {
+        // 始终以数据库中的规范用户名为键：登录输入可能是重音/大小写别名
+        // （如 utf8mb4_general_ci 下的 ádmín），用原始输入建键会产生
+        // 改密/重置时清理不到的别名缓存，旧密码可借此继续登录。
+        if (user != null && user.getUser() != null && StringUtils.isNotEmpty(user.getUsername())) {
+            userName = user.getUsername();
+        }
         // 转小写
         userName = StringUtils.lowerCase(userName);
         if (StringUtils.isNotEmpty(userName)) {
