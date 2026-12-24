@@ -247,7 +247,12 @@ public class LoginSecurityService {
         if (row == null || row.length < 2 || !(row[0] instanceof Number) || row[1] == null) {
             return null;
         }
-        return new BasicAccount(((Number) row[0]).longValue(), String.valueOf(row[1]));
+        String canonicalUsername = String.valueOf(row[1]);
+        // 拒绝仅凭数据库重音/全角不敏感排序规则匹配到的别名，防止锁定状态查询与解锁误映射到规范账号
+        if (!normalizeUsername(canonicalUsername).equals(normalizeUsername(trimmedUsername))) {
+            return null;
+        }
+        return new BasicAccount(((Number) row[0]).longValue(), canonicalUsername);
     }
 
     private long getLegacyLockTtl(Long userId, String username) {

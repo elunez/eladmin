@@ -12,9 +12,12 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import vip.eladmin.common.api.ConfigApi;
 import vip.eladmin.common.config.properties.FileProperties;
+import vip.eladmin.common.constant.CacheKey;
 import vip.eladmin.common.constant.SysConfigKeys;
 import vip.eladmin.common.exception.BadRequestException;
 import vip.eladmin.common.utils.RedisUtils;
@@ -25,6 +28,7 @@ import vip.eladmin.system.model.entity.Dept;
 import vip.eladmin.system.model.entity.Job;
 import vip.eladmin.system.model.entity.Role;
 import vip.eladmin.system.model.entity.User;
+import vip.eladmin.system.model.resp.PasswordResetResult;
 import vip.eladmin.system.repository.DeptRepository;
 import vip.eladmin.system.repository.JobRepository;
 import vip.eladmin.system.repository.RoleRepository;
@@ -37,6 +41,7 @@ import java.nio.file.Path;
 import java.sql.Timestamp;
 import java.util.Collections;
 import java.util.Date;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.*;
@@ -235,6 +240,7 @@ class UserServiceImplSecurityTest {
 
         userService.update(resources);
 
+        verify(userCacheManager).advanceAuthorizationRevision(2L);
         verify(onlineUserService).kickOutForUsername("test");
         verify(userCacheManager).cleanUserCache("test");
         verify(userCacheManager).cleanUserCache("test2");
@@ -269,7 +275,68 @@ class UserServiceImplSecurityTest {
 
         userService.update(resources);
 
+        verify(userCacheManager, never()).advanceAuthorizationRevision(anyLong());
         verify(onlineUserService, never()).kickOutForUsername(anyString());
         verify(userCacheManager).cleanUserCache("test");
+    }
+
+    @Test
+    void updatePassAdvancesRevisionClearsCachesAndKicksOutAfterCommit() {
+        when(userRepository.findBasicByUsername("admin"))
+                .thenReturn(Collections.<Object[]>singletonList(new Object[]{1L, "admin"}));
+
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            userService.updatePass("admin", "encoded-new-pass");
+
+            verify(userRepository).updatePass(eq("admin"), eq("encoded-new-pass"), any(Date.class));
+            verifyNoInteractions(userCacheManager, redisUtils, onlineUserService);
+
+            for (TransactionSynchronization sync : TransactionSynchronizationManager.getSynchronizations()) {
+                sync.afterCommit();
+            }
+
+            verify(userCacheManager).advanceAuthorizationRevision(1L);
+            verify(redisUtils).del(CacheKey.USER_ID + 1L);
+            verify(userCacheManager).cleanUserCache("admin");
+            verify(onlineUserService).kickOutForUsername("admin");
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
+    }
+
+    @Test
+    void resetPwdAdvancesRevisionClearsCachesAndKicksOutAfterCommit() {
+        User operator = new User();
+        operator.setId(1L);
+        when(authorizationService.getCurrentOperator()).thenReturn(operator);
+
+        User target = new User();
+        target.setId(2L);
+        target.setUsername("test");
+        when(userRepository.findAllById(Collections.singleton(2L))).thenReturn(Collections.singletonList(target));
+        when(passwordEncoder.encode(anyString())).thenReturn("encoded-random");
+        when(userRepository.resetPwd(eq(2L), eq("encoded-random"), any(Date.class))).thenReturn(1);
+
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            List<PasswordResetResult> results = userService.resetPwd(Collections.singleton(2L));
+
+            assertEquals(1, results.size());
+            assertEquals("test", results.get(0).getUsername());
+            assertNotNull(results.get(0).getPassword());
+            verifyNoInteractions(userCacheManager, redisUtils, onlineUserService);
+
+            for (TransactionSynchronization sync : TransactionSynchronizationManager.getSynchronizations()) {
+                sync.afterCommit();
+            }
+
+            verify(userCacheManager).advanceAuthorizationRevision(2L);
+            verify(redisUtils).del(CacheKey.USER_ID + 2L);
+            verify(userCacheManager).cleanUserCache("test");
+            verify(onlineUserService).kickOutForUsername("test");
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
     }
 }
