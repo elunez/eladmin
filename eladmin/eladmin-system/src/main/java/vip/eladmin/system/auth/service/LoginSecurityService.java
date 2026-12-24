@@ -247,7 +247,11 @@ public class LoginSecurityService {
         if (row == null || row.length < 2 || !(row[0] instanceof Number) || row[1] == null) {
             return null;
         }
-        return new BasicAccount(((Number) row[0]).longValue(), String.valueOf(row[1]));
+        String canonicalUsername = String.valueOf(row[1]);
+        if (!normalizeUsername(canonicalUsername).equals(normalizeUsername(trimmedUsername))) {
+            return null;
+        }
+        return new BasicAccount(((Number) row[0]).longValue(), canonicalUsername);
     }
 
     private long getLegacyLockTtl(Long userId, String username) {

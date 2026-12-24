@@ -42,13 +42,16 @@ public class UserDetailsServiceImpl implements UserDetailsService {
 
     @Override
     public JwtUserDto loadUserByUsername(String username) {
+        if (UserCacheManager.normalizeUsernameKey(username) == null) {
+            throw new BadRequestException("用户不存在");
+        }
         JwtUserDto jwtUserDto = userCacheManager.getUserCache(username);
-        if(jwtUserDto == null){
+        if (jwtUserDto == null) {
             UserDto user = userService.getLoginData(username);
-            if (user == null) {
+            if (user == null || !matchesCanonicalUsername(username, user.getUsername())) {
                 throw new BadRequestException("用户不存在");
             } else {
-                if (!user.getEnabled()) {
+                if (!Boolean.TRUE.equals(user.getEnabled())) {
                     throw new BadRequestException("账号未激活！");
                 }
                 long revision = userCacheManager.authorizationRevision(user.getId());
@@ -57,8 +60,8 @@ public class UserDetailsServiceImpl implements UserDetailsService {
                 // 初始化JwtUserDto
                 jwtUserDto = new JwtUserDto(user, authorities);
                 jwtUserDto.setAuthorizationRevision(revision);
-                // 添加缓存数据
-                userCacheManager.addUserCache(username, jwtUserDto);
+                // 添加缓存数据（按规范用户名建键）
+                userCacheManager.addUserCache(user.getUsername(), jwtUserDto);
             }
         }
         return jwtUserDto;
@@ -72,12 +75,15 @@ public class UserDetailsServiceImpl implements UserDetailsService {
      * @return 登录用户详情，不存在时返回 {@code null}
      */
     public JwtUserDto loadUserForLogin(String username) {
+        if (UserCacheManager.normalizeUsernameKey(username) == null) {
+            return null;
+        }
         JwtUserDto jwtUserDto = userCacheManager.getUserCache(username);
         if (jwtUserDto != null) {
             return jwtUserDto;
         }
         UserDto user = userService.getLoginData(username);
-        if (user == null) {
+        if (user == null || !matchesCanonicalUsername(username, user.getUsername())) {
             return null;
         }
         if (!Boolean.TRUE.equals(user.getEnabled())) {
@@ -87,7 +93,17 @@ public class UserDetailsServiceImpl implements UserDetailsService {
         List<AuthorityDto> authorities = roleService.buildPermissions(user);
         jwtUserDto = new JwtUserDto(user, authorities);
         jwtUserDto.setAuthorizationRevision(revision);
-        userCacheManager.addUserCache(username, jwtUserDto);
+        userCacheManager.addUserCache(user.getUsername(), jwtUserDto);
         return jwtUserDto;
+    }
+
+    /**
+     * 校验请求用户名与数据库规范用户名在统一归一化规则下完全一致，
+     * 拒绝仅凭数据库重音/全角不敏感排序规则匹配到的别名（如 ádmín -> admin）。
+     */
+    private boolean matchesCanonicalUsername(String requestedUsername, String canonicalUsername) {
+        String normalizedRequest = UserCacheManager.normalizeUsernameKey(requestedUsername);
+        String normalizedCanonical = UserCacheManager.normalizeUsernameKey(canonicalUsername);
+        return normalizedRequest != null && normalizedRequest.equals(normalizedCanonical);
     }
 }
