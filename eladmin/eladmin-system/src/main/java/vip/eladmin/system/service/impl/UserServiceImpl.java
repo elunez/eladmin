@@ -260,6 +260,9 @@ public class UserServiceImpl implements UserService {
         Long userId = user.getId();
         String currentUsername = user.getUsername();
         UserCacheManager.runAfterCommit(() -> {
+            if (shouldKickOut) {
+                userCacheManager.advanceAuthorizationRevision(userId);
+            }
             delCaches(userId, currentUsername);
             if (usernameChanged) {
                 flushCache(previousUsername);
@@ -389,7 +392,7 @@ public class UserServiceImpl implements UserService {
     }
 
     /**
-     * 更新指定用户密码并刷新登录缓存
+     * 更新指定用户密码，并在事务提交后推进授权版本、清理缓存并强制下线既有在线会话
      *
      * @param username 用户名
      * @param pass     加密后的新密码
@@ -397,12 +400,44 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void updatePass(String username, String pass) {
-        userRepository.updatePass(username, pass, new Date());
-        flushCache(username);
+        Long userId = null;
+        String canonicalUsername = username;
+        // 轻量查询账号 ID 与规范用户名，避免触发 User 实体的 EAGER 角色/岗位关联查询
+        List<Object[]> basicRows = userRepository.findBasicByUsername(username);
+        if (basicRows != null && !basicRows.isEmpty()) {
+            Object[] row = basicRows.get(0);
+            if (row != null && row.length >= 2) {
+                if (row[0] instanceof Number) {
+                    userId = ((Number) row[0]).longValue();
+                }
+                if (row[1] != null) {
+                    String resolvedUsername = String.valueOf(row[1]);
+                    if (StringUtils.isNotBlank(resolvedUsername)) {
+                        canonicalUsername = resolvedUsername;
+                    }
+                }
+            }
+        }
+        userRepository.updatePass(canonicalUsername, pass, new Date());
+        final Long targetUserId = userId;
+        final String targetUsername = canonicalUsername;
+        // 事务提交后再推进授权版本、清缓存并踢出在线会话，避免提交前并发读将旧密码回填到新版本
+        UserCacheManager.runAfterCommit(() -> {
+            if (targetUserId != null) {
+                userCacheManager.advanceAuthorizationRevision(targetUserId);
+                delCaches(targetUserId, targetUsername);
+            } else {
+                flushCache(targetUsername);
+            }
+            if (!Objects.equals(username, targetUsername)) {
+                flushCache(username);
+            }
+            onlineUserService.kickOutForUsername(targetUsername);
+        });
     }
 
     /**
-     * 批量重置目标用户密码为高强度随机密码，清理缓存、强制下线并返回各账号的一次性明文新密码
+     * 批量重置目标用户密码为高强度随机密码，事务提交后推进授权版本、清理缓存、强制下线并返回各账号的一次性明文新密码
      *
      * @param ids 待重置密码的用户 ID 集合
      * @return 各账号重置结果列表
@@ -422,6 +457,7 @@ public class UserServiceImpl implements UserService {
 
         Date resetTime = new Date();
         List<PasswordResetResult> result = new ArrayList<>(users.size());
+        Map<Long, String> resetSnapshots = new LinkedHashMap<>(users.size());
         for (User user : users) {
             byte[] random = new byte[18];
             PASSWORD_RANDOM.nextBytes(random);
@@ -429,11 +465,18 @@ public class UserServiceImpl implements UserService {
             if (userRepository.resetPwd(user.getId(), passwordEncoder.encode(password), resetTime) != 1) {
                 throw new BadRequestException("用户状态已变更，请刷新后重试");
             }
+            resetSnapshots.put(user.getId(), user.getUsername());
             result.add(new PasswordResetResult(user.getUsername(), password));
         }
-        users.forEach(user -> {
-            delCaches(user.getId(), user.getUsername());
-            onlineUserService.kickOutForUsername(user.getUsername());
+        // 事务提交后再失效旧版本缓存与在线会话，避免并发回填旧密码或回滚导致状态偏离
+        UserCacheManager.runAfterCommit(() -> {
+            for (Map.Entry<Long, String> entry : resetSnapshots.entrySet()) {
+                Long resetUserId = entry.getKey();
+                String resetUsername = entry.getValue();
+                userCacheManager.advanceAuthorizationRevision(resetUserId);
+                delCaches(resetUserId, resetUsername);
+                onlineUserService.kickOutForUsername(resetUsername);
+            }
         });
         return result;
     }
@@ -812,6 +855,7 @@ public class UserServiceImpl implements UserService {
             userRepository.save(managed);
         });
         if (!Boolean.TRUE.equals(enabled)) {
+            userCacheManager.advanceAuthorizationRevision(existing.getId());
             onlineUserService.kickOutForUsername(existing.getUsername());
         }
         delCaches(existing.getId(), existing.getUsername());

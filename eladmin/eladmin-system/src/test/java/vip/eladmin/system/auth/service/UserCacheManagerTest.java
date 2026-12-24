@@ -21,6 +21,10 @@ import java.util.Collections;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -73,6 +77,43 @@ class UserCacheManagerTest {
 
         when(redisUtils.get(CacheKey.ROLE_AUTH_REVISION + 6L, Long.class)).thenReturn(null);
         assertEquals(0L, manager.authorizationRevision(6L));
+    }
+
+    @Test
+    void addUserCacheUsesCanonicalUsernameAndNormalizesWhitespace() {
+        UserCacheManager manager = new UserCacheManager();
+        ReflectionTestUtils.setField(manager, "redisUtils", redisUtils);
+        ReflectionTestUtils.setField(manager, "idleTime", 3600L);
+
+        UserDto user = new UserDto();
+        user.setId(1L);
+        user.setUsername("Admin");
+        JwtUserDto dto = new JwtUserDto(user, Collections.emptyList());
+
+        manager.addUserCache("\u00e1dm\u00edn", dto);
+
+        verify(redisUtils).set(eq(LoginProperties.cacheKey + "admin"), eq(dto), anyLong());
+        verify(redisUtils, never()).set(eq(LoginProperties.cacheKey + "\u00e1dm\u00edn"), eq(dto), anyLong());
+
+        manager.cleanUserCache(" Admin ");
+        verify(redisUtils).del(LoginProperties.cacheKey + "admin");
+    }
+
+    @Test
+    void getUserCacheRejectsStaleAliasEntryWithMismatchedCanonicalUsername() {
+        UserCacheManager manager = new UserCacheManager();
+        ReflectionTestUtils.setField(manager, "redisUtils", redisUtils);
+
+        UserDto user = new UserDto();
+        user.setId(1L);
+        user.setUsername("admin");
+        JwtUserDto staleAliasEntry = new JwtUserDto(user, Collections.emptyList());
+        staleAliasEntry.setAuthorizationRevision(0L);
+
+        when(redisUtils.get(LoginProperties.cacheKey + "\u00e1dm\u00edn", JwtUserDto.class)).thenReturn(staleAliasEntry);
+
+        assertNull(manager.getUserCache("\u00e1dm\u00edn"));
+        verify(redisUtils, never()).get(eq(CacheKey.ROLE_AUTH_REVISION + 1L), eq(Long.class));
     }
 
     @Test

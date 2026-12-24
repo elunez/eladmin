@@ -26,6 +26,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import javax.annotation.Resource;
+import java.util.Locale;
 
 /**
  * @author Zheng Jie
@@ -41,17 +42,30 @@ public class UserCacheManager {
     private long idleTime;
 
     /**
+     * 归一化用户名缓存键（去除首尾空白并按 {@link Locale#ROOT} 转小写，与登录风控键规则保持一致）
+     *
+     * @param userName 用户名
+     * @return 归一化后的用户名，空白输入返回 {@code null}
+     */
+    public static String normalizeUsernameKey(String userName) {
+        if (StringUtils.isBlank(userName)) {
+            return null;
+        }
+        return userName.trim().toLowerCase(Locale.ROOT);
+    }
+
+    /**
      * 返回用户缓存
      * @param userName 用户名
      * @return JwtUserDto
      */
     public JwtUserDto getUserCache(String userName) {
-        // 转小写
-        userName = StringUtils.lowerCase(userName);
-        if (StringUtils.isNotEmpty(userName)) {
-            // 获取数据
-            JwtUserDto cached = redisUtils.get(LoginProperties.cacheKey + userName, JwtUserDto.class);
+        String cacheUserName = normalizeUsernameKey(userName);
+        if (cacheUserName != null) {
+            // 获取数据，同时校验缓存内规范用户名与授权版本，直接拦截任何历史遗留的别名缓存条目
+            JwtUserDto cached = redisUtils.get(LoginProperties.cacheKey + cacheUserName, JwtUserDto.class);
             if (cached != null && cached.getUser() != null
+                    && cacheUserName.equals(normalizeUsernameKey(cached.getUsername()))
                     && cached.getAuthorizationRevision() == authorizationRevision(cached.getUser().getId())) {
                 return cached;
             }
@@ -64,12 +78,14 @@ public class UserCacheManager {
      * @param userName 用户名
      */
     public void addUserCache(String userName, JwtUserDto user) {
-        // 转小写
-        userName = StringUtils.lowerCase(userName);
-        if (StringUtils.isNotEmpty(userName)) {
+        // 始终以数据库规范用户名建键，防止因排序规则别名（如 ádmín -> admin）产生无法随规范名清理的别名缓存
+        String canonicalUsername = (user != null && user.getUser() != null) ? user.getUsername() : null;
+        String cacheUserName = normalizeUsernameKey(
+                StringUtils.isNotBlank(canonicalUsername) ? canonicalUsername : userName);
+        if (cacheUserName != null) {
             // 添加数据, 避免数据同时过期
             long time = idleTime + RandomUtil.randomInt(900, 1800);
-            redisUtils.set(LoginProperties.cacheKey + userName, user, time);
+            redisUtils.set(LoginProperties.cacheKey + cacheUserName, user, time);
         }
     }
 
@@ -78,11 +94,10 @@ public class UserCacheManager {
      * @param userName 用户名
      */
     public void cleanUserCache(String userName) {
-        // 转小写
-        userName = StringUtils.lowerCase(userName);
-        if (StringUtils.isNotEmpty(userName)) {
+        String cacheUserName = normalizeUsernameKey(userName);
+        if (cacheUserName != null) {
             // 清除数据
-            redisUtils.del(LoginProperties.cacheKey + userName);
+            redisUtils.del(LoginProperties.cacheKey + cacheUserName);
         }
     }
 
