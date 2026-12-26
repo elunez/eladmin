@@ -16,7 +16,6 @@
 package vip.eladmin.system.auth.service;
 
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import vip.eladmin.common.exception.BadRequestException;
 import vip.eladmin.system.model.resp.AuthorityDto;
 import vip.eladmin.system.model.resp.JwtUserDto;
@@ -26,53 +25,71 @@ import vip.eladmin.system.model.resp.UserDto;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.stereotype.Service;
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
  * @author Zheng Jie
  * @date 2018-11-22
  */
-@Slf4j
 @RequiredArgsConstructor
 @Service("userDetailsService")
 public class UserDetailsServiceImpl implements UserDetailsService {
     private final UserService userService;
     private final RoleService roleService;
     private final UserCacheManager userCacheManager;
+    private final LoginSecurityService loginSecurityService;
 
     @Override
     public JwtUserDto loadUserByUsername(String username) {
         if (UserCacheManager.normalizeUsernameKey(username) == null) {
             throw new BadRequestException("用户不存在");
         }
-        JwtUserDto jwtUserDto = userCacheManager.getUserCache(username);
-        if (jwtUserDto == null) {
-            UserDto user = userService.getLoginData(username);
-            if (user == null || !matchesCanonicalUsername(username, user.getUsername())) {
-                throw new BadRequestException("用户不存在");
-            } else {
-                if (!Boolean.TRUE.equals(user.getEnabled())) {
-                    throw new BadRequestException("账号未激活！");
-                }
-                long revision = userCacheManager.authorizationRevision(user.getId());
-                // 获取用户的权限
-                List<AuthorityDto> authorities = roleService.buildPermissions(user);
-                // 初始化JwtUserDto
-                jwtUserDto = new JwtUserDto(user, authorities);
-                jwtUserDto.setAuthorizationRevision(revision);
-                // 添加缓存数据（按规范用户名建键）
-                userCacheManager.addUserCache(user.getUsername(), jwtUserDto);
-            }
-        }
-        return jwtUserDto;
+        String name = username.trim();
+        JwtUserDto cached = userCacheManager.getUserCache(name);
+        return cached != null ? requireEnabled(cached) : loadFromDatabase(name, loginSecurityService.resolveAccountId(name));
     }
 
-    /**
-     * 校验请求用户名与数据库规范用户名在统一归一化规则下完全一致，
-     * 拒绝仅凭数据库重音/全角不敏感排序规则匹配到的别名（如 ádmín -> admin）。
-     */
-    private boolean matchesCanonicalUsername(String requestedUsername, String canonicalUsername) {
-        String normalizedRequest = UserCacheManager.normalizeUsernameKey(requestedUsername);
-        String normalizedCanonical = UserCacheManager.normalizeUsernameKey(canonicalUsername);
-        return normalizedRequest != null && normalizedRequest.equals(normalizedCanonical);
+    /** 登录时先检查锁定，解密成功后再复用缓存或按预检的账号 ID 加载详情。 */
+    public Supplier<JwtUserDto> prepareLogin(String username) {
+        if (!loginSecurityService.isLockEnabled() || UserCacheManager.normalizeUsernameKey(username) == null) {
+            return () -> loadUserByUsername(username);
+        }
+        String name = username.trim();
+        JwtUserDto cached = userCacheManager.getUserCache(name);
+        Long userId = cached != null ? cached.getUser().getId() : loginSecurityService.resolveAccountId(name);
+        if (userId != null) {
+            loginSecurityService.checkNotLocked(userId, name);
+        }
+        return () -> cached != null ? requireEnabled(cached) : loadFromDatabase(name, userId);
+    }
+
+    private JwtUserDto requireEnabled(JwtUserDto cached) {
+        if (!Boolean.TRUE.equals(cached.getUser().getEnabled())) {
+            throw new BadRequestException("账号未激活！");
+        }
+        return cached;
+    }
+
+    private JwtUserDto loadFromDatabase(String name, Long userId) {
+        if (userId == null) {
+            throw new BadRequestException("用户不存在");
+        }
+        // 先确定版本，再读取密码。并发改密时旧数据只能携带旧版本。
+        long revision = userCacheManager.authorizationRevision(userId);
+        UserDto user = userService.getLoginData(name);
+        if (user == null || !userId.equals(user.getId()) || !UserCacheManager.matchesUsername(name, user.getUsername())) {
+            throw new BadRequestException("用户不存在");
+        }
+        if (!Boolean.TRUE.equals(user.getEnabled())) {
+            throw new BadRequestException("账号未激活！");
+        }
+        List<AuthorityDto> authorities = roleService.buildPermissions(user);
+        JwtUserDto principal = new JwtUserDto(user, authorities);
+        principal.setAuthorizationRevision(revision);
+        if (!userCacheManager.isCurrent(principal)) {
+            throw new BadRequestException("账号信息已变更，请重试");
+        }
+        userCacheManager.addUserCache(principal);
+        return principal;
     }
 }

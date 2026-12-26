@@ -61,6 +61,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 
 /**
  * @author Zheng Jie
@@ -119,15 +120,15 @@ public class AuthController {
                 throw new BadRequestException("密码长度超出限制");
             }
             // 在 RSA 解密与完整权限加载前按用户名轻量拦截已锁定账号，不提前暴露不存在账号
-            loginSecurityService.checkNotLockedByUsername(username);
+            Supplier<JwtUserDto> loginUser = userDetailsService.prepareLogin(username);
             String password;
             try {
                 password = RsaUtils.decryptByPrivateKey(RsaProperties.privateKey, authUser.getPassword());
             } catch (Exception e) {
                 throw new BadRequestException("密码解密失败，请刷新页面后重试");
             }
-            // 获取数据库确认的用户身份，同一账号按用户 ID 统一计数并二次兜底锁定状态
-            JwtUserDto jwtUser = userDetailsService.loadUserByUsername(username);
+            // 解密后复用预检结果，按账号 ID 再次检查锁定状态
+            JwtUserDto jwtUser = loginUser.get();
             Long userId = jwtUser.getUser().getId();
             username = jwtUser.getUsername();
             loginSecurityService.checkNotLocked(userId, username);
@@ -135,9 +136,6 @@ public class AuthController {
             if (!passwordEncoder.matches(password, jwtUser.getPassword())) {
                 throw new BadRequestException(loginSecurityService.recordLoginFailure(userId));
             }
-            loginSecurityService.clearLoginFailure(userId, username);
-            Authentication authentication = new UsernamePasswordAuthenticationToken(jwtUser, null, jwtUser.getAuthorities());
-            SecurityContextHolder.getContext().setAuthentication(authentication);
             // 生成令牌
             String token = tokenProvider.createToken(jwtUser);
             // 返回 token 与 用户信息
@@ -150,6 +148,9 @@ public class AuthController {
             }
             // 保存在线信息
             onlineUserService.save(jwtUser, token, request);
+            loginSecurityService.clearLoginFailure(userId, username);
+            Authentication authentication = new UsernamePasswordAuthenticationToken(jwtUser, null, jwtUser.getAuthorities());
+            SecurityContextHolder.getContext().setAuthentication(authentication);
             publishLoginLog(jwtUser.getUsername(), true, "登录成功", requestIp, browser, os);
             // 返回登录信息
             return ResponseEntity.ok(authInfo);

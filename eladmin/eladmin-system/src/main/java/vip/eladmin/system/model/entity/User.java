@@ -95,6 +95,8 @@ public class User extends BaseEntity implements Serializable {
     @ApiModelProperty(value = "头像存储的路径", hidden = true)
     private String avatarPath;
 
+    // 普通资料更新不能覆盖并发改密时写入的密码和修改时间。
+    @Column(updatable = false)
     @ApiModelProperty(value = "密码")
     private String password;
 
@@ -102,7 +104,7 @@ public class User extends BaseEntity implements Serializable {
     @ApiModelProperty(value = "是否启用")
     private Boolean enabled;
 
-    @Column(name = "pwd_reset_time")
+    @Column(name = "pwd_reset_time", updatable = false)
     @ApiModelProperty(value = "最后修改密码的时间", hidden = true)
     private Date pwdResetTime;
 

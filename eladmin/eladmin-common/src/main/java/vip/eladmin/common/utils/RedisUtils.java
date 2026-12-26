@@ -102,6 +102,11 @@ public class RedisUtils {
      * @return 匹配的键列表
      */
     public List<String> scan(String pattern) {
+        return scan(pattern, false);
+    }
+
+    /** 强制下线等必须扫描完整的操作使用 failOnError，避免将部分结果视作成功。 */
+    public List<String> scan(String pattern, boolean failOnError) {
         ScanOptions options = ScanOptions.scanOptions().match(pattern).build();
         RedisConnectionFactory factory = redisTemplate.getConnectionFactory();
         RedisConnection rc = Objects.requireNonNull(factory).getConnection();
@@ -111,6 +116,9 @@ public class RedisUtils {
                 result.add(new String(cursor.next(), StandardCharsets.UTF_8));
             }
         } catch (Exception e) {
+            if (failOnError) {
+                throw new IllegalStateException("Redis 键扫描未完成", e);
+            }
             log.error(e.getMessage(), e);
         } finally {
             try {

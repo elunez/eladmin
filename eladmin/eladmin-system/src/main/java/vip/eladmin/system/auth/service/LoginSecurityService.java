@@ -11,7 +11,6 @@ import vip.eladmin.common.utils.StringUtils;
 import vip.eladmin.system.repository.UserRepository;
 
 import java.util.List;
-import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -28,19 +27,8 @@ public class LoginSecurityService {
     private final RedisUtils redisUtils;
     private final UserRepository userRepository;
 
-    /**
-     * 在密码解密与完整权限加载前，按用户名轻量定位账号并检查锁定状态；未开启锁定或账号不存在时直接放行。
-     *
-     * @param username 登录提交的用户名
-     */
-    public void checkNotLockedByUsername(String username) {
-        if (getMaxFailCount() <= 0 || StringUtils.isBlank(username)) {
-            return;
-        }
-        BasicAccount account = resolveBasicAccount(username.trim());
-        if (account != null) {
-            checkNotLocked(account.id, account.username);
-        }
+    boolean isLockEnabled() {
+        return getMaxFailCount() > 0;
     }
 
     /**
@@ -95,7 +83,7 @@ public class LoginSecurityService {
      */
     public void clearLoginFailure(Long userId, String username) {
         if (StringUtils.isNotBlank(username)) {
-            String oldKey = username.trim().toLowerCase(Locale.ROOT);
+            String oldKey = UserCacheManager.normalizeUsernameKey(username);
             redisUtils.del(CacheKey.LOGIN_FAIL_COUNT_BY_ID + userId, CacheKey.LOGIN_LOCK_BY_ID + userId,
                     CacheKey.LOGIN_FAIL_COUNT + oldKey, CacheKey.LOGIN_LOCK + oldKey);
             return;
@@ -113,8 +101,8 @@ public class LoginSecurityService {
         if (getMaxFailCount() <= 0 || StringUtils.isBlank(username)) {
             return false;
         }
-        BasicAccount account = resolveBasicAccount(username.trim());
-        return account != null && getLockTtl(account.id, account.username) >= 0;
+        Long userId = resolveAccountId(username.trim());
+        return userId != null && getLockTtl(userId, username) >= 0;
     }
 
     /**
@@ -126,14 +114,15 @@ public class LoginSecurityService {
         if (StringUtils.isBlank(username)) {
             throw new BadRequestException("用户名不能为空");
         }
-        BasicAccount account = resolveBasicAccount(username.trim());
-        if (account == null) {
+        Long userId = resolveAccountId(username.trim());
+        if (userId == null) {
             throw new BadRequestException("用户不存在");
         }
-        clearLoginFailure(account.id, account.username);
+        clearLoginFailure(userId, username);
     }
 
-    private BasicAccount resolveBasicAccount(String trimmedUsername) {
+    /** 登录缓存未命中和锁定管理共用同一套账号匹配规则。 */
+    Long resolveAccountId(String trimmedUsername) {
         List<Object[]> rows = userRepository.findBasicByUsername(trimmedUsername);
         if (rows == null || rows.isEmpty()) {
             return null;
@@ -143,13 +132,10 @@ public class LoginSecurityService {
             return null;
         }
         String canonicalUsername = String.valueOf(row[1]);
-        // 拒绝仅凭数据库重音/全角不敏感排序规则匹配到的别名，防止锁定校验与解锁误映射到规范账号
-        String normalizedRequest = UserCacheManager.normalizeUsernameKey(trimmedUsername);
-        if (normalizedRequest == null
-                || !normalizedRequest.equals(UserCacheManager.normalizeUsernameKey(canonicalUsername))) {
+        if (!UserCacheManager.matchesUsername(trimmedUsername, canonicalUsername)) {
             return null;
         }
-        return new BasicAccount(((Number) row[0]).longValue(), canonicalUsername);
+        return ((Number) row[0]).longValue();
     }
 
     private long getLockTtl(Long userId, String username) {
@@ -158,17 +144,7 @@ public class LoginSecurityService {
             return ttl;
         }
         // 存量锁定仍按原有效期生效。
-        return redisUtils.getExpire(CacheKey.LOGIN_LOCK + username.trim().toLowerCase(Locale.ROOT));
-    }
-
-    private static final class BasicAccount {
-        private final Long id;
-        private final String username;
-
-        private BasicAccount(Long id, String username) {
-            this.id = id;
-            this.username = username;
-        }
+        return redisUtils.getExpire(CacheKey.LOGIN_LOCK + UserCacheManager.normalizeUsernameKey(username));
     }
 
     private int getMaxFailCount() {

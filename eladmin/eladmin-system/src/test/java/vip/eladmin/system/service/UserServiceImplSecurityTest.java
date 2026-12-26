@@ -29,6 +29,7 @@ import vip.eladmin.system.model.entity.Job;
 import vip.eladmin.system.model.entity.Role;
 import vip.eladmin.system.model.entity.User;
 import vip.eladmin.system.model.resp.PasswordResetResult;
+import vip.eladmin.system.model.resp.UserDto;
 import vip.eladmin.system.repository.DeptRepository;
 import vip.eladmin.system.repository.JobRepository;
 import vip.eladmin.system.repository.RoleRepository;
@@ -39,7 +40,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Timestamp;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
@@ -280,16 +283,29 @@ class UserServiceImplSecurityTest {
         verify(userCacheManager).cleanUserCache("test");
     }
 
+    private UserDto verifiedAccount() {
+        UserDto user = new UserDto();
+        user.setId(1L);
+        user.setUsername("admin");
+        user.setPassword("old-hash");
+        return user;
+    }
+
+    @Test
+    void updatePassRejectsConcurrentPasswordChange() {
+        assertThrows(BadRequestException.class, () -> userService.updatePass(verifiedAccount(), "encoded-new-pass"));
+        verify(userRepository).updatePass(eq(1L), eq("encoded-new-pass"), any(Date.class), eq("old-hash"));
+        verifyNoInteractions(userCacheManager, redisUtils, onlineUserService);
+    }
+
     @Test
     void updatePassAdvancesRevisionClearsCachesAndKicksOutAfterCommit() {
-        when(userRepository.findBasicByUsername("admin"))
-                .thenReturn(Collections.<Object[]>singletonList(new Object[]{1L, "admin"}));
+        when(userRepository.updatePass(eq(1L), eq("encoded-new-pass"), any(Date.class), eq("old-hash"))).thenReturn(1);
 
         TransactionSynchronizationManager.initSynchronization();
         try {
-            userService.updatePass("admin", "encoded-new-pass");
-
-            verify(userRepository).updatePass(eq("admin"), eq("encoded-new-pass"), any(Date.class));
+            userService.updatePass(verifiedAccount(), "encoded-new-pass");
+            verify(userRepository, never()).findBasicByUsername(anyString());
             verifyNoInteractions(userCacheManager, redisUtils, onlineUserService);
 
             for (TransactionSynchronization sync : TransactionSynchronizationManager.getSynchronizations()) {
@@ -300,6 +316,39 @@ class UserServiceImplSecurityTest {
             verify(redisUtils).del(CacheKey.USER_ID + 1L);
             verify(userCacheManager).cleanUserCache("admin");
             verify(onlineUserService).kickOutForUsername("admin");
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
+    }
+
+    @Test
+    void resetPwdContinuesCleanupForAllAccountsWhenRevisionUpdateFails() {
+        User first = new User();
+        first.setId(2L);
+        first.setUsername("first");
+        User second = new User();
+        second.setId(3L);
+        second.setUsername("second");
+        HashSet<Long> ids = new HashSet<>(Arrays.asList(2L, 3L));
+        when(userRepository.findAllById(ids)).thenReturn(Arrays.asList(first, second));
+        when(passwordEncoder.encode(anyString())).thenReturn("encoded-random");
+        when(userRepository.resetPwd(anyLong(), eq("encoded-random"), any(Date.class))).thenReturn(1);
+        doThrow(new IllegalStateException("Redis unavailable")).when(userCacheManager).advanceAuthorizationRevision(2L);
+
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            userService.resetPwd(ids);
+            BadRequestException error = assertThrows(BadRequestException.class, () ->
+                    TransactionSynchronizationManager.getSynchronizations().forEach(TransactionSynchronization::afterCommit));
+
+            assertEquals(503, error.getStatus());
+            assertTrue(error.getMessage().contains("密码已更新"));
+            verify(userCacheManager).cleanUserCache("first");
+            verify(onlineUserService).kickOutForUsername("first");
+            verify(redisUtils).del(CacheKey.USER_ID + 2L);
+            verify(userCacheManager).advanceAuthorizationRevision(3L);
+            verify(userCacheManager).cleanUserCache("second");
+            verify(onlineUserService).kickOutForUsername("second");
         } finally {
             TransactionSynchronizationManager.clearSynchronization();
         }
