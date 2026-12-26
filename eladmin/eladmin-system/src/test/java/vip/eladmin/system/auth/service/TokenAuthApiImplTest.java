@@ -37,8 +37,10 @@ class TokenAuthApiImplTest {
 
     @Test
     void resolvesUserIdAndUsernameForValidTokenWithPrefix() {
-        Claims claims = Jwts.claims().setSubject("admin");
-        claims.put(TokenProvider.AUTHORITIES_UID_KEY, 1L);
+        Claims claims = Jwts.claims()
+                .subject("admin")
+                .add(TokenProvider.AUTHORITIES_UID_KEY, 1L)
+                .build();
 
         when(tokenProvider.loginKey("jwt-abc")).thenReturn("online:1");
         when(onlineUserService.matchesToken("online:1", "jwt-abc")).thenReturn(true);

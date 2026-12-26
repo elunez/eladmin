@@ -16,7 +16,6 @@
 package vip.eladmin.common.aspect;
 
 import cn.hutool.core.util.ObjUtil;
-import com.google.common.collect.ImmutableList;
 import vip.eladmin.common.annotation.Limit;
 import vip.eladmin.common.exception.BadRequestException;
 import vip.eladmin.common.utils.RequestHolder;
@@ -33,8 +32,10 @@ import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 import java.lang.reflect.Method;
+import java.util.Collections;
+import java.util.List;
 import vip.eladmin.common.enums.LimitType;
 
 /**
@@ -76,7 +77,7 @@ public class LimitAspect {
         String uri = request == null || request.getRequestURI() == null
                 ? "" : request.getRequestURI().replace("/", "_");
 
-        ImmutableList<Object> keys = ImmutableList.of(StringUtils.join(limit.prefix(), "_", key, "_", uri));
+        List<Object> keys = Collections.singletonList(StringUtils.join(limit.prefix(), "_", key, "_", uri));
 
         Long count = redisTemplate.execute(LIMIT_SCRIPT, keys, limit.count(), limit.period());
         if (ObjUtil.isNotNull(count) && count <= limit.count()) {

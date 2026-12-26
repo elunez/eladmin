@@ -15,13 +15,12 @@
 */
 package vip.eladmin.tools.model.entity;
 
-import com.alibaba.fastjson2.annotation.JSONField;
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import vip.eladmin.common.base.BaseEntity;
-import javax.persistence.*;
+import jakarta.persistence.*;
 import java.io.Serializable;
 
 /**
@@ -37,32 +36,31 @@ public class S3Storage extends BaseEntity implements Serializable {
 
     @Id
     @Column(name = "storage_id")
-    @ApiModelProperty(value = "ID", hidden = true)
+    @Schema(description = "ID", hidden = true)
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ApiModelProperty(value = "文件名称")
+    @Schema(description = "文件名称")
     private String name;
 
-    @ApiModelProperty(value = "存储桶")
+    @Schema(description = "存储桶")
     private String bucket;
 
-    @ApiModelProperty(value = "文件后缀")
+    @Schema(description = "文件后缀")
     private String suffix;
 
-    @ApiModelProperty(value = "文件分类")
+    @Schema(description = "文件分类")
     private String type;
 
     @Column(name = "mime_type")
-    @ApiModelProperty(value = "文件MIME类型")
+    @Schema(description = "文件MIME类型")
     private String mimeType;
 
-    @ApiModelProperty(value = "文件大小（字节）")
+    @Schema(description = "文件大小（字节）")
     private Long size;
 
     @JsonIgnore
-    @JSONField(serialize = false, deserialize = false)
     @Column(name = "object_key")
-    @ApiModelProperty(value = "服务端对象键", hidden = true)
+    @Schema(description = "服务端对象键", hidden = true)
     private String objectKey;
 }

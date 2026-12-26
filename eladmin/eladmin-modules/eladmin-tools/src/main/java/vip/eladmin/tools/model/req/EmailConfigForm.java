@@ -15,14 +15,14 @@
  */
 package vip.eladmin.tools.model.req;
 
-import com.alibaba.fastjson2.annotation.JSONField;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Getter;
 import lombok.Setter;
 import org.springframework.util.StringUtils;
 import vip.eladmin.tools.model.entity.EmailConfig;
 import vip.eladmin.tools.service.impl.EmailServiceImpl;
-import javax.validation.constraints.Email;
-import javax.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
 
 /**
  * 邮件配置脱敏表单 DTO（防止向前端回显加密或明文 SMTP 密码）
@@ -40,7 +40,7 @@ public class EmailConfigForm {
     @NotBlank(message = "发件人显示名称不能为空")
     private String user;
 
-    @JSONField(serialize = false)
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String pass;
 
     private Boolean passConfigured;

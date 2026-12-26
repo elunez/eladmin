@@ -16,7 +16,7 @@
 package vip.eladmin.tools.model.resp;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.Setter;
 import vip.eladmin.common.utils.FileUtil;
@@ -37,31 +37,31 @@ import java.util.List;
 @Setter
 public class LocalStorageVo implements Serializable {
 
-    @ApiModelProperty(value = "ID")
+    @Schema(description = "ID")
     private Long id;
 
-    @ApiModelProperty(value = "文件名称")
+    @Schema(description = "文件名称")
     private String name;
 
-    @ApiModelProperty(value = "文件后缀")
+    @Schema(description = "文件后缀")
     private String suffix;
 
-    @ApiModelProperty(value = "文件分类")
+    @Schema(description = "文件分类")
     private String type;
 
-    @ApiModelProperty(value = "文件大小（字节）")
+    @Schema(description = "文件大小（字节）")
     private Long size;
 
-    @ApiModelProperty(value = "文件大小（格式化）")
+    @Schema(description = "文件大小（格式化）")
     private String sizeText;
 
-    @ApiModelProperty(value = "相对访问路径")
+    @Schema(description = "相对访问路径")
     private String url;
 
-    @ApiModelProperty(value = "上传人")
+    @Schema(description = "上传人")
     private String createBy;
 
-    @ApiModelProperty(value = "上传时间")
+    @Schema(description = "上传时间")
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss")
     private Timestamp createTime;
 

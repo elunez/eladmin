@@ -15,8 +15,8 @@
  */
 package vip.eladmin.system.controller;
 
-import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiOperation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -35,7 +35,7 @@ import vip.eladmin.system.model.entity.SysConfig;
 import vip.eladmin.system.model.query.SysConfigQueryCriteria;
 import vip.eladmin.system.model.resp.SysConfigDto;
 import vip.eladmin.system.service.SysConfigService;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
@@ -49,7 +49,7 @@ import java.util.Set;
  */
 @RestController
 @RequiredArgsConstructor
-@Api(tags = "系统：参数配置")
+@Tag(name = "系统：参数配置")
 @RequestMapping("/api/config")
 public class SysConfigController {
 
@@ -59,7 +59,7 @@ public class SysConfigController {
     private final SysConfigService sysConfigService;
     private final ConfigApi configApi;
 
-    @ApiOperation("获取站点公开配置")
+    @Operation(summary = "获取站点公开配置")
     @AnonymousGetMapping(value = "/site")
     public ResponseEntity<Map<String, String>> getSiteConfig() {
         Map<String, String> siteConfig = new HashMap<>(3);
@@ -71,14 +71,14 @@ public class SysConfigController {
         return ResponseEntity.ok(siteConfig);
     }
 
-    @ApiOperation("导出参数配置数据")
+    @Operation(summary = "导出参数配置数据")
     @GetMapping(value = "/download")
     @PreAuthorize("@el.check('config:list')")
     public void exportConfig(HttpServletResponse response, SysConfigQueryCriteria criteria) throws IOException {
         sysConfigService.download(sysConfigService.queryAll(criteria), response);
     }
 
-    @ApiOperation("分页查询参数配置")
+    @Operation(summary = "分页查询参数配置")
     @GetMapping
     @PreAuthorize("@el.check('config:list')")
     public ResponseEntity<PageResult<SysConfigDto>> queryConfig(
@@ -88,7 +88,7 @@ public class SysConfigController {
         return new ResponseEntity<>(sysConfigService.queryAll(criteria, pageable), HttpStatus.OK);
     }
 
-    @ApiOperation("按参数键名查询参数值")
+    @Operation(summary = "按参数键名查询参数值")
     @GetMapping(value = "/key/{configKey}")
     @PreAuthorize("@el.check('config:list')")
     public ResponseEntity<Map<String, String>> getConfigByKey(@PathVariable String configKey) {
@@ -99,7 +99,7 @@ public class SysConfigController {
     }
 
     @Log("新增参数")
-    @ApiOperation("新增参数配置")
+    @Operation(summary = "新增参数配置")
     @PostMapping
     @PreAuthorize("@el.check('config:add')")
     public ResponseEntity<Object> createConfig(@Validated @RequestBody SysConfig resources) {
@@ -111,7 +111,7 @@ public class SysConfigController {
     }
 
     @Log("修改参数")
-    @ApiOperation("修改参数配置")
+    @Operation(summary = "修改参数配置")
     @PutMapping
     @PreAuthorize("@el.check('config:edit')")
     public ResponseEntity<Object> updateConfig(@Validated(SysConfig.Update.class) @RequestBody SysConfig resources) {
@@ -120,7 +120,7 @@ public class SysConfigController {
     }
 
     @Log("删除参数")
-    @ApiOperation("删除参数配置")
+    @Operation(summary = "删除参数配置")
     @DeleteMapping
     @PreAuthorize("@el.check('config:del')")
     public ResponseEntity<Object> deleteConfig(@RequestBody Set<Long> ids) {
@@ -129,7 +129,7 @@ public class SysConfigController {
     }
 
     @Log("刷新参数缓存")
-    @ApiOperation("刷新参数配置缓存")
+    @Operation(summary = "刷新参数配置缓存")
     @DeleteMapping(value = "/refreshCache")
     @PreAuthorize("@el.check('config:edit')")
     public ResponseEntity<Object> refreshCache() {

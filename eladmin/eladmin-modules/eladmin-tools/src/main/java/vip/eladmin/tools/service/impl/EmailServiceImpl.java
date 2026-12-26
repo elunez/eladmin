@@ -16,10 +16,11 @@
 package vip.eladmin.tools.service.impl;
 
 import cn.hutool.core.lang.Validator;
-import cn.hutool.extra.mail.Mail;
-import cn.hutool.extra.mail.MailAccount;
+import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.mail.javamail.JavaMailSenderImpl;
+import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -30,11 +31,13 @@ import vip.eladmin.tools.model.entity.EmailConfig;
 import vip.eladmin.tools.model.req.EmailVo;
 import vip.eladmin.tools.repository.EmailRepository;
 import vip.eladmin.tools.service.EmailService;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Properties;
 import java.util.Set;
 
 /**
@@ -164,22 +167,28 @@ public class EmailServiceImpl implements EmailService, MailApi {
         }
         List<String> recipients = normalizeRecipients(emailVo.getTos());
         String password = credentialCipher.decrypt(emailConfig.getPass());
-        MailAccount account = buildMailAccount(emailConfig, password);
+        JavaMailSenderImpl mailSender = buildMailSender(emailConfig, password);
+        String fromUser = trimToNull(emailConfig.getFromUser());
+        String displayName = sanitizeDisplayName(emailConfig.getUser());
         try {
-            Mail.create(account)
-                    .setTos(recipients.toArray(new String[0]))
-                    .setTitle(emailVo.getSubject().trim())
-                    .setContent(emailVo.getContent())
-                    .setHtml(true)
-                    .setUseGlobalSession(false)
-                    .send();
+            MimeMessage mimeMessage = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, StandardCharsets.UTF_8.name());
+            if (StringUtils.hasText(displayName)) {
+                helper.setFrom(fromUser, displayName);
+            } else {
+                helper.setFrom(fromUser);
+            }
+            helper.setTo(recipients.toArray(new String[0]));
+            helper.setSubject(emailVo.getSubject().trim());
+            helper.setText(emailVo.getContent(), true);
+            mailSender.send(mimeMessage);
         } catch (Exception e) {
             log.warn("SMTP 邮件发送失败，异常类型 {}", e.getClass().getSimpleName());
             throw new BadRequestException("发送邮件失败，请检查 SMTP 配置和服务器状态");
         }
     }
 
-    MailAccount buildMailAccount(EmailConfig emailConfig, String password) {
+    JavaMailSenderImpl buildMailSender(EmailConfig emailConfig, String password) {
         String host = trimToNull(emailConfig.getHost());
         String fromUser = trimToNull(emailConfig.getFromUser());
         if (host == null) {
@@ -191,37 +200,38 @@ public class EmailServiceImpl implements EmailService, MailApi {
         int port = parsePort(emailConfig.getPort());
         String authUser = trimToNull(emailConfig.getAuthUser());
         String loginUser = authUser != null ? authUser : fromUser;
-        String displayName = sanitizeDisplayName(emailConfig.getUser());
-        String from = StringUtils.hasText(displayName) ? displayName + "<" + fromUser + ">" : fromUser;
         String securityType = resolveSecurityType(emailConfig.getSecurityType(), String.valueOf(port));
 
-        MailAccount account = new MailAccount();
-        account.setHost(host);
-        account.setPort(port);
-        account.setAuth(true);
-        account.setUser(loginUser);
-        account.setPass(password);
-        account.setFrom(from);
-        account.setConnectionTimeout(SMTP_CONNECTION_TIMEOUT_MS);
-        account.setTimeout(SMTP_IO_TIMEOUT_MS);
-        account.setWriteTimeout(SMTP_IO_TIMEOUT_MS);
+        JavaMailSenderImpl sender = new JavaMailSenderImpl();
+        sender.setHost(host);
+        sender.setPort(port);
+        sender.setUsername(loginUser);
+        sender.setPassword(password);
+        sender.setDefaultEncoding(StandardCharsets.UTF_8.name());
+
+        Properties props = sender.getJavaMailProperties();
+        props.put("mail.transport.protocol", "smtp");
+        props.put("mail.smtp.auth", "true");
+        props.put("mail.smtp.connectiontimeout", String.valueOf(SMTP_CONNECTION_TIMEOUT_MS));
+        props.put("mail.smtp.timeout", String.valueOf(SMTP_IO_TIMEOUT_MS));
+        props.put("mail.smtp.writetimeout", String.valueOf(SMTP_IO_TIMEOUT_MS));
 
         if (SECURITY_SSL.equals(securityType)) {
-            account.setSslEnable(true);
-            account.setStarttlsEnable(false);
-            account.setSslProtocols(TLS_PROTOCOLS);
-            account.setCustomProperty("mail.smtp.ssl.checkserveridentity", "true");
+            props.put("mail.smtp.ssl.enable", "true");
+            props.put("mail.smtp.starttls.enable", "false");
+            props.put("mail.smtp.ssl.protocols", TLS_PROTOCOLS);
+            props.put("mail.smtp.ssl.checkserveridentity", "true");
         } else if (SECURITY_STARTTLS.equals(securityType)) {
-            account.setSslEnable(false);
-            account.setStarttlsEnable(true);
-            account.setSslProtocols(TLS_PROTOCOLS);
-            account.setCustomProperty("mail.smtp.starttls.required", "true");
-            account.setCustomProperty("mail.smtp.ssl.checkserveridentity", "true");
+            props.put("mail.smtp.ssl.enable", "false");
+            props.put("mail.smtp.starttls.enable", "true");
+            props.put("mail.smtp.starttls.required", "true");
+            props.put("mail.smtp.ssl.protocols", TLS_PROTOCOLS);
+            props.put("mail.smtp.ssl.checkserveridentity", "true");
         } else {
-            account.setSslEnable(false);
-            account.setStarttlsEnable(false);
+            props.put("mail.smtp.ssl.enable", "false");
+            props.put("mail.smtp.starttls.enable", "false");
         }
-        return account;
+        return sender;
     }
 
     List<String> normalizeRecipients(List<String> tos) {
@@ -267,7 +277,7 @@ public class EmailServiceImpl implements EmailService, MailApi {
         return port;
     }
 
-    private static String sanitizeDisplayName(String user) {
+    static String sanitizeDisplayName(String user) {
         if (!StringUtils.hasText(user)) {
             return "";
         }

@@ -33,7 +33,7 @@ import static org.mockito.Mockito.*;
 class TokenFilterTest {
 
     private static final String TOKEN = "jwt-token";
-    private static final String LOGIN_KEY = "online_session:v2:test:jti";
+    private static final String LOGIN_KEY = "online_session:test:jti";
 
     @Mock
     private TokenProvider tokenProvider;
@@ -157,9 +157,10 @@ class TokenFilterTest {
     }
 
     private Claims buildClaims(String username, Long userId) {
-        Claims claims = Jwts.claims().setSubject(username);
-        claims.put(TokenProvider.AUTHORITIES_UID_KEY, userId);
-        return claims;
+        return Jwts.claims()
+                .subject(username)
+                .add(TokenProvider.AUTHORITIES_UID_KEY, userId)
+                .build();
     }
 
     private JwtUserDto buildJwtUser(Long id, String username, boolean enabled) {

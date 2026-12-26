@@ -15,7 +15,6 @@
  */
 package vip.eladmin.tools.service.impl;
 
-import com.alibaba.fastjson2.JSONObject;
 import com.alipay.api.AlipayClient;
 import com.alipay.api.DefaultAlipayClient;
 import com.alipay.api.request.AlipayTradePagePayRequest;
@@ -25,6 +24,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import vip.eladmin.common.exception.BadRequestException;
+import vip.eladmin.common.utils.JsonUtils;
 import vip.eladmin.tools.model.entity.AlipayConfig;
 import vip.eladmin.tools.model.req.TradeVo;
 import vip.eladmin.tools.repository.AliPayRepository;
@@ -32,7 +32,9 @@ import vip.eladmin.tools.service.AliPayService;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.net.URI;
+import java.util.LinkedHashMap;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
@@ -167,18 +169,18 @@ public class AliPayServiceImpl implements AliPayService {
     }
 
     String buildBizContent(AlipayConfig alipay, TradeVo trade, String productCode, BigDecimal money) {
-        JSONObject bizContent = new JSONObject();
+        Map<String, Object> bizContent = new LinkedHashMap<>();
         bizContent.put("out_trade_no", trade.getOutTradeNo());
         bizContent.put("product_code", productCode);
         bizContent.put("total_amount", money.toPlainString());
         bizContent.put("subject", trade.getSubject());
         bizContent.put("body", trade.getBody());
         if (StringUtils.hasText(alipay.getSysServiceProviderId())) {
-            JSONObject extendParams = new JSONObject();
+            Map<String, Object> extendParams = new LinkedHashMap<>();
             extendParams.put("sys_service_provider_id", alipay.getSysServiceProviderId().trim());
             bizContent.put("extend_params", extendParams);
         }
-        return bizContent.toJSONString();
+        return JsonUtils.toJson(bizContent);
     }
 
     static String normalizeKey(String key) {

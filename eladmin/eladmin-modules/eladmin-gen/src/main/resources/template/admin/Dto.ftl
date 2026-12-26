@@ -24,10 +24,9 @@ import java.math.BigDecimal;
 </#if>
 import java.io.Serializable;
 <#if !auto && pkColumnType = 'Long'>
-import com.alibaba.fastjson2.JSONWriter;
-import com.alibaba.fastjson2.annotation.JSONField;
+import com.fasterxml.jackson.annotation.JsonFormat;
 </#if>
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 <#assign hasExportColumn = false>
 <#assign hasExportTimestamp = false>
 <#if columns??>
@@ -61,9 +60,9 @@ public class ${className}Dto implements Serializable {
     <#list columns as column>
 
     <#if column.remark != ''>
-    @ApiModelProperty(value = "${column.remark?j_string}")
+    @Schema(description = "${column.remark?j_string}")
     <#else>
-    @ApiModelProperty(value = "${column.changeColumnName}")
+    @Schema(description = "${column.changeColumnName}")
     </#if>
     <#if column.columnKey != 'PRI' && column.columnShow>
     <#if column.remark != ''>
@@ -78,7 +77,7 @@ public class ${className}Dto implements Serializable {
     <#if column.columnKey = 'PRI'>
     <#if !auto && pkColumnType = 'Long'>
     /** 防止精度丢失 */
-    @JSONField(serializeFeatures = JSONWriter.Feature.WriteLongAsString)
+    @JsonFormat(shape = JsonFormat.Shape.STRING)
     </#if>
     </#if>
     private ${column.columnType} ${column.changeColumnName};

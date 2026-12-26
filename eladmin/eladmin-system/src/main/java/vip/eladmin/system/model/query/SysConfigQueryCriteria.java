@@ -15,7 +15,7 @@
  */
 package vip.eladmin.system.model.query;
 
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import vip.eladmin.common.annotation.Query;
 import java.sql.Timestamp;
@@ -30,15 +30,15 @@ import java.util.List;
 @Data
 public class SysConfigQueryCriteria {
 
-    @ApiModelProperty(value = "模糊搜索（参数名称/键名/备注）")
+    @Schema(description = "模糊搜索（参数名称/键名/备注）")
     @Query(blurry = "name,configKey,remark")
     private String blurry;
 
-    @ApiModelProperty(value = "是否系统内置")
+    @Schema(description = "是否系统内置")
     @Query
     private Boolean builtIn;
 
-    @ApiModelProperty(value = "创建时间区间")
+    @Schema(description = "创建时间区间")
     @Query(type = Query.Type.BETWEEN)
     private List<Timestamp> createTime;
 }

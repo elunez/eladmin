@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.RestController;
 import vip.eladmin.common.api.WebSocketAuthApi;
 import vip.eladmin.system.auth.token.TokenProvider;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.Collections;
 import java.util.Map;
 

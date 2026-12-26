@@ -17,9 +17,9 @@ package ${package}.model.entity;
 
 import lombok.Data;
 import cn.hutool.core.bean.BeanUtil;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import cn.hutool.core.bean.copier.CopyOptions;
-import javax.persistence.*;
+import jakarta.persistence.*;
 <#if hasDateAnnotation>
 import org.hibernate.annotations.*;
 </#if>
@@ -43,10 +43,10 @@ import java.math.BigDecimal;
     </#list>
 </#if>
 <#if notBlankUsed>
-import javax.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotBlank;
 </#if>
 <#if notNullUsed>
-import javax.validation.constraints.NotNull;
+import jakarta.validation.constraints.NotNull;
 </#if>
 import java.io.Serializable;
 
@@ -85,9 +85,9 @@ public class ${className} implements Serializable {
     </#if>
     </#if>
     <#if column.remark != ''>
-    @ApiModelProperty(value = "${column.remark?j_string}")
+    @Schema(description = "${column.remark?j_string}")
     <#else>
-    @ApiModelProperty(value = "${column.changeColumnName}")
+    @Schema(description = "${column.changeColumnName}")
     </#if>
     private ${column.columnType} ${column.changeColumnName};
     </#list>

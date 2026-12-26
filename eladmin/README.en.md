@@ -2,15 +2,19 @@
 
 English | [简体中文](README.md) · [Project overview](../README.en.md) · [Frontend guide](../eladmin-web/README.en.md)
 
-The backend is a modular Spring Boot 2.7.18 application that uses Spring Data JPA for data access. Maven builds the modules into a single application with `eladmin-server` as its entry point.
+The backend is a modular Spring Boot 4.1.4 application that uses Spring Data JPA for data access. Maven builds the modules into a single application with `eladmin-server` as its entry point.
 
 ## Local development
 
-1. Install JDK 8 and Maven. Follow the [quick start](../README.en.md#quick-start) to set up MySQL and Redis. For a fresh database, select `eladmin` and import [eladmin.sql](../sql/eladmin.sql). Back up existing databases and use the relevant [upgrade scripts](../sql/upgrade/).
-2. Open [pom.xml](pom.xml) in your IDE. The default profile is `dev`. Check MySQL settings in [application-dev.yml](eladmin-server/src/main/resources/config/application-dev.yml) and Redis settings in [application.yml](eladmin-server/src/main/resources/config/application.yml). The default Redis database is `0`.
+1. Install JDK 17+ and Maven. Follow the [quick start](../README.en.md#quick-start) to set up MySQL and Redis. For a fresh database, select `eladmin` and import [eladmin.sql](../sql/eladmin.sql). Back up existing databases and use the relevant [upgrade scripts](../sql/upgrade/).
+2. Open [pom.xml](pom.xml) in your IDE. The default profile is `dev`. Check MySQL settings in [application-dev.yml](eladmin-server/src/main/resources/config/application-dev.yml) and Redis settings (`spring.data.redis`) in [application.yml](eladmin-server/src/main/resources/config/application.yml). The default Redis database is `0`.
 3. Run [EladminApplication](eladmin-server/src/main/java/vip/eladmin/EladminApplication.java). The default port is `8000`. Open the [API docs](http://localhost:8000/doc.html) or start the [frontend](../eladmin-web/README.en.md).
 
 For production, review [application-prod.yml](eladmin-server/src/main/resources/config/application-prod.yml), configure the [JWT secret](../README.en.md#jwt-secret-in-production), and check the [Druid console](../README.en.md#druid-console-in-production) settings. The production database defaults to `eladmin`. Use `DB_NAME` to select a different database.
+
+## Database dialect
+
+The default dialect is `MySQLDialect` for MySQL 8.0+. Hibernate does not read database metadata at startup. For MariaDB 10.6+, check your JDBC connection settings and set `SPRING_JPA_DATABASE_PLATFORM=org.hibernate.dialect.MariaDBDialect` before starting the backend.
 
 ## Modules
 
@@ -72,7 +76,9 @@ For clustering, initialize the Quartz tables with [quartz.sql](../sql/quartz.sql
 
 ## Session upgrades
 
-Redis session keys use the `online_session:v2:` prefix. If your previous version used a different prefix, users must sign in again once all instances have been upgraded. Legacy keys expire on their original schedule. There is no need to flush Redis. To force a logout, pass the session ID returned by the online user list, which contains only IDs and display information.
+When upgrading from the JDK 8 edition, switch all instances together so that old and new versions never share a Redis database. Users must sign in again after the upgrade. Old sessions expire on their own. There is no need to flush Redis.
+
+Session keys combine `online_session:`, the configured `jwt.online-key`, and the session ID. The default format is `online_session:online_token:{sessionId}`. To force a logout, pass the session ID returned by the online user list, which contains only IDs and display information.
 
 ## Password length on upgrade
 

@@ -1,6 +1,6 @@
 package vip.eladmin.gen.model.dto;
 
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -14,9 +14,9 @@ import java.util.List;
 @NoArgsConstructor
 public class GeneratorMetaDto {
 
-    @ApiModelProperty(value = "是否允许直接生成到本地源码目录")
+    @Schema(description = "是否允许直接生成到本地源码目录")
     private Boolean generatorEnabled;
 
-    @ApiModelProperty(value = "可选后端模块列表")
+    @Schema(description = "可选后端模块列表")
     private List<String> modules;
 }

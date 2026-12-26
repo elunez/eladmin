@@ -15,7 +15,7 @@
  */
 package vip.eladmin.system.model.resp;
 
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.Setter;
 import vip.eladmin.common.base.BaseDTO;
@@ -29,24 +29,24 @@ import java.io.Serializable;
 @Setter
 public class DictDetailDto extends BaseDTO implements Serializable {
 
-    @ApiModelProperty(value = "ID")
+    @Schema(description = "ID")
     private Long id;
 
-    @ApiModelProperty(value = "字典ID")
+    @Schema(description = "字典ID")
     private DictSmallDto dict;
 
-    @ApiModelProperty(value = "字典标签")
+    @Schema(description = "字典标签")
     private String label;
 
-    @ApiModelProperty(value = "字典值")
+    @Schema(description = "字典值")
     private String value;
 
-    @ApiModelProperty(value = "标签样式")
+    @Schema(description = "标签样式")
     private String tagType;
 
-    @ApiModelProperty(value = "排序")
+    @Schema(description = "排序")
     private Integer dictSort;
 
-    @ApiModelProperty(value = "状态")
+    @Schema(description = "状态")
     private Boolean enabled;
 }

@@ -130,12 +130,12 @@ public class DictDetailServiceImpl implements DictDetailService {
     @Override
     public List<DictDetailDto> getDictByName(String name) {
         String key = CacheKey.DICT_NAME + name;
-        List<DictDetail> dictDetails = redisUtils.getList(key, DictDetail.class);
-        if(CollUtil.isEmpty(dictDetails)){
-            dictDetails = dictDetailRepository.findByDictNameOrderByDictSortAscIdAsc(name);
-            redisUtils.set(key, dictDetails, 1 , TimeUnit.DAYS);
+        List<DictDetailDto> dictDetails = redisUtils.getList(key, DictDetailDto.class);
+        if (CollUtil.isEmpty(dictDetails)) {
+            dictDetails = dictDetailMapper.toDto(dictDetailRepository.findByDictNameOrderByDictSortAscIdAsc(name));
+            redisUtils.set(key, dictDetails, 1, TimeUnit.DAYS);
         }
-        return dictDetailMapper.toDto(dictDetails);
+        return dictDetails;
     }
 
     @Override

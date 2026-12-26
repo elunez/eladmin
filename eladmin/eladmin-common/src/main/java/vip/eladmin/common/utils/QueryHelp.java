@@ -23,7 +23,7 @@ import vip.eladmin.common.annotation.Query;
 import vip.eladmin.common.model.ActionDataScope;
 import vip.eladmin.common.model.DataScopeContextHolder;
 import vip.eladmin.common.api.DataScopeProvider;
-import javax.persistence.criteria.*;
+import jakarta.persistence.criteria.*;
 import java.lang.reflect.Field;
 import java.util.*;
 

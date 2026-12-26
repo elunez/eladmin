@@ -28,7 +28,7 @@ import java.util.List;
 <#if (queryColumns?? && (queryColumns?size > 0)) || (betweens?? && (betweens?size > 0))>
 import vip.eladmin.common.annotation.Query;
 </#if>
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
 * @website https://eladmin.vip
@@ -44,9 +44,9 @@ public class ${className}QueryCriteria{
     /** 精确 */
     @Query
     <#if column.remark != ''>
-    @ApiModelProperty(value = "${column.remark?j_string}")
+    @Schema(description = "${column.remark?j_string}")
     <#else>
-    @ApiModelProperty(value = "${column.changeColumnName}")
+    @Schema(description = "${column.changeColumnName}")
     </#if>
     private ${column.columnType} ${column.changeColumnName};
 </#if>
@@ -54,9 +54,9 @@ public class ${className}QueryCriteria{
     /** 模糊 */
     @Query(type = Query.Type.INNER_LIKE)
     <#if column.remark != ''>
-    @ApiModelProperty(value = "${column.remark?j_string}")
+    @Schema(description = "${column.remark?j_string}")
     <#else>
-    @ApiModelProperty(value = "${column.changeColumnName}")
+    @Schema(description = "${column.changeColumnName}")
     </#if>
     private ${column.columnType} ${column.changeColumnName};
 </#if>
@@ -64,9 +64,9 @@ public class ${className}QueryCriteria{
     /** 不等于 */
     @Query(type = Query.Type.NOT_EQUAL)
     <#if column.remark != ''>
-    @ApiModelProperty(value = "${column.remark?j_string}")
+    @Schema(description = "${column.remark?j_string}")
     <#else>
-    @ApiModelProperty(value = "${column.changeColumnName}")
+    @Schema(description = "${column.changeColumnName}")
     </#if>
     private ${column.columnType} ${column.changeColumnName};
 </#if>
@@ -74,9 +74,9 @@ public class ${className}QueryCriteria{
     /** 不为空 */
     @Query(type = Query.Type.NOT_NULL)
     <#if column.remark != ''>
-    @ApiModelProperty(value = "${column.remark?j_string}")
+    @Schema(description = "${column.remark?j_string}")
     <#else>
-    @ApiModelProperty(value = "${column.changeColumnName}")
+    @Schema(description = "${column.changeColumnName}")
     </#if>
     private ${column.columnType} ${column.changeColumnName};
 </#if>
@@ -84,9 +84,9 @@ public class ${className}QueryCriteria{
     /** 大于等于 */
     @Query(type = Query.Type.GREATER_THAN)
     <#if column.remark != ''>
-    @ApiModelProperty(value = "${column.remark?j_string}")
+    @Schema(description = "${column.remark?j_string}")
     <#else>
-    @ApiModelProperty(value = "${column.changeColumnName}")
+    @Schema(description = "${column.changeColumnName}")
     </#if>
     private ${column.columnType} ${column.changeColumnName};
 </#if>
@@ -94,9 +94,9 @@ public class ${className}QueryCriteria{
     /** 小于等于 */
     @Query(type = Query.Type.LESS_THAN)
     <#if column.remark != ''>
-    @ApiModelProperty(value = "${column.remark?j_string}")
+    @Schema(description = "${column.remark?j_string}")
     <#else>
-    @ApiModelProperty(value = "${column.changeColumnName}")
+    @Schema(description = "${column.changeColumnName}")
     </#if>
     private ${column.columnType} ${column.changeColumnName};
 </#if>

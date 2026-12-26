@@ -15,7 +15,7 @@
  */
 package vip.eladmin.system.model.resp;
 
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.Setter;
 import vip.eladmin.common.base.BaseDTO;
@@ -34,40 +34,40 @@ import java.util.Set;
 @Setter
 public class RoleDto extends BaseDTO implements Serializable {
 
-    @ApiModelProperty(value = "ID")
+    @Schema(description = "ID")
     private Long id;
 
-    @ApiModelProperty(value = "菜单")
+    @Schema(description = "菜单")
     private Set<MenuDto> menus;
 
-    @ApiModelProperty(value = "菜单ID集合（用于一站式编辑回显）")
+    @Schema(description = "菜单ID集合（用于一站式编辑回显）")
     private Set<Long> menuIds;
 
-    @ApiModelProperty(value = "已分配菜单数量（列表展示用）")
+    @Schema(description = "已分配菜单数量（列表展示用）")
     private Integer menuCount;
 
-    @ApiModelProperty(value = "已关联用户数量（列表展示用）")
+    @Schema(description = "已关联用户数量（列表展示用）")
     private Integer userCount;
 
-    @ApiModelProperty(value = "自定义数据权限部门ID集合（CUSTOM 时生效）")
+    @Schema(description = "自定义数据权限部门ID集合（CUSTOM 时生效）")
     private Set<Long> deptIds;
 
-    @ApiModelProperty(value = "可分配目标角色ID白名单")
+    @Schema(description = "可分配目标角色ID白名单")
     private Set<Long> assignableRoleIds;
 
-    @ApiModelProperty(value = "可分配目标角色名称摘要（列表展示用）")
+    @Schema(description = "可分配目标角色名称摘要（列表展示用）")
     private List<String> assignableRoleNames;
 
-    @ApiModelProperty(value = "名称")
+    @Schema(description = "名称")
     private String name;
 
-    @ApiModelProperty(value = "角色编码")
+    @Schema(description = "角色编码")
     private String code;
 
-    @ApiModelProperty(value = "数据范围：ALL/DEPT_AND_CHILD/DEPT/CUSTOM/SELF")
+    @Schema(description = "数据范围：ALL/DEPT_AND_CHILD/DEPT/CUSTOM/SELF")
     private String dataScope;
 
-    @ApiModelProperty(value = "描述")
+    @Schema(description = "描述")
     private String description;
 
     @Override

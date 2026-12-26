@@ -1,10 +1,10 @@
 package vip.eladmin.system.model.req;
 
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
-import javax.validation.constraints.NotBlank;
-import javax.validation.constraints.Size;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import java.io.Serializable;
 import java.util.List;
 
@@ -16,31 +16,31 @@ public class NoticeSaveReq implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
-    @ApiModelProperty(value = "通知 ID（修改时必填）")
+    @Schema(description = "通知 ID（修改时必填）")
     private Long id;
 
     @NotBlank(message = "通知标题不能为空")
     @Size(max = 150, message = "通知标题不能超过 150 个字符")
-    @ApiModelProperty(value = "通知标题", required = true)
+    @Schema(description = "通知标题", requiredMode = Schema.RequiredMode.REQUIRED)
     private String title;
 
     @NotBlank(message = "通知类型不能为空")
-    @ApiModelProperty(value = "类型：NOTICE / ANNOUNCEMENT", required = true)
+    @Schema(description = "类型：NOTICE / ANNOUNCEMENT", requiredMode = Schema.RequiredMode.REQUIRED)
     private String type;
 
     @NotBlank(message = "通知级别不能为空")
-    @ApiModelProperty(value = "级别：NORMAL / IMPORTANT / URGENT", required = true)
+    @Schema(description = "级别：NORMAL / IMPORTANT / URGENT", requiredMode = Schema.RequiredMode.REQUIRED)
     private String level;
 
     @NotBlank(message = "通知内容不能为空")
     @Size(max = 50000, message = "通知内容不能超过 50000 个字符")
-    @ApiModelProperty(value = "通知内容", required = true)
+    @Schema(description = "通知内容", requiredMode = Schema.RequiredMode.REQUIRED)
     private String content;
 
     @NotBlank(message = "推送范围不能为空")
-    @ApiModelProperty(value = "推送范围：ALL / USER", required = true)
+    @Schema(description = "推送范围：ALL / USER", requiredMode = Schema.RequiredMode.REQUIRED)
     private String targetType;
 
-    @ApiModelProperty(value = "指定接收用户 ID 列表")
+    @Schema(description = "指定接收用户 ID 列表")
     private List<Long> targetUserIds;
 }

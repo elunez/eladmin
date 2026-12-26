@@ -15,7 +15,7 @@
  */
 package vip.eladmin.system.model.query;
 
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import vip.eladmin.common.annotation.Query;
 import java.sql.Timestamp;
@@ -28,11 +28,11 @@ import java.util.List;
 @Data
 public class RoleQueryCriteria {
 
-    @ApiModelProperty(value = "模糊查询")
+    @Schema(description = "模糊查询")
     @Query(blurry = "name,code,description")
     private String blurry;
 
-    @ApiModelProperty(value = "创建时间")
+    @Schema(description = "创建时间")
     @Query(type = Query.Type.BETWEEN)
     private List<Timestamp> createTime;
 }

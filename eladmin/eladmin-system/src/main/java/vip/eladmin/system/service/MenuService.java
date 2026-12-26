@@ -19,7 +19,7 @@ import vip.eladmin.system.model.entity.Menu;
 import vip.eladmin.system.model.resp.MenuVo;
 import vip.eladmin.system.model.resp.MenuDto;
 import vip.eladmin.system.model.query.MenuQueryCriteria;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.List;
 import java.util.Set;

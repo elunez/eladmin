@@ -1,14 +1,14 @@
 package vip.eladmin.tools.service.impl;
 
-import com.alibaba.fastjson2.JSON;
-import com.alibaba.fastjson2.JSONObject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockHttpServletRequest;
+import tools.jackson.databind.JsonNode;
 import vip.eladmin.common.exception.BadRequestException;
+import vip.eladmin.common.utils.JsonUtils;
 import vip.eladmin.tools.model.entity.AlipayConfig;
 import vip.eladmin.tools.model.req.TradeVo;
 import vip.eladmin.tools.repository.AliPayRepository;
@@ -94,17 +94,17 @@ class AliPayServiceImplTest {
         trade.setSubject("测试商品");
         trade.setBody("商品描述");
 
-        JSONObject withoutPid = JSON.parseObject(
+        JsonNode withoutPid = JsonUtils.readTree(
                 aliPayService.buildBizContent(config, trade, "FAST_INSTANT_TRADE_PAY", new BigDecimal("10.00"))
         );
-        assertFalse(withoutPid.containsKey("extend_params"));
-        assertEquals("10.00", withoutPid.getString("total_amount"));
+        assertFalse(withoutPid.has("extend_params"));
+        assertEquals("10.00", withoutPid.get("total_amount").asString());
 
         config.setSysServiceProviderId("2088102176044281");
-        JSONObject withPid = JSON.parseObject(
+        JsonNode withPid = JsonUtils.readTree(
                 aliPayService.buildBizContent(config, trade, "FAST_INSTANT_TRADE_PAY", new BigDecimal("10.00"))
         );
-        assertEquals("2088102176044281", withPid.getJSONObject("extend_params").getString("sys_service_provider_id"));
+        assertEquals("2088102176044281", withPid.get("extend_params").get("sys_service_provider_id").asString());
     }
 
     @Test

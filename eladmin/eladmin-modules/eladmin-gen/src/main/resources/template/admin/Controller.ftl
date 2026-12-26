@@ -29,9 +29,11 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
-import io.swagger.annotations.*;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import java.io.IOException;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletResponse;
 import vip.eladmin.common.model.PageResult;
 import ${package}.model.resp.${className}Dto;
 
@@ -42,13 +44,13 @@ import ${package}.model.resp.${className}Dto;
 **/
 @RestController
 @RequiredArgsConstructor
-@Api(tags = "${apiAlias?j_string}")
+@Tag(name = "${apiAlias?j_string}")
 @RequestMapping("/api/${changeClassName}")
 public class ${className}Controller {
 
     private final ${className}Service ${changeClassName}Service;
 
-    @ApiOperation("导出数据")
+    @Operation(summary = "导出数据")
     @GetMapping(value = "/download")
     @PreAuthorize("@el.check('${changeClassName}:list')")
     public void export${className}(HttpServletResponse response, ${className}QueryCriteria criteria) throws IOException {
@@ -56,7 +58,7 @@ public class ${className}Controller {
     }
 
     @GetMapping
-    @ApiOperation("查询${apiAlias?j_string}")
+    @Operation(summary = "查询${apiAlias?j_string}")
     @PreAuthorize("@el.check('${changeClassName}:list')")
     public ResponseEntity<PageResult<${className}Dto>> query${className}(${className}QueryCriteria criteria, Pageable pageable){
         return new ResponseEntity<>(${changeClassName}Service.queryAll(criteria,pageable),HttpStatus.OK);
@@ -64,7 +66,7 @@ public class ${className}Controller {
 
     @PostMapping
     @Log("新增${apiAlias?j_string}")
-    @ApiOperation("新增${apiAlias?j_string}")
+    @Operation(summary = "新增${apiAlias?j_string}")
     @PreAuthorize("@el.check('${changeClassName}:add')")
     public ResponseEntity<Object> create${className}(@Validated @RequestBody ${className} resources){
 <#if auto>
@@ -78,7 +80,7 @@ public class ${className}Controller {
 
     @PutMapping
     @Log("修改${apiAlias?j_string}")
-    @ApiOperation("修改${apiAlias?j_string}")
+    @Operation(summary = "修改${apiAlias?j_string}")
     @PreAuthorize("@el.check('${changeClassName}:edit')")
     public ResponseEntity<Object> update${className}(@Validated @RequestBody ${className} resources){
         ${changeClassName}Service.update(resources);
@@ -87,9 +89,9 @@ public class ${className}Controller {
 
     @DeleteMapping
     @Log("删除${apiAlias?j_string}")
-    @ApiOperation("删除${apiAlias?j_string}")
+    @Operation(summary = "删除${apiAlias?j_string}")
     @PreAuthorize("@el.check('${changeClassName}:del')")
-    public ResponseEntity<Object> delete${className}(@ApiParam(value = "传ID数组[]") @RequestBody ${pkColumnType}[] ids) {
+    public ResponseEntity<Object> delete${className}(@Parameter(description = "传ID数组[]") @RequestBody ${pkColumnType}[] ids) {
         ${changeClassName}Service.deleteAll(ids);
         return new ResponseEntity<>(HttpStatus.OK);
     }

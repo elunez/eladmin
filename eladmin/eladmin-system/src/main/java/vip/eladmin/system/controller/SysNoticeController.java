@@ -1,7 +1,7 @@
 package vip.eladmin.system.controller;
 
-import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiOperation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -31,14 +31,14 @@ import java.util.Set;
  */
 @RestController
 @RequiredArgsConstructor
-@Api(tags = "系统：通知公告管理")
+@Tag(name = "系统：通知公告管理")
 @RequestMapping("/api/notices")
 public class SysNoticeController {
 
     private final SysNoticeService sysNoticeService;
 
     @GetMapping
-    @ApiOperation("分页查询通知公告")
+    @Operation(summary = "分页查询通知公告")
     @PreAuthorize("@el.check('notice:list')")
     public ResponseEntity<PageResult<SysNotice>> queryNotice(
             SysNoticeQueryCriteria criteria,
@@ -48,14 +48,14 @@ public class SysNoticeController {
     }
 
     @GetMapping("/{id}")
-    @ApiOperation("查询通知公告详情")
+    @Operation(summary = "查询通知公告详情")
     @PreAuthorize("@el.check('notice:list')")
     public ResponseEntity<SysNotice> getNoticeDetail(@PathVariable Long id) {
         return new ResponseEntity<>(sysNoticeService.getDetail(id), HttpStatus.OK);
     }
 
     @GetMapping("/{id}/readers")
-    @ApiOperation("分页查询通知已读用户")
+    @Operation(summary = "分页查询通知已读用户")
     @PreAuthorize("@el.check('notice:list')")
     public ResponseEntity<PageResult<NoticeReaderVo>> queryNoticeReaders(
             @PathVariable Long id,
@@ -67,7 +67,7 @@ public class SysNoticeController {
     }
 
     @GetMapping("/users")
-    @ApiOperation("搜索通知可选接收用户")
+    @Operation(summary = "搜索通知可选接收用户")
     @PreAuthorize("@el.check('notice:add', 'notice:edit')")
     public ResponseEntity<List<NoticeUserOptionVo>> searchSelectableUsers(
             @RequestParam(value = "blurry", required = false) String blurry) {
@@ -76,7 +76,7 @@ public class SysNoticeController {
 
     @Log("新增通知公告")
     @PostMapping
-    @ApiOperation("新增通知公告")
+    @Operation(summary = "新增通知公告")
     @PreAuthorize("@el.check('notice:add')")
     public ResponseEntity<Object> createNotice(@Validated @RequestBody NoticeSaveReq req) {
         if (req.getId() != null) {
@@ -88,7 +88,7 @@ public class SysNoticeController {
 
     @Log("新增并发布通知公告")
     @PostMapping("/publish")
-    @ApiOperation("新增通知公告并立即发布")
+    @Operation(summary = "新增通知公告并立即发布")
     @PreAuthorize("@el.check('notice:add') and @el.check('notice:publish')")
     public ResponseEntity<Object> createAndPublishNotice(@Validated @RequestBody NoticeSaveReq req) {
         if (req.getId() != null) {
@@ -100,7 +100,7 @@ public class SysNoticeController {
 
     @Log("修改通知公告")
     @PutMapping
-    @ApiOperation("修改通知公告")
+    @Operation(summary = "修改通知公告")
     @PreAuthorize("@el.check('notice:edit')")
     public ResponseEntity<Object> updateNotice(@Validated @RequestBody NoticeSaveReq req) {
         sysNoticeService.update(req);
@@ -109,7 +109,7 @@ public class SysNoticeController {
 
     @Log("修改并发布通知公告")
     @PutMapping("/publish")
-    @ApiOperation("修改通知公告并立即发布")
+    @Operation(summary = "修改通知公告并立即发布")
     @PreAuthorize("@el.check('notice:edit') and @el.check('notice:publish')")
     public ResponseEntity<Object> updateAndPublishNotice(@Validated @RequestBody NoticeSaveReq req) {
         sysNoticeService.updateAndPublish(req);
@@ -118,7 +118,7 @@ public class SysNoticeController {
 
     @Log("发布通知公告")
     @PutMapping("/{id}/publish")
-    @ApiOperation("发布通知公告")
+    @Operation(summary = "发布通知公告")
     @PreAuthorize("@el.check('notice:publish')")
     public ResponseEntity<Object> publishNotice(@PathVariable Long id) {
         sysNoticeService.publish(id);
@@ -127,7 +127,7 @@ public class SysNoticeController {
 
     @Log("撤回通知公告")
     @PutMapping("/{id}/revoke")
-    @ApiOperation("撤回通知公告")
+    @Operation(summary = "撤回通知公告")
     @PreAuthorize("@el.check('notice:publish')")
     public ResponseEntity<Object> revokeNotice(@PathVariable Long id) {
         sysNoticeService.revoke(id);
@@ -136,7 +136,7 @@ public class SysNoticeController {
 
     @Log("删除通知公告")
     @DeleteMapping
-    @ApiOperation("删除通知公告")
+    @Operation(summary = "删除通知公告")
     @PreAuthorize("@el.check('notice:del')")
     public ResponseEntity<Object> deleteNotice(@RequestBody Set<Long> ids) {
         sysNoticeService.delete(ids);
@@ -144,7 +144,7 @@ public class SysNoticeController {
     }
 
     @GetMapping("/mine")
-    @ApiOperation("查询当前用户站内信")
+    @Operation(summary = "查询当前用户站内信")
     public ResponseEntity<PageResult<UserNoticeVo>> queryMyNotices(
             UserNoticeQueryCriteria criteria,
             @AllowedSortFields({"id", "publishTime", "createTime"})
@@ -153,26 +153,26 @@ public class SysNoticeController {
     }
 
     @GetMapping("/mine/unread-count")
-    @ApiOperation("查询当前用户未读消息数")
+    @Operation(summary = "查询当前用户未读消息数")
     public ResponseEntity<Object> countUnread() {
         return new ResponseEntity<>(Collections.singletonMap("count", sysNoticeService.countUnread()), HttpStatus.OK);
     }
 
     @GetMapping("/mine/{id}")
-    @ApiOperation("查看当前用户单条消息详情并自动标已读")
+    @Operation(summary = "查看当前用户单条消息详情并自动标已读")
     public ResponseEntity<UserNoticeVo> getMyNoticeDetail(@PathVariable Long id) {
         return new ResponseEntity<>(sysNoticeService.getMineDetail(id), HttpStatus.OK);
     }
 
     @PutMapping("/mine/{id}/read")
-    @ApiOperation("标记单条消息为已读")
+    @Operation(summary = "标记单条消息为已读")
     public ResponseEntity<Object> markRead(@PathVariable Long id) {
         sysNoticeService.markRead(id);
         return new ResponseEntity<>(HttpStatus.NO_CONTENT);
     }
 
     @PutMapping("/mine/read-all")
-    @ApiOperation("将全部消息标为已读")
+    @Operation(summary = "将全部消息标为已读")
     public ResponseEntity<Object> markAllRead() {
         sysNoticeService.markAllRead();
         return new ResponseEntity<>(HttpStatus.NO_CONTENT);

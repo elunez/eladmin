@@ -39,11 +39,11 @@ import vip.eladmin.gen.repository.GenConfigRepository;
 import vip.eladmin.gen.service.GeneratorService;
 import vip.eladmin.gen.utils.GenUtil;
 import vip.eladmin.gen.utils.GeneratorPaths;
-import javax.persistence.EntityManager;
-import javax.persistence.PersistenceContext;
-import javax.persistence.Query;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import jakarta.persistence.Query;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.math.BigInteger;
 import java.nio.file.Files;
@@ -102,13 +102,17 @@ public class GeneratorServiceImpl implements GeneratorService {
         List<Object[]> result = query.getResultList();
         List<TableInfo> tableInfos = new ArrayList<>();
         for (Object[] arr : result) {
-            tableInfos.add(new TableInfo(arr[0], arr[1], arr[2], arr[3], ObjectUtil.isNotEmpty(arr[4]) ? arr[4] : "-"));
+            Object createTime = arr[1];
+            if (createTime instanceof java.time.Instant) {
+                createTime = java.sql.Timestamp.from((java.time.Instant) createTime);
+            }
+            tableInfos.add(new TableInfo(arr[0], createTime, arr[2], arr[3], ObjectUtil.isNotEmpty(arr[4]) ? arr[4] : "-"));
         }
         String countSql = "select count(1) from information_schema.tables " +
                 "where table_schema = (select database()) and table_name like :table";
         Query queryCount = em.createNativeQuery(countSql);
         queryCount.setParameter("table", StringUtils.isNotBlank(name) ? ("%" + name + "%") : "%%");
-        BigInteger totalElements = (BigInteger) queryCount.getSingleResult();
+        Number totalElements = (Number) queryCount.getSingleResult();
         if (!tableInfos.isEmpty()) {
             fillConfigFlags(tableInfos);
         }

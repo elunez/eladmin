@@ -16,7 +16,7 @@
 package vip.eladmin.gen.model.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
@@ -29,26 +29,26 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class TableInfo {
 
-    @ApiModelProperty(value = "表名称")
+    @Schema(description = "表名称")
     private Object tableName;
 
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss")
-    @ApiModelProperty(value = "创建日期：yyyy-MM-dd HH:mm:ss")
+    @Schema(description = "创建日期：yyyy-MM-dd HH:mm:ss")
     private Object createTime;
 
-    @ApiModelProperty(value = "数据库引擎")
+    @Schema(description = "数据库引擎")
     private Object engine;
 
-    @ApiModelProperty(value = "编码集")
+    @Schema(description = "编码集")
     private Object coding;
 
-    @ApiModelProperty(value = "备注")
+    @Schema(description = "备注")
     private Object remark;
 
-    @ApiModelProperty(value = "是否已保存生成配置")
+    @Schema(description = "是否已保存生成配置")
     private Boolean configured = false;
 
-    @ApiModelProperty(value = "是否覆盖同名文件")
+    @Schema(description = "是否覆盖同名文件")
     private Boolean cover = false;
 
     public TableInfo(Object tableName, Object createTime, Object engine, Object coding, Object remark) {

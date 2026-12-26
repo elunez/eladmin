@@ -15,8 +15,8 @@
  */
 package vip.eladmin.gen.controller;
 
-import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiOperation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import vip.eladmin.gen.model.entity.GenConfig;
 import vip.eladmin.gen.service.GenConfigService;
@@ -33,20 +33,20 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/genConfig")
-@Api(tags = "系统：代码生成器配置管理")
+@Tag(name = "系统：代码生成器配置管理")
 @PreAuthorize("@el.check('generator:manage')")
 public class GenConfigController {
 
     private final GenConfigService genConfigService;
 
-    @ApiOperation("查询")
+    @Operation(summary = "查询")
     @GetMapping
     public ResponseEntity<GenConfig> queryGenConfig(@RequestParam String tableName){
         return new ResponseEntity<>(genConfigService.find(tableName), HttpStatus.OK);
     }
 
     @PutMapping
-    @ApiOperation("修改")
+    @Operation(summary = "修改")
     public ResponseEntity<Object> updateGenConfig(@Validated @RequestBody GenConfig genConfig){
         return new ResponseEntity<>(genConfigService.update(genConfig.getTableName(), genConfig),HttpStatus.OK);
     }

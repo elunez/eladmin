@@ -15,8 +15,10 @@
  */
 package vip.eladmin.system.model.resp;
 
-import com.alibaba.fastjson2.annotation.JSONField;
-import io.swagger.annotations.ApiModelProperty;
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.Setter;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -35,17 +37,18 @@ import java.util.Set;
 @Getter
 public class JwtUserDto implements UserDetails {
 
-    @ApiModelProperty(value = "用户")
+    @Schema(description = "用户")
     private final UserDto user;
 
-    @ApiModelProperty(value = "角色权限")
+    @Schema(description = "角色权限")
     private final List<AuthorityDto> authorities;
 
     /** 生成当前权限快照时的版本，用于判断登录缓存是否过期。 */
     @Setter
     private long authorizationRevision;
 
-    public JwtUserDto(UserDto user, List<AuthorityDto> authorities) {
+    @JsonCreator
+    public JwtUserDto(@JsonProperty("user") UserDto user, @JsonProperty("authorities") List<AuthorityDto> authorities) {
         this.user = user;
         this.authorities = authorities;
     }
@@ -55,7 +58,7 @@ public class JwtUserDto implements UserDetails {
      *
      * @return 角色编码集合（不含 {@code ROLE_} 前缀）
      */
-    @JSONField(serialize = false)
+    @JsonIgnore
     public Set<String> getRoles() {
         if (authorities == null || authorities.isEmpty()) {
             return Collections.emptySet();
@@ -81,7 +84,7 @@ public class JwtUserDto implements UserDetails {
      *
      * @return 菜单权限码集合
      */
-    @JSONField(serialize = false)
+    @JsonIgnore
     public Set<String> getPermissions() {
         if (authorities == null || authorities.isEmpty()) {
             return Collections.emptySet();
@@ -104,43 +107,43 @@ public class JwtUserDto implements UserDetails {
      *
      * @return 为超级管理员返回 true
      */
-    @JSONField(serialize = false)
+    @JsonIgnore
     public boolean isSuperAdmin() {
         return getRoles().contains(ElConstant.SUPER_ADMIN_ROLE);
     }
 
     @Override
-    @JSONField(serialize = false)
+    @JsonIgnore
     public String getPassword() {
         return user.getPassword();
     }
 
     @Override
-    @JSONField(serialize = false)
+    @JsonIgnore
     public String getUsername() {
         return user.getUsername();
     }
 
-    @JSONField(serialize = false)
+    @JsonIgnore
     @Override
     public boolean isAccountNonExpired() {
         return true;
     }
 
-    @JSONField(serialize = false)
+    @JsonIgnore
     @Override
     public boolean isAccountNonLocked() {
         return true;
     }
 
-    @JSONField(serialize = false)
+    @JsonIgnore
     @Override
     public boolean isCredentialsNonExpired() {
         return true;
     }
 
     @Override
-    @JSONField(serialize = false)
+    @JsonIgnore
     public boolean isEnabled() {
         return user.getEnabled();
     }

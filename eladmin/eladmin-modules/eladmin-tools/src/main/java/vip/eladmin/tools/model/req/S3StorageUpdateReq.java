@@ -15,12 +15,12 @@
  */
 package vip.eladmin.tools.model.req;
 
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.Setter;
-import javax.validation.constraints.NotBlank;
-import javax.validation.constraints.NotNull;
-import javax.validation.constraints.Size;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 /**
  * S3 对象存储文件名称修改请求对象
@@ -32,11 +32,11 @@ import javax.validation.constraints.Size;
 public class S3StorageUpdateReq {
 
     @NotNull(message = "文件ID不能为空")
-    @ApiModelProperty(value = "ID", required = true)
+    @Schema(description = "ID", requiredMode = Schema.RequiredMode.REQUIRED)
     private Long id;
 
     @NotBlank(message = "文件名不能为空")
     @Size(max = 255, message = "文件名最多 255 个字符")
-    @ApiModelProperty(value = "文件名称", required = true)
+    @Schema(description = "文件名称", requiredMode = Schema.RequiredMode.REQUIRED)
     private String name;
 }

@@ -15,8 +15,8 @@
  */
 package vip.eladmin.tools.service.impl;
 
-import com.alibaba.fastjson2.JSON;
-import com.alibaba.fastjson2.JSONObject;
+import tools.jackson.databind.JsonNode;
+import vip.eladmin.common.utils.JsonUtils;
 import vip.eladmin.tools.model.entity.EmailConfig;
 import vip.eladmin.tools.model.req.EmailConfigForm;
 import vip.eladmin.common.exception.BadRequestException;
@@ -61,11 +61,11 @@ class SmtpCredentialCipherTest {
 
     @Test
     void acceptsPasswordInputWithoutSerializingItToAuditOrApi() {
-        EmailConfigForm form = JSON.parseObject("{\"host\":\"smtp.example\",\"pass\":\"smtp-test\"}", EmailConfigForm.class);
+        EmailConfigForm form = JsonUtils.fromJson("{\"host\":\"smtp.example\",\"pass\":\"smtp-test\"}", EmailConfigForm.class);
         assertEquals("smtp-test", form.getPass());
-        JSONObject audit = (JSONObject) JSON.toJSON(form);
-        assertEquals("smtp.example", audit.getString("host"));
-        assertFalse(audit.containsKey("pass"));
+        JsonNode audit = JsonUtils.valueToTree(form);
+        assertEquals("smtp.example", audit.get("host").asString());
+        assertFalse(audit.has("pass"));
 
         EmailConfig config = new EmailConfig();
         config.setHost("smtp.example");
@@ -73,7 +73,7 @@ class SmtpCredentialCipherTest {
         EmailConfigForm response = EmailConfigForm.from(config);
         assertNull(response.getPass());
         assertEquals(Boolean.TRUE, response.getPassConfigured());
-        assertFalse(JSON.parseObject(JSON.toJSONString(response)).containsKey("pass"));
+        assertFalse(JsonUtils.readTree(JsonUtils.toJson(response)).has("pass"));
 
         EmailConfig emptyPassConfig = new EmailConfig();
         emptyPassConfig.setHost("smtp.example");

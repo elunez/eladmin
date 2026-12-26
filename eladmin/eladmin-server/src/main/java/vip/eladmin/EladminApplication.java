@@ -15,7 +15,7 @@
  */
 package vip.eladmin;
 
-import io.swagger.annotations.Api;
+import io.swagger.v3.oas.annotations.Hidden;
 import lombok.extern.slf4j.Slf4j;
 import vip.eladmin.common.annotation.rest.AnonymousGetMapping;
 import vip.eladmin.common.utils.SpringBeanHolder;
@@ -36,7 +36,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @Slf4j
 @RestController
-@Api(hidden = true)
+@Hidden
 @SpringBootApplication
 @EnableTransactionManagement
 @EnableJpaAuditing(auditorAwareRef = "auditorAware")

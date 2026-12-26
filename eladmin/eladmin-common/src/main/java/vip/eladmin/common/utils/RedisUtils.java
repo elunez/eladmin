@@ -16,19 +16,18 @@
 package vip.eladmin.common.utils;
 
 import cn.hutool.core.util.StrUtil;
-import com.alibaba.fastjson2.JSON;
-import com.google.common.collect.Lists;
-import com.google.common.collect.Sets;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.redis.connection.RedisConnection;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.core.*;
+import org.springframework.data.redis.serializer.SerializationException;
 import org.springframework.data.redis.serializer.StringRedisSerializer;
 import org.springframework.stereotype.Component;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
 
 /**
@@ -39,12 +38,15 @@ import java.util.stream.Collectors;
 public class RedisUtils {
     private static final Logger log = LoggerFactory.getLogger(RedisUtils.class);
 
+    private final AtomicLong lastDecodeWarning = new AtomicLong();
     private RedisTemplate<Object, Object> redisTemplate;
 
     public RedisUtils(RedisTemplate<Object, Object> redisTemplate) {
         this.redisTemplate = redisTemplate;
-        this.redisTemplate.setKeySerializer(new StringRedisSerializer());
-        this.redisTemplate.setHashKeySerializer(new StringRedisSerializer());
+        if (this.redisTemplate != null) {
+            this.redisTemplate.setKeySerializer(new StringRedisSerializer());
+            this.redisTemplate.setHashKeySerializer(new StringRedisSerializer());
+        }
     }
 
     /**
@@ -111,7 +113,7 @@ public class RedisUtils {
         RedisConnectionFactory factory = redisTemplate.getConnectionFactory();
         RedisConnection rc = Objects.requireNonNull(factory).getConnection();
         List<String> result = new ArrayList<>();
-        try (Cursor<byte[]> cursor = rc.scan(options)) {
+        try (Cursor<byte[]> cursor = rc.keyCommands().scan(options)) {
             while (cursor.hasNext()) {
                 result.add(new String(cursor.next(), StandardCharsets.UTF_8));
             }
@@ -146,7 +148,7 @@ public class RedisUtils {
         int tmpIndex = 0;
         int fromIndex = page * size;
         int toIndex = page * size + size;
-        try (Cursor<byte[]> cursor = rc.scan(options)) {
+        try (Cursor<byte[]> cursor = rc.keyCommands().scan(options)) {
             while (cursor.hasNext()) {
                 if (tmpIndex >= fromIndex && tmpIndex < toIndex) {
                     result.add(new String(cursor.next(), StandardCharsets.UTF_8));
@@ -212,7 +214,7 @@ public class RedisUtils {
         ScanOptions options = ScanOptions.scanOptions().match(pattern).build();
         try (Cursor<byte[]> cursor = redisTemplate.executeWithStickyConnection(
                 (RedisCallback<Cursor<byte[]>>) connection -> (Cursor<byte[]>) new ConvertingCursor<>(
-                        connection.scan(options), redisTemplate.getKeySerializer()::deserialize))) {
+                        connection.keyCommands().scan(options), redisTemplate.getKeySerializer()::deserialize))) {
             while (cursor.hasNext()) {
                 redisTemplate.delete(cursor.next());
             }
@@ -222,13 +224,53 @@ public class RedisUtils {
     // ============================String=============================
 
     /**
+     * 旧格式或损坏的缓存按未命中处理，避免读后删除并发写入的新值。
+     */
+    private Object getValue(String key) {
+        if (key == null) {
+            return null;
+        }
+        try {
+            return redisTemplate.opsForValue().get(key);
+        } catch (SerializationException e) {
+            long now = System.currentTimeMillis();
+            long last = lastDecodeWarning.get();
+            if (now - last >= TimeUnit.MINUTES.toMillis(1) && lastDecodeWarning.compareAndSet(last, now)) {
+                log.warn("Redis 缓存反序列化失败，按未命中处理，异常类型为 {}", e.getMostSpecificCause().getClass().getSimpleName());
+            }
+            return null;
+        }
+    }
+
+    /**
+     * 将 JDK 不可变集合（ImmutableCollections，final 且包私有）归一化为标准集合，避免默认多态序列化丢失类型头
+     */
+    private Object normalizeCacheValue(Object value) {
+        if (value == null) {
+            return null;
+        }
+        if (value.getClass().getName().startsWith("java.util.ImmutableCollections$")) {
+            if (value instanceof List<?>) {
+                return new ArrayList<>((List<?>) value);
+            }
+            if (value instanceof Set<?>) {
+                return new LinkedHashSet<>((Set<?>) value);
+            }
+            if (value instanceof Map<?, ?>) {
+                return new LinkedHashMap<>((Map<?, ?>) value);
+            }
+        }
+        return value;
+    }
+
+    /**
      * 普通缓存获取
      *
      * @param key 键
      * @return 值
      */
     public Object get(String key) {
-        return key == null ? null : redisTemplate.opsForValue().get(key);
+        return getValue(key);
     }
 
     /**
@@ -238,7 +280,7 @@ public class RedisUtils {
      * @return 值
      */
     public <T> T get(String key, Class<T> clazz) {
-        Object value = key == null ? null : redisTemplate.opsForValue().get(key);
+        Object value = getValue(key);
         if (value == null) {
             return null;
         }
@@ -246,7 +288,15 @@ public class RedisUtils {
         if (clazz.isInstance(value)) {
             return clazz.cast(value);
         }
-        return JSON.parseObject(value.toString(), clazz);
+        if (value instanceof String) {
+            String str = (String) value;
+            String trimmed = str.trim();
+            if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+                return JsonUtils.fromJson(str, clazz);
+            }
+            return JsonUtils.convertValue(str, clazz);
+        }
+        return JsonUtils.convertValue(value, clazz);
     }
 
     /**
@@ -257,7 +307,7 @@ public class RedisUtils {
      * @return 值
      */
     public <T> List<T> getList(String key, Class<T> clazz) {
-        Object value = key == null ? null : redisTemplate.opsForValue().get(key);
+        Object value = getValue(key);
         if (value == null) {
             return null;
         }
@@ -282,7 +332,7 @@ public class RedisUtils {
         if(StrUtil.isBlank(key)){
             return null;
         }
-        Object value = redisTemplate.opsForValue().get(key);
+        Object value = getValue(key);
         if (value == null) {
             return null;
         } else {
@@ -297,8 +347,8 @@ public class RedisUtils {
      * @return
      */
     public List<Object> multiGet(List<String> keys) {
-        List list = redisTemplate.opsForValue().multiGet(Sets.newHashSet(keys));
-        List resultList = Lists.newArrayList();
+        List list = redisTemplate.opsForValue().multiGet(new HashSet<>(keys));
+        List resultList = new ArrayList();
         Optional.ofNullable(list).ifPresent(e-> list.forEach(ele-> Optional.ofNullable(ele).ifPresent(resultList::add)));
         return resultList;
     }
@@ -311,10 +361,11 @@ public class RedisUtils {
      * @return true成功 false失败
      */
     public boolean set(String key, Object value) {
+        Object normalized = normalizeCacheValue(value);
         int attempt = 0;
         while (attempt < 3) {
             try {
-                redisTemplate.opsForValue().set(key, value);
+                redisTemplate.opsForValue().set(key, normalized);
                 return true;
             } catch (Exception e) {
                 attempt++;
@@ -335,7 +386,7 @@ public class RedisUtils {
     public boolean set(String key, Object value, long time) {
         try {
             if (time > 0) {
-                redisTemplate.opsForValue().set(key, value, time, TimeUnit.SECONDS);
+                redisTemplate.opsForValue().set(key, normalizeCacheValue(value), time, TimeUnit.SECONDS);
                 return true;
             }
             return set(key, value);
@@ -357,7 +408,7 @@ public class RedisUtils {
     public boolean set(String key, Object value, long time, TimeUnit timeUnit) {
         try {
             if (time > 0) {
-                redisTemplate.opsForValue().set(key, value, time, timeUnit);
+                redisTemplate.opsForValue().set(key, normalizeCacheValue(value), time, timeUnit);
                 return true;
             }
             return set(key, value);

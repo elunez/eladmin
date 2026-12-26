@@ -9,6 +9,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.redis.connection.RedisConnection;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
+import org.springframework.data.redis.connection.RedisKeyCommands;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.ScanOptions;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -43,7 +44,9 @@ class OnlineUserServiceTest {
         RedisConnection connection = mock(RedisConnection.class);
         when(factory.getConnection()).thenReturn(connection);
         RuntimeException failure = new IllegalStateException("scan interrupted");
-        when(connection.scan(any(ScanOptions.class))).thenThrow(failure);
+        RedisKeyCommands commands = mock(RedisKeyCommands.class);
+        when(connection.keyCommands()).thenReturn(commands);
+        when(commands.scan(any(ScanOptions.class))).thenThrow(failure);
         RedisTemplate<Object, Object> template = new RedisTemplate<>();
         template.setConnectionFactory(factory);
         OnlineUserService service = new OnlineUserService(properties, tokenProvider, new RedisUtils(template), userCacheManager);
