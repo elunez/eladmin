@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -381,7 +382,7 @@ class AuthControllerSecurityTest {
 
         @Bean
         RedisUtils redisUtils(InMemoryRedisState state) {
-            return new RedisUtils(null) {
+            return new RedisUtils(new RedisTemplate<>()) {
                 @Override
                 public boolean set(String key, Object value, long time, TimeUnit timeUnit) {
                     state.values.put(key, value);

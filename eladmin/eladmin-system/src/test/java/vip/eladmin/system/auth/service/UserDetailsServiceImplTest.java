@@ -3,9 +3,15 @@ package vip.eladmin.system.auth.service;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.test.util.ReflectionTestUtils;
+import vip.eladmin.common.constant.CacheKey;
 import vip.eladmin.common.exception.BadRequestException;
+import vip.eladmin.common.utils.RedisUtils;
+import vip.eladmin.system.auth.config.LoginProperties;
 import vip.eladmin.system.model.resp.AuthorityDto;
 import vip.eladmin.system.model.resp.JwtUserDto;
 import vip.eladmin.system.model.resp.UserDto;
@@ -16,8 +22,6 @@ import java.util.Collections;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 /**
@@ -31,54 +35,78 @@ class UserDetailsServiceImplTest {
     @Mock
     private RoleService roleService;
     @Mock
-    private UserCacheManager userCacheManager;
+    private LoginSecurityService loginSecurity;
+    @Mock
+    private RedisUtils redis;
+    private final UserCacheManager userCacheManager = new UserCacheManager();
 
     private UserDetailsServiceImpl userDetailsService;
 
     @BeforeEach
     void setUp() {
-        userDetailsService = new UserDetailsServiceImpl(userService, roleService, userCacheManager);
+        ReflectionTestUtils.setField(userCacheManager, "redisUtils", redis);
+        userDetailsService = new UserDetailsServiceImpl(userService, roleService, userCacheManager, loginSecurity);
     }
 
     @Test
-    void loadUserForLoginRejectsAccentAliasAndDoesNotWriteCache() {
-        UserDto canonicalUser = buildUser(1L, "admin", true);
-        when(userCacheManager.getUserCache("\u00e1dm\u00edn")).thenReturn(null);
-        when(userService.getLoginData("\u00e1dm\u00edn")).thenReturn(canonicalUser);
+    void cacheHitVerifiesPasswordWithoutDatabaseAndStaleRevisionReloadsUser() {
+        BCryptPasswordEncoder encoder = new BCryptPasswordEncoder(4);
+        UserDto previous = buildUser(1L, "admin", true);
+        previous.setPassword(encoder.encode("previous"));
+        JwtUserDto cached = new JwtUserDto(previous, Collections.emptyList());
+        when(redis.get(LoginProperties.cacheKey + "admin", JwtUserDto.class)).thenReturn(cached);
+        when(redis.get(CacheKey.ROLE_AUTH_REVISION + 1L, Long.class)).thenReturn(0L, 1L);
 
-        assertNull(userDetailsService.loadUserForLogin("\u00e1dm\u00edn"));
-        verifyNoInteractions(roleService);
-        verify(userCacheManager, never()).addUserCache(any(), any());
-    }
+        assertSame(cached, userDetailsService.loadUserForLogin(" Admin "));
+        verifyNoInteractions(loginSecurity, userService, roleService);
 
-    @Test
-    void loadUserForLoginAcceptsCaseVariantAndCachesByCanonicalUsername() {
-        UserDto canonicalUser = buildUser(1L, "admin", true);
+        UserDto current = buildUser(1L, "admin", true);
+        current.setPassword(encoder.encode("current"));
+        when(loginSecurity.resolveAccountId("Admin")).thenReturn(1L);
+        when(userService.getLoginData("Admin")).thenReturn(current);
         List<AuthorityDto> authorities = Collections.singletonList(new AuthorityDto("ROLE_super_admin"));
-        when(userCacheManager.getUserCache("Admin")).thenReturn(null);
-        when(userService.getLoginData("Admin")).thenReturn(canonicalUser);
-        when(userCacheManager.authorizationRevision(1L)).thenReturn(4L);
-        when(roleService.buildPermissions(canonicalUser)).thenReturn(authorities);
-
-        JwtUserDto result = userDetailsService.loadUserForLogin("Admin");
-
-        assertNotNull(result);
-        assertEquals("admin", result.getUsername());
-        assertEquals(4L, result.getAuthorizationRevision());
-        verify(userCacheManager).addUserCache(eq("admin"), eq(result));
+        when(roleService.buildPermissions(current)).thenReturn(authorities);
+        JwtUserDto refreshed = userDetailsService.loadUserForLogin("Admin");
+        assertFalse(encoder.matches("previous", refreshed.getPassword()));
+        assertTrue(encoder.matches("current", refreshed.getPassword()));
+        assertEquals(1L, refreshed.getAuthorizationRevision());
+        verify(redis).set(eq(LoginProperties.cacheKey + "admin"), same(refreshed), anyLong());
     }
 
     @Test
-    void loadUserByUsernameRejectsAccentAlias() {
-        UserDto canonicalUser = buildUser(1L, "admin", true);
-        when(userCacheManager.getUserCache("\u00e1dm\u00edn")).thenReturn(null);
-        when(userService.getLoginData("\u00e1dm\u00edn")).thenReturn(canonicalUser);
+    void concurrentPasswordChangePreventsOldSnapshotFromBeingCached() {
+        when(loginSecurity.resolveAccountId("admin")).thenReturn(1L);
+        when(userService.getLoginData("admin")).thenReturn(buildUser(1L, "admin", true));
+        when(redis.get(LoginProperties.cacheKey + "admin", JwtUserDto.class)).thenReturn(null);
+        when(redis.get(CacheKey.ROLE_AUTH_REVISION + 1L, Long.class)).thenReturn(4L, 5L);
+        assertThrows(BadRequestException.class, () -> userDetailsService.loadUserForLogin("admin"));
+        InOrder order = inOrder(redis, userService);
+        order.verify(redis).get(CacheKey.ROLE_AUTH_REVISION + 1L, Long.class);
+        order.verify(userService).getLoginData("admin");
+        order.verify(redis).get(CacheKey.ROLE_AUTH_REVISION + 1L, Long.class);
+        verify(redis, never()).set(anyString(), any(), anyLong());
+    }
 
-        BadRequestException ex = assertThrows(BadRequestException.class,
-                () -> userDetailsService.loadUserByUsername("\u00e1dm\u00edn"));
-        assertEquals("用户不存在", ex.getMessage());
+    @Test
+    void rejectsAliasesAndReassignedUsernameBeforeLoadingPermissions() {
+        when(loginSecurity.resolveAccountId(anyString())).thenReturn(1L);
+        when(userService.getLoginData(anyString())).thenReturn(buildUser(1L, "admin", true),
+                buildUser(1L, "admin", true), buildUser(2L, "admin", true));
+        assertNull(userDetailsService.loadUserForLogin("ádmín"));
+        assertThrows(BadRequestException.class, () -> userDetailsService.loadUserByUsername("ａｄｍｉｎ"));
+        assertNull(userDetailsService.loadUserForLogin("admin"));
         verifyNoInteractions(roleService);
-        verify(userCacheManager, never()).addUserCache(any(), any());
+        verify(redis, never()).set(anyString(), any(), anyLong());
+    }
+
+    @Test
+    void disabledAccountRemainsUncachedAndIsRejectedByTokenLookup() {
+        when(loginSecurity.resolveAccountId("test")).thenReturn(2L);
+        when(userService.getLoginData("test")).thenReturn(buildUser(2L, "test", false));
+        assertFalse(userDetailsService.loadUserForLogin("test").isEnabled());
+        assertThrows(BadRequestException.class, () -> userDetailsService.loadUserByUsername("test"));
+        verifyNoInteractions(roleService);
+        verify(redis, never()).set(anyString(), any(), anyLong());
     }
 
     private UserDto buildUser(Long id, String username, boolean enabled) {

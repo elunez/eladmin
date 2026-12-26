@@ -126,7 +126,6 @@ class LoginSecurityServiceTest {
         when(userRepository.findBasicByUsername("Test"))
                 .thenReturn(Collections.<Object[]>singletonList(new Object[]{4L, "test"}));
         when(redisUtils.scan(srcFailPattern)).thenReturn(Collections.singletonList(srcFailKey));
-        when(redisUtils.getExpire(CacheKey.LOGIN_LOCK + "test")).thenReturn(-2L);
 
         assertThrows(BadRequestException.class, () -> service.unlock("  "));
 
