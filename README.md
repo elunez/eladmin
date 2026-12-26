@@ -15,7 +15,7 @@ ELADMIN 是一套基于 Spring Boot、Spring Data JPA 和 Vue 3 的后台管理�
 
 ## 快速开始
 
-准备 JDK 17+、Maven、MySQL、Redis、Node.js 20+ 和 npm 10+。
+准备 JDK 17+、Maven、MySQL 8.0+、Redis、Node.js 20+ 和 npm 10+。使用 MariaDB 10.6+ 时，请先[配置 Hibernate 方言](eladmin/README.md#数据库方言)。
 
 ### 1. 初始化数据库
 

@@ -63,7 +63,8 @@ public class MenuDto extends BaseDTO implements Serializable {
     private Integer subCount;
 
     @Schema(description = "是否为Iframe")
-    @JsonProperty("iFrame")
+    @Getter(onMethod_ = @JsonProperty("iFrame"))
+    @Setter(onMethod_ = @JsonProperty("iFrame"))
     private Boolean iFrame;
 
     @Schema(description = "是否缓存")

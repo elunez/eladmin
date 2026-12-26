@@ -232,8 +232,7 @@ public class TokenProvider implements InitializingBean {
      * 获取全局在线会话 Redis 键空间前缀
      */
     public String sessionKeyPrefix() {
-        // 使用独立的键空间，升级前的会话只随原有效期过期。
-        return "online_session:v2:" + properties.getOnlineKey();
+        return "online_session:" + properties.getOnlineKey();
     }
 
     /**

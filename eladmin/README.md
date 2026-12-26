@@ -12,6 +12,10 @@
 
 生产部署前，请检查 [application-prod.yml](eladmin-server/src/main/resources/config/application-prod.yml)，配置 [JWT 密钥](../README.md#生产环境-jwt-密钥) 并核对 [Druid 监控台](../README.md#生产环境-druid-监控台) 设置。生产环境默认连接 `eladmin` 库，使用其他库时通过 `DB_NAME` 指定。
 
+## 数据库方言
+
+默认使用 MySQL 8.0+ 的 `MySQLDialect`。项目关闭了 Hibernate 启动时的数据库元数据探测。使用 MariaDB 10.6+ 时，请核对 JDBC 连接配置，并在启动前设置环境变量 `SPRING_JPA_DATABASE_PLATFORM=org.hibernate.dialect.MariaDBDialect`。
+
 ## 模块
 
 | 模块 | 用途 |
@@ -72,7 +76,9 @@ public QuartzTaskRegistration reportTaskRun(ReportTask task) {
 
 ## 在线会话升级
 
-新版会话使用 `online_session:v2:` 键前缀。若旧版本使用其他前缀，全部实例升级后，原有用户需重新登录。旧键会自然过期，无须清空 Redis。在线用户列表仅返回会话标识和展示信息，强退时使用列表中的会话标识。
+从 JDK 8 版升级时，请统一切换所有实例，避免新旧版本同时读写同一 Redis 库。升级后用户需要重新登录。旧会话按原有效期过期，无须清空 Redis。
+
+会话键由 `online_session:`、`jwt.online-key` 和会话标识组成，默认格式为 `online_session:online_token:{sessionId}`。在线用户列表仅返回会话标识和展示信息，强退时使用列表中的会话标识。
 
 ## 登录密码升级
 

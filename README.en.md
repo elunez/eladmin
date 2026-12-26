@@ -15,7 +15,7 @@ Sign in to the demo as `admin` with the password `123456`. The user interface, s
 
 ## Quick start
 
-You need JDK 17+, Maven, MySQL, Redis, Node.js 20+, and npm 10+.
+You need JDK 17+, Maven, MySQL 8.0+, Redis, Node.js 20+, and npm 10+. For MariaDB 10.6+, [configure the Hibernate dialect](eladmin/README.en.md#database-dialect) before starting the backend.
 
 ### 1. Initialize the database
 

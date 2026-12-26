@@ -34,7 +34,7 @@ class RedisUtilsTest {
     private ValueOperations<Object, Object> valueOperations;
 
     @Test
-    void readMethodsEvictAndReturnNullOnSerializationException() {
+    void readMethodsTreatSerializationFailureAsMissWithoutDeletingKey() {
         when(redisTemplate.opsForValue()).thenReturn(valueOperations);
         when(valueOperations.get("legacy:key")).thenThrow(new SerializationException("legacy fastjson2 payload"));
 
@@ -45,7 +45,7 @@ class RedisUtilsTest {
         assertNull(redisUtils.getList("legacy:key", String.class));
         assertNull(redisUtils.getStr("legacy:key"));
 
-        verify(redisTemplate, times(4)).delete("legacy:key");
+        verify(redisTemplate, never()).delete("legacy:key");
     }
 
     @Test

@@ -33,7 +33,7 @@ import static org.mockito.Mockito.*;
 class TokenFilterTest {
 
     private static final String TOKEN = "jwt-token";
-    private static final String LOGIN_KEY = "online_session:v2:test:jti";
+    private static final String LOGIN_KEY = "online_session:test:jti";
 
     @Mock
     private TokenProvider tokenProvider;

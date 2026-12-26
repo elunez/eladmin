@@ -16,21 +16,14 @@ spring:
   profiles:
     # 激活的环境，如果需要 quartz 分布式支持，需要修改 active: dev,quartz
     active: dev
-  jackson:
-    date-format: yyyy-MM-dd HH:mm:ss
-    time-zone: Asia/Shanghai
-    default-property-inclusion: non_null
-    datatype:
-      enum:
-        write-enums-using-to-string: true
-  # 配置 JPA（显式声明 Hibernate 7 标准 MySQLDialect，兼容 MySQL 与 MariaDB）
   jpa:
+    # 使用 MariaDB 时设置 SPRING_JPA_DATABASE_PLATFORM=org.hibernate.dialect.MariaDBDialect
+    database-platform: org.hibernate.dialect.MySQLDialect
     hibernate:
       ddl-auto: none
     open-in-view: true
     properties:
       hibernate:
-        dialect: org.hibernate.dialect.MySQLDialect
         boot:
           allow_jdbc_metadata_access: false
   data:

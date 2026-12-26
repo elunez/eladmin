@@ -27,6 +27,7 @@ import org.springframework.stereotype.Component;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
 
 /**
@@ -37,6 +38,7 @@ import java.util.stream.Collectors;
 public class RedisUtils {
     private static final Logger log = LoggerFactory.getLogger(RedisUtils.class);
 
+    private final AtomicLong lastDecodeWarning = new AtomicLong();
     private RedisTemplate<Object, Object> redisTemplate;
 
     public RedisUtils(RedisTemplate<Object, Object> redisTemplate) {
@@ -222,7 +224,7 @@ public class RedisUtils {
     // ============================String=============================
 
     /**
-     * 安全读取字符串键对应的缓存值；若遇到旧格式或损坏数据导致反序列化失败，自动清理旧键并降级返回 null 触发回源
+     * 旧格式或损坏的缓存按未命中处理，避免读后删除并发写入的新值。
      */
     private Object getValue(String key) {
         if (key == null) {
@@ -231,11 +233,10 @@ public class RedisUtils {
         try {
             return redisTemplate.opsForValue().get(key);
         } catch (SerializationException e) {
-            log.warn("读取 Redis 缓存反序列化失败，自动清理旧键并降级回源：key={}, error={}", key, e.getMessage());
-            try {
-                redisTemplate.delete(key);
-            } catch (Exception deleteEx) {
-                log.warn("清理异常 Redis 缓存键失败：key={}", key, deleteEx);
+            long now = System.currentTimeMillis();
+            long last = lastDecodeWarning.get();
+            if (now - last >= TimeUnit.MINUTES.toMillis(1) && lastDecodeWarning.compareAndSet(last, now)) {
+                log.warn("Redis 缓存反序列化失败，按未命中处理，异常类型为 {}", e.getMostSpecificCause().getClass().getSimpleName());
             }
             return null;
         }

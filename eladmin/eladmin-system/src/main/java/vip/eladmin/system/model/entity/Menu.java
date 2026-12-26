@@ -16,6 +16,7 @@
 package vip.eladmin.system.model.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.Setter;
@@ -88,6 +89,8 @@ public class Menu extends BaseEntity implements Serializable {
     private Integer subCount = 0;
 
     @Schema(description = "外链菜单")
+    @Getter(onMethod_ = @JsonProperty("iFrame"))
+    @Setter(onMethod_ = @JsonProperty("iFrame"))
     private Boolean iFrame;
 
     @Override
