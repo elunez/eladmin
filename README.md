@@ -1,69 +1,90 @@
 # ELADMIN 后台管理系统 · JPA 版
 
-[English](README.en.md) | 简体中文
+[English](README.en.md) | 简体中文 · [后端开发](eladmin/README.md) · [前端开发](eladmin-web/README.md)
 
 [![Apache 2.0](https://img.shields.io/badge/license-Apache%20License%202.0-blue.svg)](https://github.com/elunez/eladmin/blob/master/LICENSE)
 [![Gitee stars](https://gitee.com/elunez/eladmin/badge/star.svg?theme=white)](https://gitee.com/elunez/eladmin)
 [![GitHub stars](https://img.shields.io/github/stars/elunez/eladmin.svg?style=social&label=Stars)](https://github.com/elunez/eladmin)
 [![GitHub forks](https://img.shields.io/github/forks/elunez/eladmin.svg?style=social&label=Fork)](https://github.com/elunez/eladmin)
 
-ELADMIN 是一个前后端分离的后台管理系统，使用 Spring Boot 4.1.4、Spring Data JPA、Spring Security、JWT、Redis 和 Vue 3（Vite + Element Plus + Pinia）。前后端源码和数据库初始化脚本位于同一仓库。
+ELADMIN 是一套基于 Spring Boot、Spring Data JPA 和 Vue 3 的后台管理系统，提供用户与权限管理、系统监控、定时任务和前后端代码生成等功能。
 
-- 本版源码 [GitHub](https://github.com/elunez/eladmin) · [Gitee](https://gitee.com/elunez/eladmin)
-- MyBatis-Plus 版源码 [GitHub](https://github.com/elunez/eladmin-mp) · [Gitee](https://gitee.com/elunez/eladmin-mp)
-- 移动端源码 [GitHub](https://github.com/elunez/eladmin-app) · [Gitee](https://gitee.com/elunez/eladmin-app)
-- [开发文档](https://eladmin.vip) · [桌面端演示](https://eladmin.vip/demo/) · [移动端演示](https://eladmin.vip/app-demo)
+[开发文档](https://eladmin.vip) · [桌面端演示（MyBatis-Plus 版）](https://eladmin.vip/demo/) · [移动端演示](https://eladmin.vip/app-demo)
 
-在线演示账号为 `admin`，密码为 `123456`。
-
-> **分支说明**：默认分支 `master` 为 **JDK 8 + Vue 3（Vite + Element Plus + Pinia）**；旧版 **JDK 8 + Vue 2** 代码已冻结归档至 [`jdk8-vue2` 分支](https://github.com/elunez/eladmin/tree/jdk8-vue2)（停止新功能迭代，仅保留历史查阅与必要安全修复）。
+演示账号为 `admin`，密码为 `123456`。
 
 ## 快速开始
 
-1. 准备 JDK 17+（推荐 JDK 17 / 21 LTS）、Maven、MySQL 和 Redis。导入 [eladmin.sql](sql/eladmin.sql) 初始化数据库，启用 Quartz 集群时再导入 [quartz.sql](sql/quartz.sql)。
-2. 在 IDE 中打开 [eladmin/pom.xml](eladmin/pom.xml)。默认启用 `dev` 环境，在 [application-dev.yml](eladmin/eladmin-server/src/main/resources/config/application-dev.yml) 和 [application.yml](eladmin/eladmin-server/src/main/resources/config/application.yml) 中配置 MySQL 和 Redis，再运行 `eladmin-server` 的 [EladminApplication](eladmin/eladmin-server/src/main/java/vip/eladmin/EladminApplication.java)。后端默认端口为 `8000`。
-3. 从仓库根目录进入 `eladmin-web`，安装依赖并启动前端。默认访问 `http://localhost:8013`。Node.js 版本和生产构建命令见[前端说明](eladmin-web/README.md)。
+准备 JDK 17+、Maven、MySQL、Redis、Node.js 20+ 和 npm 10+。
 
-   ```bash
-   cd eladmin-web
-   npm install
-   npm run dev
-   ```
+### 1. 初始化数据库
+
+新建并选中 MySQL 数据库 `eladmin`，导入 [eladmin.sql](sql/eladmin.sql)。如需启用 Quartz 集群，再导入 [quartz.sql](sql/quartz.sql)。
+
+> **已有数据库请勿重跑初始化脚本。** 两个脚本都会删除并重建相关表。升级前请先备份，再按需执行[增量脚本](sql/upgrade/)。
+
+### 2. 启动后端
+
+在 IDE 中导入 [eladmin/pom.xml](eladmin/pom.xml)。默认使用 `dev` 环境，在 [application-dev.yml](eladmin/eladmin-server/src/main/resources/config/application-dev.yml) 中配置 MySQL，在 [application.yml](eladmin/eladmin-server/src/main/resources/config/application.yml) 中核对 Redis 连接（默认使用 `0` 号库）。
+
+运行 [EladminApplication](eladmin/eladmin-server/src/main/java/vip/eladmin/EladminApplication.java)。后端默认监听 `8000` 端口，可通过 [Knife4j 5.0.0](http://localhost:8000/doc.html) 查看接口文档。
+
+### 3. 启动前端
+
+从仓库根目录执行以下命令。
+
+```bash
+cd eladmin-web
+npm install
+npm run dev
+```
+
+打开[管理后台](http://localhost:8013/)。接口地址和生产构建方式见[前端开发](eladmin-web/README.md)。
 
 ## 目录结构
 
-| 路径 | 用途 |
+| 目录 | 技术与用途 |
 | --- | --- |
-| [eladmin/](eladmin/README.md) | Maven 后端项目，包含公共、系统、代码生成、定时任务、工具与启动装配模块 |
-| [eladmin-web/](eladmin-web/README.md) | Vue 3 前端（Vite + Element Plus + Pinia） |
-| [sql/](sql/) | MySQL 初始化和 Quartz 集群脚本 |
+| [eladmin/](eladmin/README.md) | Spring Boot 4.1.4、Spring Data JPA、Spring Security、JWT 和 Redis |
+| [eladmin-web/](eladmin-web/README.md) | Vue 3、Vite、Element Plus 和 Pinia |
+| [sql/](sql/) | 业务表、Quartz 表的初始化脚本和版本升级脚本 |
 
 ## 主要功能
 
-- **系统管理**涵盖用户、角色、部门、岗位、菜单和数据字典。后端按角色生成菜单，支持接口权限和部门数据权限。
-- **认证与监控**支持 JWT 会话、在线用户管理、单账号登录限制和接口限流，并提供操作日志、异常日志、Druid SQL 监控和服务器监控。
-- **开发与任务调度**提供前后端 CRUD 代码生成、通用表格和字典组件、Quartz 定时任务。
-- **工具**包括本地存储、S3 兼容对象存储、邮件和支付宝支付。
+- **系统管理**支持用户、角色、部门、岗位、菜单和数据字典，可按角色分配菜单、接口权限和部门数据权限。
+- **认证与监控**支持 JWT 会话、在线用户管理、单账号登录限制和接口限流，可查看操作日志、异常日志、SQL 和服务器运行情况。
+- **开发与调度**提供前后端 CRUD 代码生成、通用表格和字典组件，支持 Quartz 定时任务与执行日志。
+- **工具集成**包括本地存储、S3 兼容对象存储、邮件和支付宝支付。
 
 ## 移动端
 
-配套移动端控制台 [eladmin-app](https://github.com/elunez/eladmin-app) 维护在独立仓库，基于 **uni-app（Vue 3 + TypeScript + Vite + Pinia）** 构建，一套代码覆盖 **H5、iOS & Android App 与微信小程序**。内置工作台与自定义应用中心、服务与 Redis 监控、在线用户强退、日志审计、定时任务管控、用户管理及 WebSocket 实时消息推送；在环境变量中设置 `VITE_APP_BACKEND_MODE=jpa` 即可自动适配本版后端（0-based 分页）。
+配套的 [eladmin-app](https://github.com/elunez/eladmin-app) 基于 uni-app、Vue 3、TypeScript、Vite 和 Pinia，支持 H5、iOS、Android 和微信小程序。可在移动端管理用户和在线会话、查看服务与 Redis 监控、审计日志、控制定时任务并接收实时通知。
 
-- [GitHub](https://github.com/elunez/eladmin-app) · [Gitee](https://gitee.com/elunez/eladmin-app) · [移动端文档](https://eladmin.vip/pages/050101/) · [移动端演示](https://eladmin.vip/app-demo)
+对接 JPA 版时，在移动端设置 `VITE_APP_BACKEND_MODE=jpa`，分页请求从 `page=0` 开始。 详见[移动端文档](https://eladmin.vip/pages/050101/)。
 
 ## 生产环境 JWT 密钥
 
-启用 `prod` 前，设置环境变量 `JWT_BASE64_SECRET`。密钥使用 Base64 编码，解码后至少 64 字节。
+启用 `prod` 前，请生成并妥善保存 `JWT_BASE64_SECRET`。以下命令生成一次密钥，并在当前终端中设置环境变量。
 
 ```bash
 export JWT_BASE64_SECRET="$(openssl rand -base64 64 | tr -d '\n')"
 ```
 
-密钥缺失、仅含空白、Base64 格式不合法或解码后不足 64 字节时，应用会拒绝启动。请安全保存密钥，在重启、容器和同一部署的多实例间复用。更换密钥后，用户需重新登录。`dev` 环境的默认密钥仅供本地开发。
+密钥为空、Base64 格式无效或解码后不足 64 字节时，应用会拒绝启动。同一部署的所有实例和容器应使用相同的密钥，重启时也要复用。更换密钥后用户需重新登录。`dev` 的默认密钥仅供本地开发。
 
 ## 生产环境 Druid 监控台
 
-生产环境默认关闭 Druid 监控台。如需开启，设置 `DRUID_STAT_VIEW_ENABLED=true`，同时通过 `DRUID_STAT_VIEW_USERNAME` 和 `DRUID_STAT_VIEW_PASSWORD` 配置登录凭据。启用时缺少任一凭据，应用会拒绝启动。
+生产环境默认关闭 Druid 监控台。如需开启，请设置 `DRUID_STAT_VIEW_ENABLED=true`，并配置 `DRUID_STAT_VIEW_USERNAME` 和 `DRUID_STAT_VIEW_PASSWORD`。启用后缺少任一凭据，应用会拒绝启动。
+
+## 项目源码
+
+| 版本 | 仓库 |
+| --- | --- |
+| JPA | [GitHub](https://github.com/elunez/eladmin) · [Gitee](https://gitee.com/elunez/eladmin) |
+| MyBatis-Plus | [GitHub](https://github.com/elunez/eladmin-mp) · [Gitee](https://gitee.com/elunez/eladmin-mp) |
+| 移动端 | [GitHub](https://github.com/elunez/eladmin-app) · [Gitee](https://gitee.com/elunez/eladmin-app) |
+
+旧版 Vue 2 源码保留在 [jdk8-vue2](https://github.com/elunez/eladmin/tree/jdk8-vue2)，仅用于历史查阅和必要的安全修复。
 
 ## 项目支持
 
@@ -71,7 +92,7 @@ export JWT_BASE64_SECRET="$(openssl rand -base64 64 | tr -d '\n')"
   <img src="https://eladmin.vip/images/banner/bwg.jpeg" width="435" alt="帮瓦工 VPS">
 </a>
 
-帮瓦工优惠码为 `BWHCGLUKKB`，折扣为 6.81%。 [VPS 介绍](https://bwhstock.in/)
+帮瓦工优惠码为 `BWHCGLUKKB`，折扣为 6.81%。[VPS 介绍](https://bwhstock.in/)
 
 [项目捐赠](https://eladmin.vip/pages/030101/)
 

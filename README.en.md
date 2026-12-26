@@ -1,79 +1,98 @@
 # ELADMIN Admin System · JPA Edition
 
-English | [简体中文](README.md)
+English | [简体中文](README.md) · [Backend guide](eladmin/README.en.md) · [Frontend guide](eladmin-web/README.en.md)
 
 [![Apache 2.0](https://img.shields.io/badge/license-Apache%20License%202.0-blue.svg)](https://github.com/elunez/eladmin/blob/master/LICENSE)
 [![Gitee stars](https://gitee.com/elunez/eladmin/badge/star.svg?theme=white)](https://gitee.com/elunez/eladmin)
 [![GitHub stars](https://img.shields.io/github/stars/elunez/eladmin.svg?style=social&label=Stars)](https://github.com/elunez/eladmin)
 [![GitHub forks](https://img.shields.io/github/forks/elunez/eladmin.svg?style=social&label=Fork)](https://github.com/elunez/eladmin)
 
-ELADMIN is an admin system with a separated front end and back end. It uses Spring Boot 4.1.4, Spring Data JPA, Spring Security, JWT, Redis and Vue 3 (Vite + Element Plus + Pinia). The front-end source, back-end source and database initialization scripts all live in this repository.
+ELADMIN is an admin system built with Spring Boot and Vue 3. This edition uses Spring Data JPA for data access and includes user and permission management, monitoring, scheduled jobs, and code generation for both the backend and frontend.
 
-- This edition: [GitHub](https://github.com/elunez/eladmin) · [Gitee](https://gitee.com/elunez/eladmin)
-- MyBatis-Plus edition: [GitHub](https://github.com/elunez/eladmin-mp) · [Gitee](https://gitee.com/elunez/eladmin-mp)
-- Mobile edition: [GitHub](https://github.com/elunez/eladmin-app) · [Gitee](https://gitee.com/elunez/eladmin-app)
-- [Documentation](https://eladmin.vip/en/) · [Desktop demo](https://eladmin.vip/demo/) · [Mobile demo](https://eladmin.vip/app-demo)
+[Documentation](https://eladmin.vip/en/) · [Desktop demo (MyBatis-Plus)](https://eladmin.vip/demo/) · [Mobile demo](https://eladmin.vip/app-demo)
 
-The demo account is `admin` with the password `123456`.
+Sign in to the demo as `admin` with the password `123456`. The user interface, seed data, and source comments are in Chinese.
 
-> **Branches**: the default branch `master` is **JDK 8 + Vue 3 (Vite + Element Plus + Pinia)**. The older **JDK 8 + Vue 2** code is frozen on the [`jdk8-vue2` branch](https://github.com/elunez/eladmin/tree/jdk8-vue2). It gets no new features, and is kept only for reference and necessary security fixes.
+## Quick start
 
-> **Note**: the user interface, SQL seed data and code comments are in Chinese.
+You need JDK 17+, Maven, MySQL, Redis, Node.js 20+, and npm 10+.
 
-## Quick Start
+### 1. Initialize the database
 
-1. Prepare JDK 17+ (JDK 17 / 21 LTS recommended), Maven, MySQL and Redis. Import [eladmin.sql](sql/eladmin.sql) to initialize the database. Import [quartz.sql](sql/quartz.sql) as well if you enable Quartz clustering.
-2. Open [eladmin/pom.xml](eladmin/pom.xml) in your IDE. The `dev` profile is active by default. Configure MySQL and Redis in [application-dev.yml](eladmin/eladmin-server/src/main/resources/config/application-dev.yml) and [application.yml](eladmin/eladmin-server/src/main/resources/config/application.yml), then run [EladminApplication](eladmin/eladmin-server/src/main/java/vip/eladmin/EladminApplication.java) in `eladmin-server`. The back end listens on port `8000` by default.
-3. From the repository root, go into `eladmin-web`, install the dependencies and start the front end. It is served at `http://localhost:8013` by default. For the required Node.js version and the production build command, see the [front-end README](eladmin-web/README.en.md).
+Create and select a new MySQL database named `eladmin`, then import [eladmin.sql](sql/eladmin.sql). For Quartz clustering, also import [quartz.sql](sql/quartz.sql).
 
-   ```bash
-   cd eladmin-web
-   npm install
-   npm run dev
-   ```
+> **Do not rerun the initialization scripts on an existing database.** Both scripts drop and recreate tables. Before upgrading, back up your data and apply the relevant [upgrade scripts](sql/upgrade/).
 
-## Project Layout
+### 2. Start the backend
 
-| Path | Purpose |
+Import [eladmin/pom.xml](eladmin/pom.xml) into your IDE. The default profile is `dev`. Configure MySQL in [application-dev.yml](eladmin/eladmin-server/src/main/resources/config/application-dev.yml) and check the Redis connection in [application.yml](eladmin/eladmin-server/src/main/resources/config/application.yml). Redis defaults to database `0`.
+
+Run [EladminApplication](eladmin/eladmin-server/src/main/java/vip/eladmin/EladminApplication.java). The backend listens on port `8000` by default. Open [Knife4j 5.0.0](http://localhost:8000/doc.html) to browse the API.
+
+### 3. Start the frontend
+
+Run these commands from the repository root.
+
+```bash
+cd eladmin-web
+npm install
+npm run dev
+```
+
+Open the [admin console](http://localhost:8013/). See the [frontend guide](eladmin-web/README.en.md) for API settings and production builds.
+
+## Project layout
+
+| Directory | Technologies and contents |
 | --- | --- |
-| [eladmin/](eladmin/README.en.md) | Maven back-end project: common, system, code generator, scheduled tasks, tools and the application assembly module |
-| [eladmin-web/](eladmin-web/README.en.md) | Vue 3 front end (Vite + Element Plus + Pinia) |
-| [sql/](sql/) | MySQL initialization script and Quartz clustering script |
+| [eladmin/](eladmin/README.en.md) | Spring Boot 4.1.4, Spring Data JPA, Spring Security, JWT, and Redis |
+| [eladmin-web/](eladmin-web/README.en.md) | Vue 3, Vite, Element Plus, and Pinia |
+| [sql/](sql/) | Initialization scripts for application and Quartz tables, plus database upgrades |
 
 ## Features
 
-- **System management** covers users, roles, departments, positions, menus and data dictionaries. The back end builds menus per role, and supports API permissions and department-level data permissions.
-- **Authentication and monitoring** include JWT sessions, online-user management, a single-login-per-account limit and API rate limiting. Operation logs, exception logs, Druid SQL monitoring and server monitoring are provided.
-- **Development and scheduling** include front-end and back-end CRUD code generation, generic table and dictionary components, and Quartz scheduled tasks.
-- **Tools** include local storage, S3-compatible object storage, email and Alipay payment.
+- **Administration** covers users, roles, departments, positions, menus, and dictionaries. Assign menus, API permissions, and department-level data access by role.
+- **Authentication and monitoring** include JWT sessions, online user management, single-session limits, API rate limiting, operation and exception logs, SQL monitoring, and server metrics.
+- **Development and scheduling** include CRUD code generation for both the backend and frontend, reusable table and dictionary components, Quartz jobs, and execution logs.
+- **Integrations** include local storage, S3-compatible object storage, email, and Alipay.
 
-## Mobile Console
+## Mobile console
 
-The companion mobile console [eladmin-app](https://github.com/elunez/eladmin-app) lives in its own repository and is built with **uni-app (Vue 3 + TypeScript + Vite + Pinia)**, targeting **H5, iOS & Android App, and WeChat Mini Program** from a single codebase. It covers a customizable workbench, server and Redis monitoring, online-session kick-out, log auditing, scheduled job control, user management, and real-time WebSocket notifications; set `VITE_APP_BACKEND_MODE=jpa` in the environment file to connect with this edition (0-based pagination).
+The companion [eladmin-app](https://github.com/elunez/eladmin-app) uses uni-app, Vue 3, TypeScript, Vite, and Pinia. It runs on the web, iOS, Android, and WeChat Mini Programs. Use it to manage users and sessions, monitor servers and Redis, review logs, control scheduled jobs, and receive live notifications.
 
-- [GitHub](https://github.com/elunez/eladmin-app) · [Gitee](https://gitee.com/elunez/eladmin-app) · [Mobile Docs](https://eladmin.vip/en/pages/050101/) · [Mobile Demo](https://eladmin.vip/app-demo)
+For this edition, set `VITE_APP_BACKEND_MODE=jpa` in the mobile app. The first page uses `page=0`. See the [mobile guide](https://eladmin.vip/en/pages/050101/).
 
-## JWT Secret in Production
+## JWT secret in production
 
-Before enabling the `prod` profile, set the `JWT_BASE64_SECRET` environment variable. The secret is Base64-encoded and must decode to at least 64 bytes.
+Before enabling `prod`, generate and securely store `JWT_BASE64_SECRET`. Run this command once to generate the secret and export it in the current shell.
 
 ```bash
 export JWT_BASE64_SECRET="$(openssl rand -base64 64 | tr -d '\n')"
 ```
 
-The application refuses to start if the secret is missing, blank, not valid Base64, or shorter than 64 bytes after decoding. Store the secret safely and reuse it across restarts, containers and multiple instances of the same deployment. Users have to log in again after the secret is changed. The default secret in the `dev` profile is for local development only.
+The application refuses to start if the value is missing, blank, invalid Base64, or shorter than 64 bytes after decoding. Reuse the secret across restarts, containers, and instances in the same deployment. Rotating it requires users to sign in again. Use the default `dev` secret only for local development.
 
-## Druid Console in Production
+## Druid console in production
 
-The Druid console is disabled in production by default. To enable it, set `DRUID_STAT_VIEW_ENABLED=true` and provide the login credentials through `DRUID_STAT_VIEW_USERNAME` and `DRUID_STAT_VIEW_PASSWORD`. If it is enabled and either credential is missing, the application refuses to start.
+The Druid console is disabled by default in production. To enable it, set `DRUID_STAT_VIEW_ENABLED=true` and supply both `DRUID_STAT_VIEW_USERNAME` and `DRUID_STAT_VIEW_PASSWORD`. With the console enabled, the application refuses to start if either credential is missing.
 
-## Support the Project
+## Source code
+
+| Edition | Repositories |
+| --- | --- |
+| JPA | [GitHub](https://github.com/elunez/eladmin) · [Gitee](https://gitee.com/elunez/eladmin) |
+| MyBatis-Plus | [GitHub](https://github.com/elunez/eladmin-mp) · [Gitee](https://gitee.com/elunez/eladmin-mp) |
+| Mobile console | [GitHub](https://github.com/elunez/eladmin-app) · [Gitee](https://gitee.com/elunez/eladmin-app) |
+
+The legacy Vue 2 code is available in [jdk8-vue2](https://github.com/elunez/eladmin/tree/jdk8-vue2) for reference and essential security fixes only.
+
+## Support the project
 
 [Donate](https://eladmin.vip/pages/030101/) (Chinese page)
 
 ## Credits
 
-- Front-end template: [PanJiaChen](https://github.com/PanJiaChen/vue-element-admin)
-- Generic CRUD components: [Moxun](https://github.com/moxun1639)
-- Anonymous endpoints and Redis rate limiting: [j.yao.SUSE](https://github.com/everhopingandwaiting)
-- Annotation-based generic queries: [d15801543974](https://github.com/d15801543974)
+- Front-end template · [PanJiaChen](https://github.com/PanJiaChen/vue-element-admin)
+- Generic CRUD components · [Moxun](https://github.com/moxun1639)
+- Anonymous endpoints and Redis rate limiting · [j.yao.SUSE](https://github.com/everhopingandwaiting)
+- Annotation-based generic queries · [d15801543974](https://github.com/d15801543974)
