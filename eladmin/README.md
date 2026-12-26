@@ -1,41 +1,63 @@
 # ELADMIN JPA 后端
 
-[English](README.en.md) | 简体中文
+[English](README.en.md) | 简体中文 · [项目首页](../README.md) · [前端开发](../eladmin-web/README.md)
 
-本目录是基于 Spring Boot 2.7.18 和 Spring Data JPA 的 Maven 多模块项目。项目概览和前端运行方式见[仓库 README](../README.md)与[前端 README](../eladmin-web/README.md)。
+后端采用 Spring Boot 2.7.18 和 Spring Data JPA，按业务拆分为多个 Maven 模块，由 `eladmin-server` 统一启动和部署。
 
 ## 本地开发
 
-1. 准备 JDK 8、Maven、MySQL 和 Redis，在 IDE 中打开本目录的 [pom.xml](pom.xml)。
-2. 初始化 MySQL 数据库，使用 [eladmin.sql](../sql/eladmin.sql)。启用 Quartz 集群时，再导入 [quartz.sql](../sql/quartz.sql)。
-3. 默认启用 `dev` 环境。按本地环境配置 MySQL 和 Redis，分别见 [application-dev.yml](eladmin-server/src/main/resources/config/application-dev.yml) 和 [application.yml](eladmin-server/src/main/resources/config/application.yml)。
-4. 运行 `eladmin-server` 模块的 [EladminApplication](eladmin-server/src/main/java/vip/eladmin/EladminApplication.java)。
+1. 准备 JDK 8 和 Maven，按[快速开始](../README.md#快速开始)配置 MySQL 和 Redis。首次安装时选中新建的 `eladmin` 库，导入 [eladmin.sql](../sql/eladmin.sql)。已有数据库请先备份，再按需执行[增量脚本](../sql/upgrade/)。
+2. 在 IDE 中打开 [pom.xml](pom.xml)。默认使用 `dev` 环境，在 [application-dev.yml](eladmin-server/src/main/resources/config/application-dev.yml) 中配置 MySQL，在 [application.yml](eladmin-server/src/main/resources/config/application.yml) 中核对 Redis 连接，默认使用 `0` 号库。
+3. 运行 [EladminApplication](eladmin-server/src/main/java/vip/eladmin/EladminApplication.java)，默认端口为 `8000`。启动后可查看[接口文档](http://localhost:8000/doc.html)，或按[前端说明](../eladmin-web/README.md)启动管理后台。
 
-启用 `prod` 环境前，按[生产环境 JWT 密钥说明](../README.md#生产环境-jwt-密钥)设置 `JWT_BASE64_SECRET`。
+生产部署前，请检查 [application-prod.yml](eladmin-server/src/main/resources/config/application-prod.yml)，配置 [JWT 密钥](../README.md#生产环境-jwt-密钥) 并核对 [Druid 监控台](../README.md#生产环境-druid-监控台) 设置。生产环境默认连接 `eladmin` 库，使用其他库时通过 `DB_NAME` 指定。
+
+## 模块
+
+| 模块 | 用途 |
+| --- | --- |
+| [eladmin-server](eladmin-server/) | 应用启动和模块装配，包含 `EladminApplication`、`AuthController` 和 `MonitorController` |
+| [eladmin-common](eladmin-common/) | 通用注解、[跨模块接口](eladmin-common/src/main/java/vip/eladmin/common/api/)、日志与限流切面、异常处理、公共配置和工具类 |
+| [eladmin-system](eladmin-system/) | 认证鉴权、用户、角色、菜单、部门、岗位、字典和操作日志 |
+| [eladmin-gen](eladmin-modules/eladmin-gen/) | 前后端 CRUD 代码生成、预览与 ZIP 下载 |
+| [eladmin-quartz](eladmin-modules/eladmin-quartz/) | 定时任务注册、调度与执行日志 |
+| [eladmin-tools](eladmin-modules/eladmin-tools/) | 邮件、本地存储、S3 兼容对象存储和支付宝 |
+
+## 分页与数据访问
+
+用户列表第一页的请求为 `GET /api/users?page=0&size=10`。[PageResult](eladmin-common/src/main/java/vip/eladmin/common/model/PageResult.java) 中的 `content` 为当前页数据，`totalElements` 为符合条件的记录总数。
+
+[UserController](eladmin-system/src/main/java/vip/eladmin/system/controller/UserController.java) 接收 `Pageable`。[UserServiceImpl](eladmin-system/src/main/java/vip/eladmin/system/service/impl/UserServiceImpl.java) 使用 [QueryHelp](eladmin-common/src/main/java/vip/eladmin/common/utils/QueryHelp.java) 构造查询条件，再调用 [UserRepository](eladmin-system/src/main/java/vip/eladmin/system/repository/UserRepository.java) 执行分页查询。
 
 ## 代码生成目录
 
-前端路径填写相对于 `eladmin-web/src/views` 的目录，例如 `system/report`。旧配置中的绝对路径只用于提取 `src/views` 下的相对目录。页面生成到该目录的 `index.vue`，API 文件生成到 `eladmin-web/src/api`。ZIP 下载沿用相同的前后端目录结构。
+未保存配置的表也可以预览代码或下载 ZIP。生成器优先使用表注释作为接口名称，注释为空时使用表名。直接生成到项目目录前，请先保存配置。
 
-未配置的表可以直接预览和下载 ZIP。生成器默认使用表注释作为接口名称，注释为空时使用表名。后端模块为 `eladmin-system`，Java 包为 `vip.eladmin.generated`，前端视图目录为 `generated/<表名>`。作者默认为 `ELADMIN`，可通过 `generator.default-author` 配置。生成到项目目录前需先保存生成配置。
+| 配置项 | 默认值 |
+| --- | --- |
+| 后端模块 | `eladmin-system` |
+| Java 包名 | `vip.eladmin.generated` |
+| 前端视图目录 | `generated/<table_name>` |
+| 作者 | `ELADMIN`，可通过 `generator.default-author` 修改 |
 
-在表列表中勾选需要导出的表，点击「批量下载」，即可下载包含所有选中表前后端代码的 ZIP。支持跨页选择，每次最多下载 100 张表。遇到生成校验失败或输出路径冲突时，页面会提示原因，修正后可以重新下载。
-
-在线生成默认使用当前工作目录附近的 `eladmin` 后端项目和同级的 `eladmin-web`。项目位于其他位置时，可在服务端配置 `generator.backend-root` 和 `generator.frontend-root`。
+- 前端路径相对于 `eladmin-web/src/views`。例如，填写 `system/report` 会生成 `system/report/index.vue`，接口文件写入 `eladmin-web/src/api`。旧配置中的绝对路径仅保留 `src/views` 后的部分。
+- 生成器默认在工作目录附近查找 `eladmin` 和同级的 `eladmin-web`。项目位于其他位置时，可设置 `generator.backend-root` 和 `generator.frontend-root`。
+- 表列表支持跨页勾选，点击「批量下载」一次最多可导出 100 张表。ZIP 保留前后端项目目录结构。如遇校验失败或输出路径冲突，请按页面提示修正后重试。
 
 ## 工具管理权限
 
-代码生成、邮件工具和支付宝工具分别要求 `generator:manage`、`email:manage` 和 `alipay:manage`。初始 SQL 已把这些标识配置在对应菜单上。
+| 操作 | 所需权限 |
+| --- | --- |
+| 代码生成 | `generator:manage` |
+| 邮件管理 | `email:manage` |
+| 支付宝管理 | `alipay:manage` |
+| 执行数据库脚本 | `database:execute`，通过页面执行还需要 `database:list` |
 
-升级已有实例时，如需保留非管理员角色的工具访问权限，请在菜单管理中为对应菜单填写权限标识，并保持该菜单对相关角色的授权。受影响的用户重新登录后即可获取权限。支付宝同步返回和异步通知继续使用回调验签。
-
-数据库脚本执行要求 `database:execute`，初始 SQL 已在「数据库管理」下添加该按钮权限。升级已有实例时，可在该菜单下新增权限标识为 `database:execute` 的按钮，并单独授权给需要执行脚本的角色。通过页面执行脚本的角色还需要数据库列表权限 `database:list`，授权后重新登录生效。
+初始化脚本已配置上述权限。升级时，请在菜单管理中核对权限标识和角色授权。如缺少 `database:execute`，在「数据库管理」下添加该按钮权限，仅授予需要执行脚本的角色。用户重新登录后获取新权限。支付宝同步返回和异步通知均会校验回调签名。
 
 ## 定时任务注册
 
-定时任务只执行显式注册的方法。内置的 `testTask.run`、`testTask.run1` 和 `testTask.run2` 已在 `QuartzTasksConfig` 注册，已有任务记录可继续使用。
-
-自定义任务请在 Spring 配置中声明一个 `QuartzTaskRegistration` Bean，将原有的 Bean 名称、方法名称绑定到相应的 Spring Bean 方法。例如，可以在自定义配置类中注册一个无参任务。
+调度器只执行已注册的方法。[QuartzTasksConfig](eladmin-modules/eladmin-quartz/src/main/java/vip/eladmin/quartz/config/QuartzTasksConfig.java) 已注册 `testTask.run`、`testTask.run1` 和 `testTask.run2`。自定义无参任务可在 Spring 配置类中声明 [QuartzTaskRegistration](eladmin-modules/eladmin-quartz/src/main/java/vip/eladmin/quartz/task/QuartzTaskRegistration.java) Bean。
 
 ```java
 @Bean
@@ -44,29 +66,20 @@ public QuartzTaskRegistration reportTaskRun(ReportTask task) {
 }
 ```
 
-接收一个字符串参数的方法使用 `withStringArgument` 注册。参数留空时匹配无参任务，填写非空参数时匹配字符串任务。升级时请先注册确认仍需运行的自定义任务，保持原有名称和参数形式即可继续使用。应用启动时会跳过未注册或参数不匹配的任务。
+接收一个字符串参数的方法使用 `withStringArgument` 注册。参数留空时匹配无参方法，非空时匹配字符串方法。升级前请按原 Bean 名称、方法名称和参数类型注册已有任务。应用启动时会跳过未注册或参数不匹配的任务。
+
+启用集群调度时，新库先导入 [quartz.sql](../sql/quartz.sql)，再核对 [application-quartz.yml](eladmin-server/src/main/resources/config/application-quartz.yml)。本地环境启用 `dev,quartz`，生产环境启用 `prod,quartz`。
 
 ## 在线会话升级
 
-升级全部后端实例后，旧版 Redis 在线会话会失效，用户需要重新登录。旧会话键按原有效期过期，升级无需清空 Redis。在线用户接口仅返回会话标识和展示信息，强退接口接收列表中的会话标识。
+新版会话使用 `online_session:v2:` 键前缀。若旧版本使用其他前缀，全部实例升级后，原有用户需重新登录。旧键会自然过期，无须清空 Redis。在线用户列表仅返回会话标识和展示信息，强退时使用列表中的会话标识。
 
 ## 登录密码升级
 
-登录和改密按 UTF-8 字节计算密码长度，最多允许 72 字节。升级前，请确认至少一位拥有 `user:edit` 权限的管理员能用符合长度要求的密码登录。仍在使用超长密码的账号应在升级前改密。升级后可由该管理员在用户管理中重置密码。
+登录和改密时，密码最长为 72 个 UTF-8 字节。升级前，请确保至少一名具有 `user:edit` 权限的管理员能使用符合长度要求的密码登录。密码超长的用户应提前改密，升级后也可由该管理员在用户管理中重置密码。
 
 ## SMTP 凭据配置
 
-启用邮件功能前，为所有后端实例设置相同的 `SMTP_CREDENTIAL_KEY`。使用 `openssl rand -base64 16` 生成密钥，再通过环境变量注入。公共的 `application.yml` 会将该变量绑定到 `smtp.credential-key`。密钥需要持续保存，应用重启时使用同一个值。未配置密钥时，保存 SMTP 凭据和发送邮件会报错。
+首次启用邮件功能时，用 `openssl rand -base64 16` 生成密钥。所有实例都要使用相同的 `SMTP_CREDENTIAL_KEY`，重启时继续复用。`application.yml` 将其绑定到 `smtp.credential-key`。未配置时，保存 SMTP 凭据和发送邮件都会失败。
 
-升级后，请在「工具管理 → 邮件管理」重新填写并保存 SMTP 密码或授权码。旧 DES 凭据不会迁移。保存后，数据库使用新密钥加密凭据，查询配置时只返回非敏感字段。凭据保存成功后，修改其他配置时可以留空密码栏。更换密钥后需要再次填写并保存 SMTP 密码。
-
-## 模块
-
-| 模块 | 用途 |
-| --- | --- |
-| `eladmin-server` | 应用启动与装配入口（`EladminApplication`、`AuthController`、`MonitorController`） |
-| `eladmin-common` | 公共底座（通用注解含 `@Log`、SPI 接口、切面、基础类型、全局异常、配置与工具类） |
-| `eladmin-system` | 系统核心（认证、用户、角色、菜单、部门、岗位、字典与操作日志） |
-| `eladmin-modules/eladmin-gen` | 前后端 CRUD 代码生成 |
-| `eladmin-modules/eladmin-quartz` | 定时任务调度与执行日志 |
-| `eladmin-modules/eladmin-tools` | 邮件、本地/S3 存储和支付宝 |
+旧版 DES 凭据不会自动迁移。从旧版升级或更换密钥后，请在「工具管理 → 邮件管理」重新填写并保存 SMTP 密码或授权码。服务端加密保存凭据，查询时仅返回非敏感字段。之后修改其他配置时，密码栏可留空。
