@@ -150,9 +150,6 @@ public class AuthController {
                 throw new BadRequestException("账号未激活！");
             }
             username = jwtUser.getUsername();
-            loginSecurityService.clearLoginFailure(username, sourceIp);
-            Authentication authentication = new UsernamePasswordAuthenticationToken(jwtUser, null, jwtUser.getAuthorities());
-            SecurityContextHolder.getContext().setAuthentication(authentication);
             // 生成令牌
             String token = tokenProvider.createToken(jwtUser);
             // 返回 token 与 用户信息
@@ -165,6 +162,9 @@ public class AuthController {
             }
             // 保存在线信息
             onlineUserService.save(jwtUser, token, request);
+            loginSecurityService.clearLoginFailure(username, sourceIp);
+            Authentication authentication = new UsernamePasswordAuthenticationToken(jwtUser, null, jwtUser.getAuthorities());
+            SecurityContextHolder.getContext().setAuthentication(authentication);
             publishLoginLog(jwtUser.getUsername(), true, "登录成功", requestIp, browser, os);
             // 返回登录信息
             return ResponseEntity.ok(authInfo);

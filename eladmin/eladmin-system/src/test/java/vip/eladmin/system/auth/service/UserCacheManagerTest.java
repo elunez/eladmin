@@ -92,6 +92,7 @@ class UserCacheManagerTest {
         UserDto user = new UserDto();
         user.setId(5L);
         user.setUsername("bob");
+        user.setPassword("encoded-password");
         JwtUserDto cached = new JwtUserDto(user, Collections.emptyList());
         cached.setAuthorizationRevision(2L);
 
@@ -113,10 +114,11 @@ class UserCacheManagerTest {
 
         UserDto user = new UserDto();
         user.setId(1L);
-        user.setUsername("Admin");
+        user.setUsername(" Admin ");
+        user.setPassword("encoded-password");
         JwtUserDto dto = new JwtUserDto(user, Collections.emptyList());
 
-        manager.addUserCache("\u00e1dm\u00edn", dto);
+        manager.addUserCache(dto);
 
         verify(redisUtils).set(eq(LoginProperties.cacheKey + "admin"), eq(dto), anyLong());
         verify(redisUtils, never()).set(eq(LoginProperties.cacheKey + "\u00e1dm\u00edn"), eq(dto), anyLong());
@@ -133,6 +135,7 @@ class UserCacheManagerTest {
         UserDto user = new UserDto();
         user.setId(1L);
         user.setUsername("admin");
+        user.setPassword("encoded-password");
         JwtUserDto staleAliasEntry = new JwtUserDto(user, Collections.emptyList());
         staleAliasEntry.setAuthorizationRevision(0L);
 

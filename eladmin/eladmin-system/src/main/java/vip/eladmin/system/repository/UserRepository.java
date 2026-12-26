@@ -60,15 +60,11 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
      */
     User findByPhone(String phone);
 
-    /**
-     * 修改密码
-     * @param username 用户名
-     * @param pass 密码
-     * @param lastPasswordResetTime /
-     */
+    /** 按 ID 和已校验的旧哈希原子更新，避免并发修改覆盖新密码。 */
     @Modifying
-    @Query(value = "update sys_user set password = ?2 , pwd_reset_time = ?3 where username = ?1",nativeQuery = true)
-    void updatePass(String username, String pass, Date lastPasswordResetTime);
+    @Query(value = "update sys_user set password = ?2, pwd_reset_time = ?3 " +
+            "where user_id = ?1 and password = cast(?4 as binary)", nativeQuery = true)
+    int updatePass(Long id, String password, Date resetTime, String oldHash);
 
     /**
      * 修改邮箱

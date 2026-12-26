@@ -193,13 +193,14 @@ public class UserController {
         String oldPass = RsaUtils.decryptByPrivateKey(RsaProperties.privateKey, passVo.getOldPass());
         String newPass = RsaUtils.decryptByPrivateKey(RsaProperties.privateKey, passVo.getNewPass());
         UserDto user = userService.findByName(SecurityUtils.getCurrentUsername());
-        if (!passwordEncoder.matches(oldPass, user.getPassword())) {
+        if (user == null || !SecurityUtils.getCurrentUserId().equals(user.getId())
+                || !Boolean.TRUE.equals(user.getEnabled()) || !passwordEncoder.matches(oldPass, user.getPassword())) {
             throw new BadRequestException("修改失败，旧密码错误");
         }
         if (passwordEncoder.matches(newPass, user.getPassword())) {
             throw new BadRequestException("新密码不能与旧密码相同");
         }
-        userService.updatePass(user.getUsername(), passwordEncoder.encode(newPass));
+        userService.updatePass(user, passwordEncoder.encode(newPass));
         return new ResponseEntity<>(HttpStatus.OK);
     }
 

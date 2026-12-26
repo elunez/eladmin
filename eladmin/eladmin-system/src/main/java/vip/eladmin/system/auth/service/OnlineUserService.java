@@ -52,6 +52,7 @@ public class OnlineUserService {
     private final SecurityProperties properties;
     private final TokenProvider tokenProvider;
     private final RedisUtils redisUtils;
+    private final UserCacheManager userCacheManager;
 
     /**
      * 保存在线用户信息
@@ -68,8 +69,14 @@ public class OnlineUserService {
         OnlineUserDto user = new OnlineUserDto(sessionId, jwtUserDto.getUsername(), jwtUserDto.getUser().getNickName(),
                 dept, browser, ip, address, new Date());
         OnlineSession session = new OnlineSession(user, DigestUtil.sha256Hex(token));
-        if (!redisUtils.set(tokenProvider.sessionKey(sessionId), session, properties.getTokenValidityInSeconds(), TimeUnit.MILLISECONDS)) {
+        String key = tokenProvider.sessionKey(sessionId);
+        if (!redisUtils.set(key, session, properties.getTokenValidityInSeconds(), TimeUnit.MILLISECONDS)) {
             throw new BadRequestException(HttpStatus.SERVICE_UNAVAILABLE, "无法保存在线会话，请稍后重试");
+        }
+        // 仅在登录时复核。若改密下线早于这次会话写入，立即撤销刚保存的会话。
+        if (!userCacheManager.isCurrent(jwtUserDto)) {
+            redisUtils.del(key);
+            throw new BadRequestException("账号信息已变更，请重新登录");
         }
     }
 
@@ -172,7 +179,7 @@ public class OnlineUserService {
             return;
         }
         String prefix = tokenProvider.sessionKeyPrefix(username);
-        for (String key : redisUtils.scan(prefix + "*")) {
+        for (String key : redisUtils.scan(prefix + "*", true)) {
             if (key.startsWith(prefix)) {
                 redisUtils.del(key);
                 WebSocketServer.closeSession(key.substring(tokenProvider.sessionKeyPrefix().length()));

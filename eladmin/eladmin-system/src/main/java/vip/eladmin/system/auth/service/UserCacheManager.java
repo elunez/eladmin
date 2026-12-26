@@ -54,38 +54,37 @@ public class UserCacheManager {
         return userName.trim().toLowerCase(Locale.ROOT);
     }
 
-    /**
-     * 返回用户缓存
-     * @param userName 用户名
-     * @return JwtUserDto
-     */
-    public JwtUserDto getUserCache(String userName) {
-        String cacheUserName = normalizeUsernameKey(userName);
-        if (cacheUserName != null) {
-            // 获取数据，同时校验缓存内规范用户名与授权版本，直接拦截任何历史遗留的别名缓存条目
-            JwtUserDto cached = redisUtils.get(LoginProperties.cacheKey + cacheUserName, JwtUserDto.class);
-            if (cached != null && cached.getUser() != null
-                    && cacheUserName.equals(normalizeUsernameKey(cached.getUsername()))
-                    && cached.getAuthorizationRevision() == authorizationRevision(cached.getUser().getId())) {
-                return cached;
-            }
-        }
-        return null;
+    /** 大小写和首尾空白可忽略，拒绝仅因数据库排序规则而匹配的别名。 */
+    public static boolean matchesUsername(String requested, String canonical) {
+        String key = normalizeUsernameKey(requested);
+        return key != null && key.equals(normalizeUsernameKey(canonical));
     }
 
-    /**
-     * 同步写入用户缓存到 Redis（避免异步写与 cleanUserCache 发生乱序竞态）
-     * @param userName 用户名
-     */
-    public void addUserCache(String userName, JwtUserDto user) {
-        // 始终以数据库规范用户名建键，防止因排序规则别名（如 ádmín -> admin）产生无法随规范名清理的别名缓存
-        String canonicalUsername = (user != null && user.getUser() != null) ? user.getUsername() : null;
-        String cacheUserName = normalizeUsernameKey(
-                StringUtils.isNotBlank(canonicalUsername) ? canonicalUsername : userName);
-        if (cacheUserName != null) {
-            // 添加数据, 避免数据同时过期
+    /** 只接受规范用户名一致、密码哈希完整且授权版本仍有效的缓存。 */
+    public JwtUserDto getUserCache(String userName) {
+        String key = normalizeUsernameKey(userName);
+        if (key == null) {
+            return null;
+        }
+        JwtUserDto cached = redisUtils.get(LoginProperties.cacheKey + key, JwtUserDto.class);
+        if (cached == null || cached.getUser() == null || !key.equals(normalizeUsernameKey(cached.getUsername()))
+                || StringUtils.isBlank(cached.getPassword()) || !isCurrent(cached)) {
+            return null;
+        }
+        return cached;
+    }
+
+    boolean isCurrent(JwtUserDto user) {
+        Long id = user.getUser().getId();
+        return id != null && user.getAuthorizationRevision() == authorizationRevision(id);
+    }
+
+    /** 仅使用数据库返回的规范用户名建键。 */
+    public void addUserCache(JwtUserDto user) {
+        String key = normalizeUsernameKey(user.getUsername());
+        if (key != null && StringUtils.isNotBlank(user.getPassword())) {
             long time = idleTime + RandomUtil.randomInt(900, 1800);
-            redisUtils.set(LoginProperties.cacheKey + cacheUserName, user, time);
+            redisUtils.set(LoginProperties.cacheKey + key, user, time);
         }
     }
 

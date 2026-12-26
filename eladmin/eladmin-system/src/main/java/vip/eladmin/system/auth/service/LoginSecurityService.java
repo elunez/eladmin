@@ -167,17 +167,13 @@ public class LoginSecurityService {
             return false;
         }
         String trimmed = username.trim();
-        String normalized = normalizeUsername(trimmed);
+        String normalized = UserCacheManager.normalizeUsernameKey(trimmed);
         if (hasActiveSourceLock(accountHash(normalized))) {
             return true;
         }
-        BasicAccount account = resolveBasicAccount(trimmed);
-        if (account != null) {
-            String canonical = normalizeUsername(account.username);
-            if (!canonical.equals(normalized) && hasActiveSourceLock(accountHash(canonical))) {
-                return true;
-            }
-            return getLegacyLockTtl(account.id, account.username) >= 0;
+        Long accountId = resolveAccountId(trimmed);
+        if (accountId != null && redisUtils.getExpire(CacheKey.LOGIN_LOCK_BY_ID + accountId) >= 0) {
+            return true;
         }
         return redisUtils.getExpire(CacheKey.LOGIN_LOCK + normalized) >= 0;
     }
@@ -192,31 +188,17 @@ public class LoginSecurityService {
             throw new BadRequestException("用户名不能为空");
         }
         String trimmed = username.trim();
-        String normalized = normalizeUsername(trimmed);
-        BasicAccount account = resolveBasicAccount(trimmed);
+        String normalized = UserCacheManager.normalizeUsernameKey(trimmed);
+        Long accountId = resolveAccountId(trimmed);
 
         Set<String> keysToDelete = new LinkedHashSet<>();
         collectSourceKeys(keysToDelete, accountHash(normalized));
-        boolean hasLegacyUsernameLock = redisUtils.getExpire(CacheKey.LOGIN_LOCK + normalized) >= 0;
-
-        if (account == null) {
-            if (keysToDelete.isEmpty() && !hasLegacyUsernameLock) {
-                throw new BadRequestException("用户不存在");
-            }
-            keysToDelete.add(CacheKey.LOGIN_FAIL_COUNT + normalized);
-            keysToDelete.add(CacheKey.LOGIN_LOCK + normalized);
-            redisUtils.del(keysToDelete.toArray(new String[0]));
-            return;
+        if (accountId != null) {
+            keysToDelete.add(CacheKey.LOGIN_FAIL_COUNT_BY_ID + accountId);
+            keysToDelete.add(CacheKey.LOGIN_LOCK_BY_ID + accountId);
+        } else if (keysToDelete.isEmpty() && redisUtils.getExpire(CacheKey.LOGIN_LOCK + normalized) < 0) {
+            throw new BadRequestException("用户不存在");
         }
-
-        String canonical = normalizeUsername(account.username);
-        if (!canonical.equals(normalized)) {
-            collectSourceKeys(keysToDelete, accountHash(canonical));
-            keysToDelete.add(CacheKey.LOGIN_FAIL_COUNT + canonical);
-            keysToDelete.add(CacheKey.LOGIN_LOCK + canonical);
-        }
-        keysToDelete.add(CacheKey.LOGIN_FAIL_COUNT_BY_ID + account.id);
-        keysToDelete.add(CacheKey.LOGIN_LOCK_BY_ID + account.id);
         keysToDelete.add(CacheKey.LOGIN_FAIL_COUNT + normalized);
         keysToDelete.add(CacheKey.LOGIN_LOCK + normalized);
         redisUtils.del(keysToDelete.toArray(new String[0]));
@@ -238,7 +220,8 @@ public class LoginSecurityService {
         }
     }
 
-    private BasicAccount resolveBasicAccount(String trimmedUsername) {
+    /** 登录缓存未命中和锁定管理共用同一套账号匹配规则。 */
+    Long resolveAccountId(String trimmedUsername) {
         List<Object[]> rows = userRepository.findBasicByUsername(trimmedUsername);
         if (rows == null || rows.isEmpty()) {
             return null;
@@ -248,27 +231,18 @@ public class LoginSecurityService {
             return null;
         }
         String canonicalUsername = String.valueOf(row[1]);
-        // 拒绝仅凭数据库重音/全角不敏感排序规则匹配到的别名，防止锁定状态查询与解锁误映射到规范账号
-        if (!normalizeUsername(canonicalUsername).equals(normalizeUsername(trimmedUsername))) {
+        if (!UserCacheManager.matchesUsername(trimmedUsername, canonicalUsername)) {
             return null;
         }
-        return new BasicAccount(((Number) row[0]).longValue(), canonicalUsername);
-    }
-
-    private long getLegacyLockTtl(Long userId, String username) {
-        long ttl = redisUtils.getExpire(CacheKey.LOGIN_LOCK_BY_ID + userId);
-        if (ttl >= 0 || StringUtils.isBlank(username)) {
-            return ttl;
-        }
-        return redisUtils.getExpire(CacheKey.LOGIN_LOCK + normalizeUsername(username));
+        return ((Number) row[0]).longValue();
     }
 
     static String sourceFailKey(String username, String sourceIp) {
-        return CacheKey.LOGIN_SOURCE_FAIL_COUNT + accountHash(normalizeUsername(username)) + ":" + normalizeSourceIp(sourceIp);
+        return CacheKey.LOGIN_SOURCE_FAIL_COUNT + accountHash(UserCacheManager.normalizeUsernameKey(username)) + ":" + normalizeSourceIp(sourceIp);
     }
 
     static String sourceLockKey(String username, String sourceIp) {
-        return CacheKey.LOGIN_SOURCE_LOCK + accountHash(normalizeUsername(username)) + ":" + normalizeSourceIp(sourceIp);
+        return CacheKey.LOGIN_SOURCE_LOCK + accountHash(UserCacheManager.normalizeUsernameKey(username)) + ":" + normalizeSourceIp(sourceIp);
     }
 
     static String codeRateLimitKey(String sourceIp) {
@@ -304,10 +278,6 @@ public class LoginSecurityService {
         return DigestUtil.sha256Hex(normalizedUsername);
     }
 
-    private static String normalizeUsername(String username) {
-        return username.trim().toLowerCase(Locale.ROOT);
-    }
-
     static String normalizeSourceIp(String sourceIp) {
         if (StringUtils.isBlank(sourceIp)) {
             return UNKNOWN_SOURCE;
@@ -323,16 +293,6 @@ public class LoginSecurityService {
             }
         }
         return safe.length() == 0 ? UNKNOWN_SOURCE : safe.toString();
-    }
-
-    private static final class BasicAccount {
-        private final Long id;
-        private final String username;
-
-        private BasicAccount(Long id, String username) {
-            this.id = id;
-            this.username = username;
-        }
     }
 
     private int getMaxFailCount() {
