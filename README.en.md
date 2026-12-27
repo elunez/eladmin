@@ -13,6 +13,16 @@ ELADMIN is an admin system built with Spring Boot and Vue 3. This edition uses S
 
 Sign in to the demo as `admin` with the password `123456`. The user interface, seed data, and source comments are in Chinese.
 
+## Choose a version
+
+The quick start below covers `master`. For JDK 8, use `jdk8-vue3`. The legacy `jdk8-vue2` branch receives essential security fixes only.
+
+| Branch | JDK | Spring Boot | Frontend | ELADMIN MP | ELADMIN JPA | JPA source |
+| --- | --- | --- | --- | --- | --- | --- |
+| `master` | 17+ | 4.1.4 | Vue 3 | 3.0.0 | 4.0.0 | [GitHub](https://github.com/elunez/eladmin/tree/master) · [Gitee](https://gitee.com/elunez/eladmin/tree/master) |
+| `jdk8-vue3` | 8 | 2.7.18 | Vue 3 | [2.2.2](https://github.com/elunez/eladmin-mp/releases/tag/v2.2.2) | [3.2.2](https://github.com/elunez/eladmin/releases/tag/v3.2.2) | [GitHub](https://github.com/elunez/eladmin/tree/jdk8-vue3) · [Gitee](https://gitee.com/elunez/eladmin/tree/jdk8-vue3) |
+| `jdk8-vue2` | 8 | 2.7.18 | Vue 2 | 2.1.1 | 3.1.1 | [GitHub](https://github.com/elunez/eladmin/tree/jdk8-vue2) · [Gitee](https://gitee.com/elunez/eladmin/tree/jdk8-vue2) |
+
 ## Quick start
 
 You need JDK 17+, Maven, MySQL 8.0+, Redis, Node.js 20+, and npm 10+. For MariaDB 10.6+, [configure the Hibernate dialect](eladmin/README.en.md#database-dialect) before starting the backend.
@@ -83,8 +93,6 @@ The Druid console is disabled by default in production. To enable it, set `DRUID
 | JPA | [GitHub](https://github.com/elunez/eladmin) · [Gitee](https://gitee.com/elunez/eladmin) |
 | MyBatis-Plus | [GitHub](https://github.com/elunez/eladmin-mp) · [Gitee](https://gitee.com/elunez/eladmin-mp) |
 | Mobile console | [GitHub](https://github.com/elunez/eladmin-app) · [Gitee](https://gitee.com/elunez/eladmin-app) |
-
-The legacy Vue 2 code is available in [jdk8-vue2](https://github.com/elunez/eladmin/tree/jdk8-vue2) for reference and essential security fixes only.
 
 ## Support the project
 

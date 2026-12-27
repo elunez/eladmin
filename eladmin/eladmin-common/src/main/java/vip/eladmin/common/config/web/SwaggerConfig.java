@@ -48,7 +48,7 @@ public class SwaggerConfig {
                 .info(new Info()
                         .title("ELADMIN 接口文档")
                         .description("一个简单且易上手的 Spring Boot 后台管理框架")
-                        .version("4.0-beta"))
+                        .version("4.0.0"))
                 .components(new Components().addSecuritySchemes(
                         tokenHeader,
                         new SecurityScheme()
