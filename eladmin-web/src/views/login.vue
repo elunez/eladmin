@@ -350,7 +350,7 @@ export default {
           }
           this.$store.dispatch('Login', user).then(() => {
             this.loading = false
-            this.$router.push({ path: this.redirect || '/' })
+            this.$router.push(this.redirect || '/')
           }).catch(() => {
             this.loading = false
             // 管理员可能在登录页打开后切换验证码，失败时重新获取开关状态。

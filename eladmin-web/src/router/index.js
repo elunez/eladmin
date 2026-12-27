@@ -74,9 +74,13 @@ export async function loadMenus(next, to, afterLogin = false) {
   await store.dispatch('updateLoadMenus')
 
   // 首次登录可能沿用上一个账号的地址，用当前账号的路由重新匹配。
-  const matched = router.match(to.fullPath)
-  const unavailable = matched.path === '/404' && matched.redirectedFrom
-  next({ path: afterLogin && unavailable ? '/dashboard' : to.fullPath, replace: true })
+  if (afterLogin) {
+    const matched = router.match(to.fullPath)
+    if (matched.path === '/404' && matched.redirectedFrom) {
+      return next({ path: '/dashboard', replace: true })
+    }
+  }
+  next({ path: to.path, query: to.query, hash: to.hash, replace: true })
 }
 
 router.afterEach(() => {

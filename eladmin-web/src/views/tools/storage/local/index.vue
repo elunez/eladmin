@@ -44,7 +44,8 @@
             :on-error="handleError"
             :action="uploadAction"
           >
-            <div class="eladmin-upload"><i class="el-icon-upload" /> 添加文件</div>
+            <i class="el-icon-upload" />
+            <span>添加文件</span>
             <div slot="tip" class="el-upload__tip">可上传任意格式文件，默认不超过 100MB</div>
           </el-upload>
         </el-form-item>
@@ -310,10 +311,27 @@ export default {
  ::v-deep .el-image-viewer__wrapper{
     top: 55px;
   }
- .storage-upload ::v-deep .el-upload {
+ .storage-upload {
     width: 100%;
+    min-width: 0;
   }
- .storage-upload .eladmin-upload {
+ .storage-upload ::v-deep .el-upload {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
     width: 100%;
+    height: 32px;
+    border: 1px dashed #cbd5e1;
+    border-radius: 6px;
+    font-size: 13px;
+  }
+ .storage-upload ::v-deep .el-upload:hover,
+ .storage-upload ::v-deep .el-upload:focus-visible {
+    border-color: var(--theme-color, #1677ff);
+    color: var(--theme-color, #1677ff);
+  }
+ .storage-upload .el-upload__tip {
+    line-height: 1.5;
   }
 </style>

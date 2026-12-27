@@ -103,7 +103,7 @@
           </el-col>
           <el-col :span="24">
             <el-form-item label="参数内容" style="margin-bottom: 0;">
-              <el-input v-model="form.params" rows="4" type="textarea" />
+              <el-input v-model="form.params" :rows="4" type="textarea" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -138,8 +138,8 @@
               {{ scope.row.isPause ? '恢复' : '暂停' }}
             </el-button>
             <el-popover
+              v-if="checkPer(permission.del)"
               :ref="scope.row.id"
-              v-permission="['timing:del']"
               placement="top"
               popper-class="confirm-popover"
             >

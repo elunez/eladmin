@@ -38,7 +38,6 @@
         <template slot-scope="scope">
           <el-popover
             :ref="scope.$index"
-            v-permission="['online:del']"
             placement="top"
             popper-class="confirm-popover"
           >

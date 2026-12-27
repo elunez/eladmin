@@ -118,7 +118,7 @@
               </div>
             </el-form-item>
             <el-form-item label="描述信息" prop="description" style="margin-bottom: 0;">
-              <el-input v-model="form.description" rows="3" type="textarea" placeholder="选填，简述该角色的业务职责" />
+              <el-input v-model="form.description" :rows="3" type="textarea" placeholder="选填，简述该角色的业务职责" />
             </el-form-item>
           </el-tab-pane>
 

@@ -342,9 +342,8 @@
           <div class="table-action-group">
             <el-button size="mini" type="text" icon="el-icon-view" @click="openPreview(scope.row.id)">预览</el-button>
             <el-popover
-              v-if="scope.row.status !== 'PUBLISHED'"
+              v-if="canPublish && scope.row.status !== 'PUBLISHED'"
               :ref="'pub-' + scope.row.id"
-              v-permission="['notice:publish']"
               placement="top"
               popper-class="confirm-popover"
             >
@@ -366,9 +365,8 @@
               <el-button slot="reference" size="mini" type="text" icon="el-icon-s-promotion">发布</el-button>
             </el-popover>
             <el-popover
-              v-else
+              v-else-if="canPublish"
               :ref="'rev-' + scope.row.id"
-              v-permission="['notice:publish']"
               placement="top"
               popper-class="confirm-popover"
             >
@@ -398,8 +396,8 @@
               @click="crud.toEdit(scope.row)"
             >编辑</el-button>
             <el-popover
+              v-if="checkPer(permission.del)"
               :ref="'del-' + scope.row.id"
-              v-permission="['notice:del']"
               placement="top"
               popper-class="confirm-popover"
             >
@@ -534,11 +532,11 @@ export default {
     }
   },
   computed: {
+    canPublish() {
+      return this.checkPer(['notice:publish'])
+    },
     canSaveAndPublish() {
-      if (this.crud.status.edit > 0) {
-        return this.checkPer(['notice:edit']) && this.checkPer(['notice:publish'])
-      }
-      return this.checkPer(['notice:add']) && this.checkPer(['notice:publish'])
+      return this.canPublish && this.checkPer(this.crud.status.edit > 0 ? this.permission.edit : this.permission.add)
     },
     readersHeaderCountText() {
       if (!this.readersNotice) {
