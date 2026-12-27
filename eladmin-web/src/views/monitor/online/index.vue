@@ -39,7 +39,6 @@
         <template #default="scope">
           <el-popover
             :ref="el => setPopoverRef(scope.$index, el)"
-            v-permission="['online:del']"
             placement="top"
             popper-class="confirm-popover"
           >

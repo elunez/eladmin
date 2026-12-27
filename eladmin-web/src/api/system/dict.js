@@ -23,7 +23,7 @@ export function add(data) {
 /** 批量删除记录 */
 export function del(ids) {
   return request({
-    url: 'api/dict/',
+    url: 'api/dict',
     method: 'delete',
     data: ids
   })

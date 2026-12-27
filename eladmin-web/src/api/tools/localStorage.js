@@ -15,7 +15,7 @@ export function add(data) {
 /** 批量删除记录 */
 export function del(ids) {
   return request({
-    url: 'api/localStorage/',
+    url: 'api/localStorage',
     method: 'delete',
     data: ids
   })

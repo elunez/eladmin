@@ -13,8 +13,7 @@
       @click.stop="toEdit"
     >修改</el-button>
     <el-button
-      v-if="permission.del && !popoverMounted"
-      v-permission="permission.del"
+      v-if="canDelete && !popoverMounted"
       :disabled="disabledDle"
       link
       type="danger"
@@ -24,9 +23,8 @@
       @click.stop="toDelete"
     >删除</el-button>
     <el-popover
-      v-else-if="permission.del"
+      v-else-if="canDelete"
       ref="popover"
-      v-permission="permission.del"
       :visible="pop"
       :persistent="false"
       placement="top"
@@ -100,6 +98,11 @@ export default {
       pop: false,
       popoverMounted: false,
       clickBindTimer: null
+    }
+  },
+  computed: {
+    canDelete() {
+      return this.permission.del && this.checkPer(this.permission.del)
     }
   },
   beforeUnmount() {
