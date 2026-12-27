@@ -10,6 +10,7 @@ import { filterAsyncRouter } from '@/store/modules/permission'
 NProgress.configure({ showSpinner: false })
 
 const whiteList = ['/login']
+const notFoundRoute = Symbol('NotFound')
 
 router.beforeEach(async(to, from) => {
   const settingsStore = useSettingsStore()
@@ -72,7 +73,7 @@ export async function loadMenus(to, afterLogin = false) {
   const menus = await buildMenus()
   const sidebarRoutes = filterAsyncRouter(JSON.parse(JSON.stringify(menus)))
   const rewriteRoutes = filterAsyncRouter(JSON.parse(JSON.stringify(menus)), false, true)
-  rewriteRoutes.push({ path: '/:pathMatch(.*)*', redirect: '/404', hidden: true })
+  rewriteRoutes.push({ path: '/:pathMatch(.*)*', name: notFoundRoute, redirect: '/404', hidden: true })
 
   permissionStore.GenerateRoutes(rewriteRoutes)
   permissionStore.SetSidebarRouters(sidebarRoutes)
@@ -81,10 +82,11 @@ export async function loadMenus(to, afterLogin = false) {
   })
   userStore.updateLoadMenus()
 
-  // 首次登录可能沿用上一个账号的地址，用当前账号的路由重新匹配
-  const resolved = router.resolve(to.fullPath)
-  const unavailable = resolved.path === '/404' && resolved.redirectedFrom
-  return { path: afterLogin && unavailable ? '/dashboard' : to.fullPath, replace: true }
+  // 切换账号后重新匹配原地址。Vue Router 4 的 resolve 不会执行兜底路由的重定向。
+  if (afterLogin && router.resolve(to.fullPath).name === notFoundRoute) {
+    return { path: '/dashboard', replace: true }
+  }
+  return { path: to.path, query: to.query, hash: to.hash, replace: true }
 }
 
 router.afterEach(() => {
