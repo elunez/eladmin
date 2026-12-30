@@ -326,7 +326,15 @@ export default {
       }
     },
     handleLogin() {
+      if (this.loading || (this.captchaEnabled && this.codeLoading)) {
+        return
+      }
+      this.loading = true
       this.$refs.loginForm.validate(valid => {
+        if (!valid) {
+          this.loading = false
+          return
+        }
         const user = {
           username: this.loginForm.username,
           password: this.loginForm.password,
@@ -337,40 +345,41 @@ export default {
         if (user.password !== this.cookiePass) {
           user.password = encrypt(user.password)
         }
-        if (valid) {
-          this.loading = true
-          if (user.rememberMe) {
-            Cookies.set('username', user.username, { expires: Config.passCookieExpires })
-            Cookies.set('password', user.password, { expires: Config.passCookieExpires })
-            Cookies.set('rememberMe', user.rememberMe, { expires: Config.passCookieExpires })
-          } else {
-            Cookies.remove('username')
-            Cookies.remove('password')
-            Cookies.remove('rememberMe')
-          }
-          this.$store.dispatch('Login', user).then(() => {
-            this.loading = false
-            this.$router.push(this.redirect || '/')
-          }).catch(() => {
-            this.loading = false
-            // 管理员可能在登录页打开后切换验证码，失败时重新获取开关状态。
-            this.loginForm.code = ''
-            this.getCode().then(() => {
-              if (this.captchaEnabled) {
-                this.$nextTick(() => {
-                  if (this.$refs.loginForm) {
-                    this.$refs.loginForm.clearValidate('code')
-                  }
-                  if (this.$refs.codeInput) {
-                    this.$refs.codeInput.focus()
-                  }
-                })
+        if (user.rememberMe) {
+          Cookies.set('username', user.username, { expires: Config.passCookieExpires })
+          Cookies.set('password', user.password, { expires: Config.passCookieExpires })
+          Cookies.set('rememberMe', user.rememberMe, { expires: Config.passCookieExpires })
+        } else {
+          Cookies.remove('username')
+          Cookies.remove('password')
+          Cookies.remove('rememberMe')
+        }
+        this.$store.dispatch('Login', user).then(() => {
+          const nav = this.$router.push(this.redirect || '/')
+          if (nav && typeof nav.finally === 'function') {
+            nav.catch(() => {}).finally(() => {
+              if (this.$route && this.$route.path === '/login') {
+                this.loading = false
               }
             })
+          }
+        }).catch(() => {
+          this.loading = false
+          // 管理员可能在登录页打开后切换验证码，失败时重新获取开关状态。
+          this.loginForm.code = ''
+          this.getCode().then(() => {
+            if (this.captchaEnabled) {
+              this.$nextTick(() => {
+                if (this.$refs.loginForm) {
+                  this.$refs.loginForm.clearValidate('code')
+                }
+                if (this.$refs.codeInput) {
+                  this.$refs.codeInput.focus()
+                }
+              })
+            }
           })
-        } else {
-          return false
-        }
+        })
       })
     },
     point() {
