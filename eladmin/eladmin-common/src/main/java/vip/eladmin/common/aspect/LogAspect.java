@@ -25,7 +25,9 @@ import org.aspectj.lang.annotation.Pointcut;
 import org.aspectj.lang.reflect.MethodSignature;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
 import vip.eladmin.common.annotation.Log;
 import vip.eladmin.common.model.LogRecordEvent;
@@ -40,7 +42,9 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
@@ -55,12 +59,27 @@ import java.util.Set;
 public class LogAspect {
 
     /**
-     * 定义敏感字段集合（按小写匹配并递归脱敏）
+     * 定义精确匹配的敏感字段集合（统一转小写并移除下划线/连字符后匹配）
      */
     private static final Set<String> SENSITIVE_KEYS = new HashSet<>(Arrays.asList(
             "password", "pwd", "pass", "oldpass", "newpass",
-            "privatekey", "secretkey", "accesskey", "token", "jdbcurl"
+            "privatekey", "secretkey", "accesskey", "token", "jdbcurl",
+            "configvalue"
     ));
+
+    /**
+     * 定义词根包含匹配的敏感字段关键词（覆盖 initPassword、appSecret、refreshToken、private_key 等扩展字段）
+     */
+    private static final List<String> SENSITIVE_KEY_KEYWORDS = Arrays.asList(
+            "password", "secret", "token", "privatekey", "accesskey", "credential", "jdbcurl"
+    );
+
+    /**
+     * 非凭据状态/元数据后缀（避免误脱敏 privateKeyConfigured、tokenExpireTime 等非敏感字段）
+     */
+    private static final List<String> NON_SENSITIVE_SUFFIXES = Arrays.asList(
+            "configured", "enabled", "expired", "time", "date", "count", "length"
+    );
 
     private final ApplicationEventPublisher eventPublisher;
 
@@ -129,7 +148,11 @@ public class LogAspect {
     /**
      * 根据方法和传入的参数获取请求参数
      */
-    private static JSONObject getParameter(Method method, Object[] args) {
+    static JSONObject getParameter(Method method, Object[] args) {
+        Log aopLog = method.getAnnotation(Log.class);
+        if (aopLog != null && !aopLog.saveParams()) {
+            return new JSONObject();
+        }
         JSONObject params = new JSONObject();
         Parameter[] parameters = method.getParameters();
         for (int i = 0; i < parameters.length; i++) {
@@ -150,37 +173,107 @@ public class LogAspect {
                 } else if (json instanceof JSONObject) {
                     params.putAll((JSONObject) json);
                 } else if (json != null) {
-                    params.put(parameters[i].getName(), json);
+                    params.put(resolveParamName(parameters[i]), json);
                 }
             } else {
-                String key = parameters[i].getName();
+                String key = resolveParamName(parameters[i]);
                 params.put(key, JSON.toJSON(args[i]));
             }
         }
-        // 递归脱敏所有敏感字段
-        maskSensitiveFields(params);
+        // 递归脱敏全局及接口声明的敏感字段
+        maskSensitiveFields(params, resolveExtraSensitiveKeys(aopLog));
         return params;
     }
 
     /**
      * 递归脱敏 JSON 对象和数组中的敏感凭据字段
      */
-    private static void maskSensitiveFields(Object node) {
+    static void maskSensitiveFields(Object node) {
+        maskSensitiveFields(node, Collections.emptySet());
+    }
+
+    private static void maskSensitiveFields(Object node, Set<String> extraSensitiveKeys) {
         if (node instanceof JSONObject) {
             JSONObject obj = (JSONObject) node;
             for (String key : new ArrayList<>(obj.keySet())) {
-                if (key != null && SENSITIVE_KEYS.contains(key.toLowerCase(Locale.ROOT))) {
+                if (isSensitiveKey(key, extraSensitiveKeys)) {
                     obj.put(key, "******");
                 } else {
-                    maskSensitiveFields(obj.get(key));
+                    maskSensitiveFields(obj.get(key), extraSensitiveKeys);
                 }
             }
         } else if (node instanceof JSONArray) {
             JSONArray array = (JSONArray) node;
             for (Object item : array) {
-                maskSensitiveFields(item);
+                maskSensitiveFields(item, extraSensitiveKeys);
             }
         }
+    }
+
+    private static boolean isSensitiveKey(String key, Set<String> extraSensitiveKeys) {
+        if (key == null) {
+            return false;
+        }
+        String normalized = normalizeKey(key);
+        if (normalized.isEmpty()) {
+            return false;
+        }
+        if (SENSITIVE_KEYS.contains(normalized) || extraSensitiveKeys.contains(normalized)) {
+            return true;
+        }
+        for (String suffix : NON_SENSITIVE_SUFFIXES) {
+            if (normalized.endsWith(suffix)) {
+                return false;
+            }
+        }
+        for (String keyword : SENSITIVE_KEY_KEYWORDS) {
+            if (normalized.contains(keyword)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static Set<String> resolveExtraSensitiveKeys(Log aopLog) {
+        if (aopLog == null || aopLog.excludeParams().length == 0) {
+            return Collections.emptySet();
+        }
+        Set<String> keys = new HashSet<>();
+        for (String param : aopLog.excludeParams()) {
+            if (StringUtils.isNotBlank(param)) {
+                String normalized = normalizeKey(param.trim());
+                if (!normalized.isEmpty()) {
+                    keys.add(normalized);
+                }
+            }
+        }
+        return keys;
+    }
+
+    private static String normalizeKey(String key) {
+        return key.toLowerCase(Locale.ROOT).replace("_", "").replace("-", "");
+    }
+
+    private static String resolveParamName(Parameter parameter) {
+        PathVariable pathVariable = parameter.getAnnotation(PathVariable.class);
+        if (pathVariable != null) {
+            if (StringUtils.isNotBlank(pathVariable.value())) {
+                return pathVariable.value();
+            }
+            if (StringUtils.isNotBlank(pathVariable.name())) {
+                return pathVariable.name();
+            }
+        }
+        RequestParam requestParam = parameter.getAnnotation(RequestParam.class);
+        if (requestParam != null) {
+            if (StringUtils.isNotBlank(requestParam.value())) {
+                return requestParam.value();
+            }
+            if (StringUtils.isNotBlank(requestParam.name())) {
+                return requestParam.name();
+            }
+        }
+        return parameter.getName();
     }
 
     /**

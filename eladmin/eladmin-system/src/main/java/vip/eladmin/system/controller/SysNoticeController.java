@@ -74,7 +74,7 @@ public class SysNoticeController {
         return new ResponseEntity<>(sysNoticeService.searchSelectableUsers(blurry), HttpStatus.OK);
     }
 
-    @Log("新增通知公告")
+    @Log(value = "新增通知公告", excludeParams = {"content"})
     @PostMapping
     @ApiOperation("新增通知公告")
     @PreAuthorize("@el.check('notice:add')")
@@ -86,7 +86,7 @@ public class SysNoticeController {
         return new ResponseEntity<>(HttpStatus.CREATED);
     }
 
-    @Log("新增并发布通知公告")
+    @Log(value = "新增并发布通知公告", excludeParams = {"content"})
     @PostMapping("/publish")
     @ApiOperation("新增通知公告并立即发布")
     @PreAuthorize("@el.check('notice:add') and @el.check('notice:publish')")
@@ -98,7 +98,7 @@ public class SysNoticeController {
         return new ResponseEntity<>(HttpStatus.CREATED);
     }
 
-    @Log("修改通知公告")
+    @Log(value = "修改通知公告", excludeParams = {"content"})
     @PutMapping
     @ApiOperation("修改通知公告")
     @PreAuthorize("@el.check('notice:edit')")
@@ -107,7 +107,7 @@ public class SysNoticeController {
         return new ResponseEntity<>(HttpStatus.NO_CONTENT);
     }
 
-    @Log("修改并发布通知公告")
+    @Log(value = "修改并发布通知公告", excludeParams = {"content"})
     @PutMapping("/publish")
     @ApiOperation("修改通知公告并立即发布")
     @PreAuthorize("@el.check('notice:edit') and @el.check('notice:publish')")

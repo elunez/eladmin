@@ -34,6 +34,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -122,8 +123,11 @@ public class EmailServiceImpl implements EmailService, MailApi {
             emailConfig.setPass(credentialCipher.encrypt(emailConfig.getPass()));
         } else {
             EmailConfig saved = emailRepository.findByIdForUpdate(1L).orElse(null);
+            if (saved != null && isSmtpTargetChanged(saved, emailConfig)) {
+                throw new BadRequestException("修改 SMTP 地址、端口、加密方式或登录账号时，请重新输入 SMTP 密码");
+            }
             String stored = saved == null ? null : saved.getPass();
-            // 只有当前密钥能解密的凭据才可以在留空时保留。
+            // 只有当前密钥能解密且未变更 SMTP 连接目标时，才允许留空沿用旧密码。
             credentialCipher.decrypt(stored);
             emailConfig.setPass(stored);
         }
@@ -276,6 +280,47 @@ public class EmailServiceImpl implements EmailService, MailApi {
                 .replace("<", "")
                 .replace(">", "")
                 .trim();
+    }
+
+    private static boolean isSmtpTargetChanged(EmailConfig saved, EmailConfig updated) {
+        String savedHost = trimToNull(saved.getHost());
+        String updatedHost = trimToNull(updated.getHost());
+        if (savedHost == null || updatedHost == null || !savedHost.equalsIgnoreCase(updatedHost)) {
+            return true;
+        }
+        String savedPort = normalizeSavedPort(saved.getPort());
+        String updatedPort = normalizeSavedPort(updated.getPort());
+        if (!Objects.equals(savedPort, updatedPort)) {
+            return true;
+        }
+        String savedSecurityType;
+        try {
+            savedSecurityType = resolveSecurityType(saved.getSecurityType(), saved.getPort());
+        } catch (BadRequestException e) {
+            return true;
+        }
+        String updatedSecurityType = resolveSecurityType(updated.getSecurityType(), updated.getPort());
+        if (!Objects.equals(savedSecurityType, updatedSecurityType)) {
+            return true;
+        }
+        return !Objects.equals(resolveLoginUser(saved), resolveLoginUser(updated));
+    }
+
+    private static String normalizeSavedPort(String portText) {
+        String trimmed = trimToNull(portText);
+        if (trimmed == null) {
+            return null;
+        }
+        try {
+            return String.valueOf(Integer.parseInt(trimmed));
+        } catch (NumberFormatException e) {
+            return trimmed;
+        }
+    }
+
+    private static String resolveLoginUser(EmailConfig config) {
+        String authUser = trimToNull(config.getAuthUser());
+        return authUser != null ? authUser : trimToNull(config.getFromUser());
     }
 
     private static String trimToNull(String value) {

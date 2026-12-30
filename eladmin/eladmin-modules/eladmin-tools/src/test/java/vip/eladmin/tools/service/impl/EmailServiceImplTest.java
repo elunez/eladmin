@@ -104,12 +104,57 @@ class EmailServiceImplTest {
         assertEquals("smtp-auth-code", credentialCipher.decrypt(saved.getPass()));
         assertEquals("SSL", saved.getSecurityType());
 
-        EmailConfig updateWithoutPass = baseConfig("587", "STARTTLS");
+        EmailConfig updateWithoutPass = baseConfig("465", "SSL");
+        updateWithoutPass.setHost("SMTP.EXAMPLE.COM");
+        updateWithoutPass.setUser("ELADMIN 邮件系统");
         updateWithoutPass.setPass("   ");
         when(emailRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(saved));
         EmailConfig updated = emailService.config(updateWithoutPass);
         assertEquals(saved.getPass(), updated.getPass());
+        assertEquals("ELADMIN 邮件系统", updated.getUser());
+    }
+
+    @Test
+    void configRejectsBlankPasswordWhenSmtpTargetChanges() {
+        EmailConfig saved = baseConfig("465", "SSL");
+        saved.setId(1L);
+        saved.setPass(credentialCipher.encrypt("smtp-auth-code"));
+        when(emailRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(saved));
+
+        EmailConfig changedHost = baseConfig("465", "SSL");
+        changedHost.setHost("attacker.example.com");
+        changedHost.setPass("");
+        assertThrows(BadRequestException.class, () -> emailService.config(changedHost));
+
+        EmailConfig changedPort = baseConfig("587", "SSL");
+        changedPort.setPass("");
+        assertThrows(BadRequestException.class, () -> emailService.config(changedPort));
+
+        EmailConfig downgradedSecurity = baseConfig("465", "NONE");
+        downgradedSecurity.setPass("");
+        assertThrows(BadRequestException.class, () -> emailService.config(downgradedSecurity));
+
+        EmailConfig changedAuthUser = baseConfig("465", "SSL");
+        changedAuthUser.setAuthUser("other-smtp-user");
+        changedAuthUser.setPass("");
+        assertThrows(BadRequestException.class, () -> emailService.config(changedAuthUser));
+
+        EmailConfig changedFromUserAsLogin = baseConfig("465", "SSL");
+        changedFromUserAsLogin.setFromUser("other@example.com");
+        changedFromUserAsLogin.setPass("");
+        assertThrows(BadRequestException.class, () -> emailService.config(changedFromUserAsLogin));
+
+        verify(emailRepository, never()).save(any(EmailConfig.class));
+
+        EmailConfig changedTargetWithNewPass = baseConfig("587", "STARTTLS");
+        changedTargetWithNewPass.setHost("new-smtp.example.com");
+        changedTargetWithNewPass.setPass("new-smtp-auth-code");
+        when(emailRepository.save(any(EmailConfig.class))).thenAnswer(inv -> inv.getArgument(0));
+        EmailConfig updated = emailService.config(changedTargetWithNewPass);
+        assertEquals("new-smtp.example.com", updated.getHost());
+        assertEquals("587", updated.getPort());
         assertEquals("STARTTLS", updated.getSecurityType());
+        assertEquals("new-smtp-auth-code", credentialCipher.decrypt(updated.getPass()));
     }
 
     @Test
