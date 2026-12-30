@@ -65,7 +65,7 @@ public class EmailController {
         return new ResponseEntity<>(HttpStatus.OK);
     }
 
-    @Log("发送邮件")
+    @Log(value = "发送邮件", excludeParams = {"content"})
     @PostMapping
     @Operation(summary = "发送邮件")
     public ResponseEntity<Object> sendEmail(@Validated @RequestBody EmailVo emailVo){

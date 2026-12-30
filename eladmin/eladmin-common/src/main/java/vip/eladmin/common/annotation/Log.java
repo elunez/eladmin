@@ -27,5 +27,19 @@ import java.lang.annotation.Target;
 @Target(ElementType.METHOD)
 @Retention(RetentionPolicy.RUNTIME)
 public @interface Log {
+
+    /**
+     * 操作描述
+     */
     String value() default "";
+
+    /**
+     * 是否记录脱敏后的请求参数（默认记录，高敏或大报文接口可设为 false）
+     */
+    boolean saveParams() default true;
+
+    /**
+     * 当前接口额外需要脱敏的参数名或 JSON 字段名（忽略大小写，递归生效）
+     */
+    String[] excludeParams() default {};
 }
