@@ -60,7 +60,8 @@ public class LogAspect {
      */
     private static final Set<String> SENSITIVE_KEYS = new HashSet<>(Arrays.asList(
             "password", "pwd", "pass", "oldpass", "newpass",
-            "privatekey", "secretkey", "accesskey", "token", "jdbcurl"
+            "privatekey", "secretkey", "accesskey", "token", "jdbcurl",
+            "configvalue"
     ));
 
     private final ApplicationEventPublisher eventPublisher;
