@@ -12,15 +12,15 @@
       <el-input v-model="form.authUser" placeholder="留空默认使用完整发件人邮箱登录" style="width: 420px; max-width: 100%;" />
       <span style="color: #9ca3af; margin-left: 10px;">AWS SES 等需要独立登录名时填写</span>
     </el-form-item>
-    <el-form-item label="SMTP 密码" prop="pass" :required="!passConfigured">
+    <el-form-item label="SMTP 密码" prop="pass" :required="passRequired">
       <el-input
         v-model="form.pass"
         type="password"
         autocomplete="new-password"
-        :placeholder="passConfigured ? '已配置，留空则沿用已保存密码' : '请输入 SMTP 密码或授权码'"
+        :placeholder="passPlaceholder"
         style="width: 420px; max-width: 100%;"
       />
-      <span style="color: #9ca3af; margin-left: 10px;">{{ passConfigured ? '已配置凭据，留空则保持不变' : '首次配置请填写 SMTP 密码或授权码' }}</span>
+      <span :style="{ color: smtpTargetChanged ? '#e6a23c' : '#9ca3af', marginLeft: '10px' }">{{ passTip }}</span>
     </el-form-item>
     <el-form-item label="SMTP 地址" prop="host">
       <el-input v-model="form.host" placeholder="例如：smtp.qq.com" style="width: 420px; max-width: 100%;" />
@@ -56,8 +56,11 @@ export default {
   name: 'Config',
   data() {
     const validatePass = (rule, value, callback) => {
-      if (!value && !this.passConfigured) {
+      const trimmed = value === undefined || value === null ? '' : String(value).trim()
+      if (!trimmed && !this.passConfigured) {
         callback(new Error('请输入 SMTP 密码或授权码'))
+      } else if (!trimmed && this.smtpTargetChanged) {
+        callback(new Error('修改 SMTP 地址、端口、加密方式或登录账号时，请重新输入 SMTP 密码'))
       } else {
         callback()
       }
@@ -78,6 +81,7 @@ export default {
     return {
       loading: false,
       passConfigured: false,
+      initialTarget: null,
       form: {
         fromUser: '',
         user: '',
@@ -108,10 +112,64 @@ export default {
       }
     }
   },
+  computed: {
+    smtpTargetChanged() {
+      if (!this.passConfigured || !this.initialTarget) {
+        return false
+      }
+      const current = this.buildTargetSnapshot(this.form)
+      return (
+        current.host !== this.initialTarget.host ||
+        current.port !== this.initialTarget.port ||
+        current.securityType !== this.initialTarget.securityType ||
+        current.loginUser !== this.initialTarget.loginUser
+      )
+    },
+    passRequired() {
+      return !this.passConfigured || this.smtpTargetChanged
+    },
+    passPlaceholder() {
+      if (!this.passConfigured) {
+        return '请输入 SMTP 密码或授权码'
+      }
+      return this.smtpTargetChanged
+        ? '连接目标已变更，请重新输入 SMTP 密码或授权码'
+        : '已配置，留空则沿用已保存密码'
+    },
+    passTip() {
+      if (!this.passConfigured) {
+        return '首次配置请填写 SMTP 密码或授权码'
+      }
+      return this.smtpTargetChanged
+        ? '修改 SMTP 地址、端口、加密方式或登录账号时，须重新输入 SMTP 密码'
+        : '已配置凭据，仅修改发件人名称时可留空保持不变'
+    }
+  },
+  watch: {
+    smtpTargetChanged(changed) {
+      if (!changed && this.$refs['form']) {
+        this.$refs['form'].clearValidate('pass')
+      }
+    }
+  },
   created() {
     this.init()
   },
   methods: {
+    buildTargetSnapshot(source) {
+      const host = String(source.host || '').trim().toLowerCase()
+      const rawPort = String(source.port || '').trim()
+      const port = /^\d+$/.test(rawPort) ? String(Number(rawPort)) : rawPort
+      const securityType = String(source.securityType || 'SSL').trim().toUpperCase()
+      const authUser = String(source.authUser || '').trim()
+      const fromUser = String(source.fromUser || '').trim()
+      return {
+        host,
+        port,
+        securityType,
+        loginUser: authUser || fromUser
+      }
+    },
     init() {
       get().then(res => {
         const data = res || {}
@@ -133,6 +191,7 @@ export default {
             port: data.port || '465'
           }
         )
+        this.initialTarget = this.passConfigured ? this.buildTargetSnapshot(this.form) : null
       })
     },
     handleSecurityChange(mode) {
